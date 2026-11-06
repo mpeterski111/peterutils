@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.TextColor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -119,7 +119,7 @@ public final class TerminalTimes {
                 simonSaysTitleLevel = client.level;
                 simonSaysTitleUntil = now + 2_000_000_000L;
             }
-            return ChatMessages.grey(progress + " (" + time + "s)" + totalTime);
+            return formatCompletion(progress, time, totalTime, config.splitColorRgb);
         });
     }
 
@@ -190,8 +190,12 @@ public final class TerminalTimes {
             config.personalBests.put(title, seconds);
             config.save();
         }
+        return formatCompletion(progress, String.format(Locale.ROOT, "%.2f", seconds), totalTime, config.splitColorRgb);
+    }
+
+    private static Component formatCompletion(String progress, String time, String totalTime, int splitColorRgb) {
         return ChatMessages.grey(progress + " (")
-            .append(Component.literal(String.format(Locale.ROOT, "%.2fs", seconds)).withStyle(ChatFormatting.GOLD))
+            .append(Component.literal(time + "s").withStyle(style -> style.withColor(TextColor.fromRgb(splitColorRgb))))
             .append(ChatMessages.grey(")" + totalTime));
     }
 

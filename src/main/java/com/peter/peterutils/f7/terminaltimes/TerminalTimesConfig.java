@@ -21,6 +21,7 @@ public class TerminalTimesConfig {
     public boolean terminalSplits = true;
     public boolean otherPlayers = true;
     public boolean showTotalLabel = true;
+    public int splitColorRgb = 0xFFAA00;
     public Map<String, Double> personalBests = new HashMap<>();
 
     public static TerminalTimesConfig get() {

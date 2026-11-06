@@ -326,6 +326,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 else if (setting == 1) toggle(card, label, () -> cfg.terminalSplits, v -> { cfg.terminalSplits = v; cfg.save(); });
                 else if (setting == 2) toggle(card, label, () -> cfg.otherPlayers, v -> { cfg.otherPlayers = v; cfg.save(); });
                 else if (setting == 3) toggle(card, label, () -> cfg.showTotalLabel, v -> { cfg.showTotalLabel = v; cfg.save(); });
+                else if (setting == 4) color(card, label, "Terminal Times Split Color",
+                    () -> cfg.splitColorRgb, rgb -> cfg.splitColorRgb = rgb, cfg::save);
                 else action(card, label, TerminalTimes::resetPbs);
             }
         }
@@ -496,7 +498,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 4 -> new String[]{"Clear", "Maxor", "Storm", "Goldor", "Necron", "Dragons", "Chat Message"};
             case 5 -> KickListManager.getAll().isEmpty() ? new String[]{"No players on the kick list"}
                 : KickListManager.getAll().keySet().toArray(String[]::new);
-            case 7 -> new String[]{"Solve time", "Splits", "Players", "Show Total label", "Reset PBs"};
+            case 7 -> new String[]{"Solve time", "Splits", "Players", "Show Total label", "Split Color", "Reset PBs"};
             case 8 -> new String[]{"Copy Chat"};
             case 10 -> new String[]{"Position", "Color", "Center"};
             case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
