@@ -39,6 +39,7 @@ public final class PartyJoinKicker {
     private static int nextCommand;
     private static boolean scanRequested;
     private static boolean awaitingRoster;
+    private static boolean inParty;
     private static String pendingKick;
 
     private PartyJoinKicker() { }
@@ -88,6 +89,7 @@ public final class PartyJoinKicker {
         pendingKick = null;
         scanRequested = false;
         awaitingRoster = false;
+        inParty = false;
     }
 
     private static void readLine(String line, Minecraft client) {
@@ -103,7 +105,8 @@ public final class PartyJoinKicker {
             }
             return;
         }
-        if (lower.startsWith("you are not in a party") || lower.startsWith("you left the party")
+        if (lower.startsWith("you are not in a party") || lower.startsWith("you are not currently in a party")
+            || lower.startsWith("you left the party")
             || lower.startsWith("you have been kicked from the party") || lower.startsWith("you have been removed from the party")
             || lower.contains(" has disbanded the party") || lower.startsWith("the party was disbanded")
             || lower.startsWith("the party has been disbanded")) {
@@ -119,14 +122,12 @@ public final class PartyJoinKicker {
                 retriedNotices.remove(name);
                 if (name.equals(pendingKick)) pendingKick = null;
             }
-            scanRequested = true;
-            nextCommand = Math.max(nextCommand, tick + COMMAND_DELAY);
+            onPartyChanged();
             return;
         }
         if (lower.startsWith("you have joined ") && lower.contains("party")) {
             resetParty();
-            scanRequested = true;
-            nextCommand = Math.max(nextCommand, tick + COMMAND_DELAY);
+            onPartyChanged();
             return;
         }
 
@@ -154,7 +155,14 @@ public final class PartyJoinKicker {
             if (pendingKick != null && !roster.containsKey(pendingKick)) pendingKick = null;
             expectedMembers = 0;
             awaitingRoster = false;
+            inParty = true;
         }
+    }
+
+    private static void onPartyChanged() {
+        inParty = true;
+        nextPeriodicScan = tick;
+        nextCommand = Math.max(nextCommand, tick + COMMAND_DELAY);
     }
 
     private static void tick(Minecraft client) {
@@ -165,7 +173,7 @@ public final class PartyJoinKicker {
         if (!list.equals(lastList)) {
             notified.retainAll(list.keySet());
             retriedNotices.retainAll(list.keySet());
-            if (!list.isEmpty()) scanRequested = true;
+            if (!list.isEmpty()) nextPeriodicScan = tick;
             lastList = list;
         }
         if (awaitingRoster && tick >= rosterDeadline) awaitingRoster = false;
@@ -178,7 +186,7 @@ public final class PartyJoinKicker {
             return;
         }
         if (tick >= nextScan && (scanRequested
-            || (tick >= nextPeriodicScan && !roster.isEmpty() && !list.isEmpty()))) {
+            || (inParty && !list.isEmpty() && tick >= nextPeriodicScan))) {
             connection.sendCommand("party list");
             scanRequested = false;
             awaitingRoster = true;
