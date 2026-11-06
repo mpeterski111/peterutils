@@ -30,6 +30,7 @@ public final class SettingsScreen extends PortableScreen {
    private static final float SLIDER_WIDTH = 60.0F;
    private static final float TOGGLE_HEIGHT = 9.0F;
    private static final float MODULE_HEADER_HEIGHT = 26.0F;
+   private static final float MODE_ROW_HEIGHT = 14.0F;
 
    private final GuiModule module;
    private final List<GuiSetting> settings = new ArrayList<GuiSetting>();
@@ -57,6 +58,7 @@ public final class SettingsScreen extends PortableScreen {
    private float[] modeBox;
    private final List<float[]> modeOptionBoxes = new ArrayList<float[]>();
    private final List<String> modeOptions = new ArrayList<String>();
+   private int modeOffset;
    private GuiSetting hovered;
    private long hoveredSince;
 
@@ -337,22 +339,26 @@ public final class SettingsScreen extends PortableScreen {
       }
 
       width = Math.min(this.panelW - 8.0F, Math.max(70.0F, width + 18.0F));
-      float height = this.modeOptions.size() * 14.0F + 6.0F;
+      int visibleRows = this.visibleModeRows();
+      int maxOffset = this.modeOptions.size() - visibleRows;
+      this.modeOffset = Math.min(this.modeOffset, maxOffset);
+      float height = visibleRows * MODE_ROW_HEIGHT + 6.0F;
       float x = Math.max(this.panelX + 4.0F,
          Math.min(this.panelX + this.panelW - width - 4.0F, this.modeBox[0] + this.modeBox[2] - width));
       float y = this.modeBox[1] + this.modeBox[3] + 1.0F;
       if (y + height > this.panelY + this.panelH - 4.0F) {
          y = this.modeBox[1] - height - 1.0F;
       }
+      y = Math.max(this.panelY + 4.0F, y);
 
       renderer.roundedRect(x, y, width, height, 3.0F, context.theme.panel);
       renderer.roundedRect(x, y, width, height, 3.0F, 0x33000000);
       this.modeOptionBoxes.clear();
       String selected = this.openMode.get();
-      for (int index = 0; index < this.modeOptions.size(); index++) {
-         String option = this.modeOptions.get(index);
-         float optionY = y + 3.0F + index * 14.0F;
-         boolean hover = UiLayout.contains(mouseX, mouseY, x, optionY, width, 14.0F);
+      for (int index = 0; index < visibleRows; index++) {
+         String option = this.modeOptions.get(this.modeOffset + index);
+         float optionY = y + 3.0F + index * MODE_ROW_HEIGHT;
+         boolean hover = UiLayout.contains(mouseX, mouseY, x, optionY, width, MODE_ROW_HEIGHT);
          if (hover) {
             renderer.roundedRect(x + 2.0F, optionY, width - 4.0F, 14.0F, 2.0F, context.theme.rowHover);
          }
@@ -361,8 +367,17 @@ public final class SettingsScreen extends PortableScreen {
          }
          Widgets.trimmed(renderer, option, x + 8.0F, centerY(optionY, 14.0F, renderer.textHeight()), width - 16.0F,
             option.equals(selected) ? context.theme.text : context.theme.dim);
-         this.modeOptionBoxes.add(new float[]{x, optionY, width, 14.0F});
+         this.modeOptionBoxes.add(new float[]{x, optionY, width, MODE_ROW_HEIGHT});
       }
+      if (maxOffset > 0) {
+         Widgets.scrollbar(renderer, x + width - 4.0F, y + 3.0F, 2.0F,
+            visibleRows * MODE_ROW_HEIGHT, this.modeOffset, maxOffset, context.theme);
+      }
+   }
+
+   private int visibleModeRows() {
+      int rows = Math.max(1, (int)((this.panelH - 14.0F) / MODE_ROW_HEIGHT));
+      return Math.min(this.modeOptions.size(), rows);
    }
 
    public boolean mouseClicked(float mouseX, float mouseY, int button) {
@@ -375,7 +390,7 @@ public final class SettingsScreen extends PortableScreen {
          for (int index = 0; index < this.modeOptionBoxes.size(); index++) {
             float[] box = this.modeOptionBoxes.get(index);
             if (UiLayout.contains(mouseX, mouseY, box[0], box[1], box[2], box[3])) {
-               this.openMode.set(this.modeOptions.get(index));
+               this.openMode.set(this.modeOptions.get(this.modeOffset + index));
                this.openMode = null;
                this.modeBox = null;
                this.modeOptionBoxes.clear();
@@ -455,6 +470,7 @@ public final class SettingsScreen extends PortableScreen {
             this.openMode = (GuiSetting.Mode)setting;
             this.modeOptions.clear();
             this.modeOptions.addAll(this.openMode.options());
+            this.modeOffset = 0;
             this.modeBox = new float[]{box[0], box[1], box[2], box[3]};
             this.modeOptionBoxes.clear();
          } else if (setting instanceof GuiSetting.Keybind) {
@@ -565,6 +581,12 @@ public final class SettingsScreen extends PortableScreen {
 
    public void mouseScrolled(float delta) {
       if (this.openMode != null) {
+         int maxOffset = this.modeOptions.size() - this.visibleModeRows();
+         if (maxOffset > 0 && delta != 0.0F) {
+            int rows = Math.max(1, Math.round(Math.abs(delta) / 120.0F));
+            this.modeOffset = (int)UiLayout.clamp(this.modeOffset - Math.signum(delta) * rows, 0, maxOffset);
+            return;
+         }
          this.openMode = null;
          this.modeBox = null;
          this.modeOptionBoxes.clear();
