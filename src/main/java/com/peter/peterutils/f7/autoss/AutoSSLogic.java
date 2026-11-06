@@ -13,9 +13,10 @@ import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,6 +31,9 @@ public final class AutoSSLogic {
     public static AutoSSLogic get() { return INSTANCE; }
     private static final BlockPos START = new BlockPos(110, 121, 91);
     private static final BlockPos CHECK = new BlockPos(110, 120, 93);
+    private static final BlockState PREVIEW_BUTTON = Blocks.STONE_BUTTON.defaultBlockState()
+        .setValue(ButtonBlock.FACE, AttachFace.WALL)
+        .setValue(ButtonBlock.FACING, Direction.WEST);
     private static final int[] SOLVER_COLORS = {0x55FF55, 0xFFFF55, 0xFF5555, 0xFFAA00, 0x5599FF};
     private final SimonSequence sequence = new SimonSequence();
     private ClientLevel level;
@@ -193,10 +197,11 @@ public final class AutoSSLogic {
                 if (index < 0) break;
                 BlockPos pos = button(index);
                 if (!level.hasChunkAt(pos)) continue;
-                // Mark the wall-mounted button's position even while the block is still air.
-                var bounds = new AABB(0.76, 0.22, 0.22, 0.98, 0.78, 0.78).move(pos);
+                BlockState state = level.getBlockState(pos);
+                BlockState buttonState = state.is(Blocks.STONE_BUTTON) ? state : PREVIEW_BUTTON;
+                var bounds = buttonState.getShape(level, pos).bounds().move(pos).inflate(0.01);
                 int color = SOLVER_COLORS[offset];
-                Gizmos.cuboid(bounds, GizmoStyle.strokeAndFill(0xFF000000 | color, 2f, 0x40000000 | color));
+                Gizmos.cuboid(bounds, GizmoStyle.stroke(0xFF000000 | color, 2f));
             }
         }
     }
