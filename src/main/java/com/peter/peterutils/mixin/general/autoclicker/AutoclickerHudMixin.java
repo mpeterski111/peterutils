@@ -26,6 +26,7 @@ public abstract class AutoclickerHudMixin {
         DeltaTracker deltaTracker,
         CallbackInfo ci
     ) {
+        com.peter.peterutils.f7.storm.StormTimer.render(graphics, minecraft);
         com.peter.peterutils.f7.storm.StormAlerts.render(graphics, minecraft);
         com.peter.peterutils.f7.termreminder.TermReminder.render(graphics, minecraft);
         com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.render(graphics, minecraft);

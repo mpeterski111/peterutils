@@ -3,10 +3,8 @@ package com.peter.peterutils.f7.storm;
 import com.peter.peterutils.ChatMessages;
 import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsHudScreen;
-import com.peter.peterutils.general.autoclicker.CpsHud;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -66,13 +64,13 @@ public final class StormAlerts {
         StormConfig config = StormConfig.get();
         if (text.equals("⚠ Storm is enraged! ⚠") && !deathRecorded) {
             deathRecorded = true;
-            if (config.enabled && config.showDeath) {
+            if (config.alertsEnabled && config.showDeath) {
                 deathAlert = deathMessage(stormTicks / 20.0);
                 deathShownAt = System.nanoTime();
                 if (client.player != null) client.player.sendSystemMessage(ChatMessages.grey(deathAlert));
             }
         } else if ((text.equals("[BOSS] Storm: Oof") || text.equals("[BOSS] Storm: Ouch, that hurt!"))
-            && config.enabled && config.showCrush) {
+            && config.alertsEnabled && config.showCrush) {
             crushTicks = 20;
             if (client.player != null) client.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1f);
         }
@@ -80,7 +78,7 @@ public final class StormAlerts {
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
         StormConfig config = StormConfig.get();
-        if (!config.enabled || level != client.level || client.player == null
+        if (!config.alertsEnabled || level != client.level || client.player == null
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen || MinecraftGuiAccess.hudHidden(client)) return;
         String text;
         if (config.showDeath && deathAlert != null && System.nanoTime() - deathShownAt < 2_000_000_000L) {
@@ -90,38 +88,17 @@ public final class StormAlerts {
         } else {
             return;
         }
-        draw(graphics, client.font, text,
-            hudX(graphics.guiWidth(), width(client.font, text)), hudY(graphics.guiHeight()));
-    }
-
-    public static int hudX(int screenWidth, int textWidth) {
-        StormConfig config = StormConfig.get();
-        return CpsHud.clampX(config.centerScreen ? (screenWidth - textWidth) / 2 : config.hudX, screenWidth, textWidth);
-    }
-
-    public static int hudY(int screenHeight) {
-        StormConfig config = StormConfig.get();
-        return CpsHud.clampY(config.centerScreen ? (screenHeight - height()) / 2 : config.hudY, screenHeight, height());
-    }
-
-    public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(x, y);
-        graphics.pose().scale(scale(), scale());
-        x = 0;
-        y = 0;
-        if (!StormConfig.get().transparentBackground) {
-            graphics.fill(x, y, x + CpsHud.width(font, text), y + CpsHud.height(), 0xB0101010);
+        int height = graphics.guiHeight();
+        int y = StormTimer.hudY(height);
+        if (StormTimer.isVisible(client)) {
+            int offset = StormTimer.height() + 2;
+            y = y + offset + StormTimer.height() <= height ? y + offset : Math.max(0, y - offset);
         }
-        graphics.text(font, text, x + 3, y + 3, 0xFF000000 | (StormConfig.get().textRgb & 0xFFFFFF), true);
-        graphics.pose().popMatrix();
+        StormTimer.draw(graphics, client.font, text,
+            StormTimer.hudX(graphics.guiWidth(), StormTimer.width(client.font, text)), y);
     }
 
-    public static float scale() { return Math.max(0.5f, Math.min(3f, StormConfig.get().hudScale)); }
-    public static int width(Font font, String text) { return (int) Math.ceil(CpsHud.width(font, text) * scale()); }
-    public static int height() { return (int) Math.ceil(CpsHud.height() * scale()); }
-
-    public static String deathMessage(double seconds) {
+    private static String deathMessage(double seconds) {
         return String.format(Locale.ROOT, "Storm died at: %.2fs", seconds);
     }
 }

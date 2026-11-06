@@ -39,13 +39,13 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 10, 12}, {21}};
+    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12}, {21}};
     private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "GUI Style"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
-        "Block Break Sound", "Terminal Times", "Chat", "Storm Alerts", "Term Reminder", "CPS Counter", "Lights Helper",
+        "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
-        "Secret Timers", "Relic Timer", "GUI Style"
+        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts"
     };
 
     private static final String[] DESCRIPTIONS = {
@@ -58,7 +58,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Replaces the block-break sound.",
         "Tracks Floor 7 terminal solve times and splits.",
         "Lets you shift-click to copy chat.",
-        "Shows when Storm is crushed or dies.",
+        "Shows elapsed time during the Storm fight.",
         "Reminds you to swap from Duplex to Soul Eater.",
         "Shows your clicks per second.",
         "Highlights Lights puzzle targets and plays cues.",
@@ -70,7 +70,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Runs chat commands from keybinds.",
         "Times secret collection in dungeon rooms.",
         "Shows the Floor 7 relic countdown.",
-        "Customizes accent and enabled-module colors."
+        "Customizes accent and enabled-module colors.",
+        "Shows when Storm is crushed or dies."
     };
     private static final List<Theme> THEMES = ThemeCatalog.defaults().stream()
         .map(theme -> theme.name.equals("Carnage Default") ? theme.withName("Classic") : theme)
@@ -311,6 +312,14 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             }
             case 9 -> {
                 StormConfig cfg = StormConfig.get();
+                if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
+                else if (setting == 1) toggle(card, label, () -> cfg.transparentBackground, v -> { cfg.transparentBackground = v; cfg.save(); });
+                else if (setting == 2) toggle(card, label, () -> cfg.hideLabel, v -> { cfg.hideLabel = v; cfg.save(); });
+                else if (setting == 4) toggle(card, label, () -> cfg.centerScreen, v -> { cfg.centerScreen = v; cfg.save(); });
+                else color(card, label, "Storm Text Color", () -> cfg.textRgb, rgb -> cfg.textRgb = rgb, cfg::save);
+            }
+            case 22 -> {
+                StormConfig cfg = StormConfig.get();
                 if (setting == 0) toggle(card, label, () -> cfg.showCrush, v -> { cfg.showCrush = v; cfg.save(); });
                 else if (setting == 1) toggle(card, label, () -> cfg.showDeath, v -> { cfg.showDeath = v; cfg.save(); });
                 else if (setting == 2) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
@@ -413,6 +422,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 7 -> TerminalTimesConfig.get().enabled;
             case 8 -> ChatConfig.get().enabled;
             case 9 -> StormConfig.get().enabled;
+            case 22 -> StormConfig.get().alertsEnabled;
             case 10 -> com.peter.peterutils.f7.termreminder.TermReminderConfig.get().enabled;
             default -> false;
         };
@@ -468,6 +478,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 7 -> TerminalTimes.setEnabled(enabled);
             case 8 -> { ChatConfig.get().enabled = enabled; ChatConfig.get().save(); }
             case 9 -> { StormConfig.get().enabled = enabled; StormConfig.get().save(); }
+            case 22 -> { StormConfig.get().alertsEnabled = enabled; StormConfig.get().save(); }
             case 10 -> {
                 var cfg = com.peter.peterutils.f7.termreminder.TermReminderConfig.get();
                 cfg.enabled = enabled;
@@ -501,7 +512,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 7 -> new String[]{"Solve time", "Splits", "Players", "Show Total label", "Split Color", "Reset PBs"};
             case 8 -> new String[]{"Copy Chat"};
             case 10 -> new String[]{"Position", "Color", "Center"};
-            case 9 -> new String[]{"Storm Crushed", "Storm Died", "Position / Size", "Clear BG", "Center", "Color"};
+            case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
+            case 22 -> new String[]{"Storm Crushed", "Storm Died", "Shared Position / Size", "Clear BG", "Center", "Color"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };
     }
