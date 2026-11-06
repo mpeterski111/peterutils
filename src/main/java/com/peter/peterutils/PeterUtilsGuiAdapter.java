@@ -387,9 +387,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         card.add(new GuiSetting.Color(id(label), label, () -> 0xFF000000 | (get.getAsInt() & 0xFFFFFF), argb -> {
             set.accept(argb & 0xFFFFFF);
             save.run();
-        }));
-        card.add(new GuiSetting.Action(id("Custom " + label), "Custom " + label,
-            () -> open(new CpsColorPickerScreen(screen, title, get, set, save))).advanced());
+        }).withPicker(() -> open(new CpsColorPickerScreen(screen, title, get, set, save))));
     }
 
     private boolean moduleEnabled(int module) {

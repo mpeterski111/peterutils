@@ -464,7 +464,7 @@ public final class SettingsScreen extends PortableScreen {
             this.editing = (GuiSetting.Text)setting;
             this.textBuffer = this.editing.get();
          } else if (setting instanceof GuiSetting.Color) {
-            ((GuiSetting.Color)setting).cycle();
+            ((GuiSetting.Color)setting).activate();
             this.host.save();
          } else if (setting instanceof GuiSetting.Action) {
             ((GuiSetting.Action)setting).run();

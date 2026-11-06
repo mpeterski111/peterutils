@@ -212,6 +212,7 @@ public abstract class GuiSetting {
       private final IntSupplier getter;
       private final IntConsumer setter;
       private final int[] palette;
+      private Runnable picker;
 
       public Color(String id, String label, IntSupplier getter, IntConsumer setter) {
          this(id, label, getter, setter, DEFAULT_PALETTE);
@@ -227,6 +228,16 @@ public abstract class GuiSetting {
 
       public int get() { return this.getter.getAsInt(); }
       public void set(int argb) { this.setter.accept(argb); }
+
+      public Color withPicker(Runnable picker) {
+         this.picker = picker;
+         return this;
+      }
+
+      public void activate() {
+         if (this.picker != null) this.picker.run();
+         else cycle();
+      }
 
       public void cycle() {
          int current = get();
