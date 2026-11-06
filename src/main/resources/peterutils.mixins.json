@@ -11,6 +11,7 @@
     "f7.lightshelper.LightsSoundMixin",
     "f7.lightshelper.LightsLevelMixin",
     "f7.lightshelper.LightsInteractionMixin",
+    "f7.storm.StormHudMixin",
     "general.autoclicker.AutoclickerHudMixin",
     "general.autoclicker.KeyMappingAccessor",
     "general.autoclicker.MinecraftAttackMixin",
