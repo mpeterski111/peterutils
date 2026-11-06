@@ -48,7 +48,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
-        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Minecon Cape", "Nick Hider"
+        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider"
     };
 
     private static final String[] DESCRIPTIONS = {
@@ -75,7 +75,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Shows the Floor 7 relic countdown.",
         "Customizes accent and enabled-module colors.",
         "Shows when Storm is crushed or dies.",
-        "Displays a Minecon cape on your player locally.",
+        "Displays your selected Minecraft cape locally.",
         "Replaces your visible name with a nickname."
     };
     private static final List<Theme> THEMES = ThemeCatalog.defaults().stream()
@@ -173,13 +173,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                     cfg.save();
                 }, 16, false);
             }
-            case 23 -> {
-                var cfg = CosmeticsConfig.get();
-                mode(card, label, MineconCape::selectedYear, MineconCape.YEARS, index -> {
-                    cfg.mineconCape = MineconCape.YEARS.get(index);
-                    cfg.save();
-                });
-            }
+            case 23 -> mode(card, label, MineconCape::selectedName, MineconCape.OPTIONS, MineconCape::select);
             case 21 -> {
                 var cfg = GuiStyleConfig.get();
                 if (setting == 0) color(card, label, "Settings Accent Color", () -> cfg.accentRgb, rgb -> {

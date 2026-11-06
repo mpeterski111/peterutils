@@ -15,3 +15,7 @@ Carnage Modern GUI portable export, revision
 The Storm Crushed and Storm Died alert behavior is adapted from Blade Addons
 under CC0 1.0 Universal:
 https://github.com/BladeMasterGabe/blade-addons/tree/ca40d031a42ca18a7f095b48187580f06586e467/src/main/java/blade/addon/features/dungeon/f7/storm
+
+The cape textures are Minecraft assets. The expanded catalog uses textures from
+Mojang's texture server identified by the MCProfiles official cape catalog:
+https://mcprofiles.me/capes/official
