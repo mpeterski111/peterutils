@@ -3,6 +3,7 @@
   "id": "peterutils",
   "version": "${version}",
   "name": "PeterUtils",
+  "icon": "assets/peterutils/icon.png",
   "description": "Combined QoL mod for Hypixel SkyBlock: M4Macro, HideTooltip, AutoSS, Autoclicker, Block Break Sound, and FastLeap",
   "authors": ["peter"],
   "contact": {},
