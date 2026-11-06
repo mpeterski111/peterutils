@@ -23,6 +23,7 @@ public final class PartyJoinKicker {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final int SCAN_INTERVAL = 20 * 60;
     private static final int COMMAND_DELAY = 20;
+    private static final int KICK_DELAY = 40;
 
     private static final Map<String, String> roster = new LinkedHashMap<>();
     private static final Map<String, String> incomingRoster = new LinkedHashMap<>();
@@ -170,7 +171,7 @@ public final class PartyJoinKicker {
             String announcement = member.getValue() + " is on the kick list for: " + reason.replaceAll("\\p{Cntrl}", " ");
             connection.sendCommand("pc " + announcement.substring(0, Math.min(240, announcement.length())));
             pendingKick = key;
-            nextCommand = tick + COMMAND_DELAY;
+            nextCommand = tick + KICK_DELAY;
             break;
         }
     }
