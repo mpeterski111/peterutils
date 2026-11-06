@@ -23,7 +23,7 @@ public final class PartyJoinKicker {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final int SCAN_INTERVAL = 20 * 60;
     private static final int COMMAND_DELAY = 20;
-    private static final int KICK_DELAY = 40;
+    private static final int KICK_DELAY = 30;
 
     private static final Map<String, String> roster = new LinkedHashMap<>();
     private static final Map<String, String> incomingRoster = new LinkedHashMap<>();
