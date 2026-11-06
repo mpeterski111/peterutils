@@ -1,0 +1,85 @@
+package com.peter.peterutils.f7.storm;
+
+import com.peter.peterutils.PeterUtilsHudScreen;
+import com.peter.peterutils.general.autoclicker.CpsHud;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientLevel;
+import java.util.Locale;
+
+public final class StormTimer {
+    private static long startedAt;
+    private static long finishedAt;
+    private static ClientLevel level;
+
+    private StormTimer() { }
+
+    public static void register() {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != level) {
+                level = client.level;
+                startedAt = finishedAt = 0;
+            }
+        });
+    }
+
+    /** Called before client chat filters, just like AutoSS. */
+    public static void onChat(String message) {
+            Minecraft client = Minecraft.getInstance();
+            // Vanilla dispatches the packet again on the client thread after the HEAD hook.
+            if (!client.isSameThread()) return;
+            String text = message.replaceAll("\u00a7[0-9a-fk-orA-FK-OR]", "").trim();
+            if (text.equals("[BOSS] Storm: Pathetic Maxor, just like expected.")) {
+                level = Minecraft.getInstance().level;
+                startedAt = System.nanoTime();
+                finishedAt = 0;
+            } else if (text.equals("[BOSS] Storm: At least my son died by your hands.")
+                && startedAt != 0 && finishedAt == 0) {
+                finishedAt = System.nanoTime();
+            }
+    }
+
+    public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
+        StormConfig config = StormConfig.get();
+        if (!config.enabled || startedAt == 0 || finishedAt != 0 || client.player == null
+            || client.gui.screen() instanceof PeterUtilsHudScreen || client.gui.hud.isHidden()) return;
+        String text = formatTime(
+            ((finishedAt == 0 ? System.nanoTime() : finishedAt) - startedAt) / 1_000_000_000.0);
+        draw(graphics, client.font, text,
+            hudX(client.getWindow().getGuiScaledWidth(), width(client.font, text)),
+            hudY(client.getWindow().getGuiScaledHeight()));
+    }
+
+    public static int hudX(int screenWidth, int textWidth) {
+        StormConfig config = StormConfig.get();
+        return CpsHud.clampX(config.centerScreen ? (screenWidth - textWidth) / 2 : config.hudX, screenWidth, textWidth);
+    }
+
+    public static int hudY(int screenHeight) {
+        StormConfig config = StormConfig.get();
+        return CpsHud.clampY(config.centerScreen ? (screenHeight - height()) / 2 : config.hudY, screenHeight, height());
+    }
+
+    public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale(), scale());
+        x = 0;
+        y = 0;
+        if (!StormConfig.get().transparentBackground) {
+            graphics.fill(x, y, x + CpsHud.width(font, text), y + CpsHud.height(), 0xB0101010);
+        }
+        graphics.text(font, text, x + 3, y + 3, 0xFF000000 | (StormConfig.get().textRgb & 0xFFFFFF), true);
+        graphics.pose().popMatrix();
+    }
+
+    public static float scale() { return Math.max(0.5f, Math.min(3f, StormConfig.get().hudScale)); }
+    public static int width(Font font, String text) { return (int) Math.ceil(CpsHud.width(font, text) * scale()); }
+    public static int height() { return (int) Math.ceil(CpsHud.height() * scale()); }
+
+    public static String formatTime(double seconds) {
+        return String.format(Locale.ROOT, StormConfig.get().hideLabel ? "%.2fs" : "Storm: %.2fs", seconds);
+    }
+}

@@ -1,0 +1,34 @@
+package com.peter.peterutils.f7.autoss;
+
+/** Runs without Minecraft: regression scenarios from the upstream solver rules. */
+public final class SimonSequenceChecks {
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+    public static void main(String[] args) {
+        SimonSequence s = new SimonSequence();
+        s.flash(4, false); s.flash(7, false); s.buttonsReady();
+        check(s.stage() == 2 && s.expected() == 4, "normal reveal order");
+        check(!s.click(4, 10, false, false) && s.expected() == 7, "correct click advances");
+        check(s.click(7, 10, false, false) && s.expected() == 7, "same-tick duplicate blocked");
+        check(!s.canTrigger(12) && s.canTrigger(13), "three server ticks between triggers");
+        check(!s.click(7, 13, false, false) && s.expected() == -1, "round completed");
+        check(s.returnTarget() == 4, "completed round returns aim to its first button without requeueing clicks");
+        s.buttonsRemoved(); s.flash(4, false); s.flash(7, false); s.flash(9, false); s.buttonsReady();
+        check(s.stage() == 3 && s.expected() == 4, "next round rebuilds its queue");
+        check(s.returnTarget() == 4, "return aim survives the next round's reveal");
+        check(s.click(9, 16, true, false) && s.expected() == 4, "wrong-click protection");
+        check(!s.click(7, 19, true, true) && s.expected() == 9, "sneak override and upstream skip correction");
+        check(s.returnTarget() == -1, "next round click ends idle return");
+        s.reset(); s.flash(1, true); s.flash(2, true); s.flash(3, true);
+        check(s.expected() == 2, "initial SS skip drops first reveal");
+        s.buttonsReady(); s.flash(5, true);
+        check(s.expected() == 2, "skip stops after buttons appear");
+        s.click(2, 30, false, false); s.click(3, 33, false, false); s.click(5, 36, false, false);
+        check(s.returnTarget() == 2, "SS skip returns to the actual first clicked button");
+        s.reset();
+        check(s.expected() == -1 && s.stage() == 0, "world/disable/start reset clears state");
+        check(s.returnTarget() == -1, "reset clears the remembered return position");
+        System.out.println("AutoSS sequence regression checks passed.");
+    }
+}

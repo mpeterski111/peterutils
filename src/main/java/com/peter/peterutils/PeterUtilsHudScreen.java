@@ -1,0 +1,284 @@
+package com.peter.peterutils;
+
+import com.peter.peterutils.general.autoclicker.AutoclickerConfig;
+import com.peter.peterutils.general.autoclicker.CpsCounterConfig;
+import com.peter.peterutils.general.autoclicker.CpsHud;
+import com.peter.peterutils.f7.storm.StormConfig;
+import com.peter.peterutils.f7.storm.StormTimer;
+import com.peter.peterutils.f7.termreminder.TermReminder;
+import com.peter.peterutils.f7.termreminder.TermReminderConfig;
+import com.peter.peterutils.dungeons.secrettimers.SecretTimers;
+import com.peter.peterutils.dungeons.secrettimers.SecretTimersConfig;
+import com.peter.peterutils.dungeons.relic.RelicTimer;
+import com.peter.peterutils.dungeons.relic.RelicConfig;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+
+/** Drag the CPS counter preview to its preferred HUD position. */
+public class PeterUtilsHudScreen extends Screen {
+    private final CpsCounterConfig config = CpsCounterConfig.get();
+    private boolean dragging;
+    private boolean draggingStorm;
+    private boolean draggingReminder;
+    private boolean resizingReminder;
+    private boolean resizingStorm;
+    private boolean resizingCps;
+    private boolean draggingSecret, resizingSecret;
+    private boolean draggingRelic, resizingRelic;
+    private int lastMouseX, lastMouseY;
+    private int reminderWidth() { return TermReminder.width(font, "Duplex Term"); }
+    private int reminderX() { return TermReminder.x(width, reminderWidth()); }
+    private int reminderY() { return TermReminder.y(height); }
+    private final StormConfig storm = StormConfig.get();
+    private String stormPreview() { return StormTimer.formatTime(12.34); }
+    private int stormWidth() { return StormTimer.width(font, stormPreview()); }
+    private int stormX() { return StormTimer.hudX(width, stormWidth()); }
+    private int stormY() { return StormTimer.hudY(height); }
+    private String secretPreview() { return "12.34s"; }
+    private int secretWidth() { return SecretTimers.width(font, secretPreview()); }
+    private int secretX() { return SecretTimers.hudX(width, secretWidth()); }
+    private int secretY() { return SecretTimers.hudY(height); }
+    private String relicPreview() { return "Relics in: 3.5s"; }
+    private int relicWidth() { return RelicTimer.width(font, relicPreview()); }
+    private int relicX() { return RelicTimer.hudX(width, relicWidth()); }
+    private int relicY() { return RelicTimer.hudY(height); }
+    private int dragOffsetX;
+    private int dragOffsetY;
+
+    public PeterUtilsHudScreen() {
+        super(Component.literal("PeterUtils HUD"));
+    }
+
+    private String preview() { return CpsHud.previewText(config, 12); }
+    private int hudWidth() { return CpsHud.scaledWidth(font, preview()); }
+    private int x() { return CpsHud.clampX(config.cpsHudX, width, hudWidth()); }
+    private int y() { return CpsHud.clampY(config.cpsHudY, height, CpsHud.scaledHeight()); }
+
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+        graphics.fill(0, 0, width, height, 0x70000000);
+        graphics.centeredText(font, "Hover an element + R: reset position and size", width / 2, 24, 0xFFC5C5C5);
+        graphics.centeredText(font, "Left-click + drag to move. Hover + scroll to resize. Esc saves.",
+            width / 2, 12, 0xFFFFFFFF);
+        int x = x();
+        int y = y();
+        CpsHud.draw(graphics, font, config, preview(), x, y);
+        graphics.outline(x - 1, y - 1, hudWidth() + 2, CpsHud.scaledHeight() + 2, 0xFFFFFFFF);
+        StormTimer.draw(graphics, font, stormPreview(), stormX(), stormY());
+        graphics.outline(stormX() - 1, stormY() - 1, stormWidth() + 2, StormTimer.height() + 2, 0xFFFFFFFF);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        TermReminder.draw(graphics, font, "Duplex Term", reminderX(), reminderY());
+        graphics.outline(reminderX() - 1, reminderY() - 1, reminderWidth() + 2, TermReminder.height() + 2, 0xFFFFFFFF);
+        SecretTimers.draw(graphics, font, secretPreview(), secretX(), secretY());
+        graphics.outline(secretX() - 1, secretY() - 1, secretWidth() + 2, SecretTimers.height(font) + 2, 0xFFFFFFFF);
+        RelicTimer.draw(graphics, font, relicPreview(), relicX(), relicY());
+        graphics.outline(relicX() - 1, relicY() - 1, relicWidth() + 2, RelicTimer.height(font) + 2, 0xFFFFFFFF);
+    }
+
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        int button = event.buttonInfo().button();
+        if (button == 2 && overEvent(event, secretX(), secretY(), secretWidth(), SecretTimers.height(font))) {
+            resizingSecret = true; return true;
+        }
+        if (button == 2 && overEvent(event, relicX(), relicY(), relicWidth(), RelicTimer.height(font))) {
+            resizingRelic = true; return true;
+        }
+        if (button == 0 && overEvent(event, secretX() - 1, secretY() - 1, secretWidth() + 2, SecretTimers.height(font) + 2)) {
+            draggingSecret = true; dragOffsetX = (int) event.x() - secretX(); dragOffsetY = (int) event.y() - secretY(); return true;
+        }
+        if (button == 0 && overEvent(event, relicX() - 1, relicY() - 1, relicWidth() + 2, RelicTimer.height(font) + 2)) {
+            draggingRelic = true; dragOffsetX = (int) event.x() - relicX(); dragOffsetY = (int) event.y() - relicY(); return true;
+        }
+        if (button == 2 && event.x() >= reminderX() && event.x() < reminderX() + reminderWidth()
+            && event.y() >= reminderY() && event.y() < reminderY() + TermReminder.height()) {
+            resizingReminder = true;
+            return true;
+        }
+        if (button == 2 && event.x() >= stormX() && event.x() < stormX() + stormWidth()
+            && event.y() >= stormY() && event.y() < stormY() + StormTimer.height()) {
+            resizingStorm = true;
+            return true;
+        }
+        if (button == 2 && event.x() >= x() && event.x() < x() + hudWidth()
+            && event.y() >= y() && event.y() < y() + CpsHud.scaledHeight()) {
+            resizingCps = true;
+            return true;
+        }
+        if (button == 0 && event.x() >= reminderX() - 1 && event.x() < reminderX() + reminderWidth() + 1
+            && event.y() >= reminderY() - 1 && event.y() < reminderY() + TermReminder.height() + 1) {
+            draggingReminder = true;
+            dragOffsetX = (int) event.x() - reminderX();
+            dragOffsetY = (int) event.y() - reminderY();
+            return true;
+        }
+        if (button == 0 && event.x() >= stormX() - 1 && event.x() < stormX() + stormWidth() + 1
+            && event.y() >= stormY() - 1 && event.y() < stormY() + StormTimer.height() + 1) {
+            draggingStorm = true;
+            dragOffsetX = (int) event.x() - stormX();
+            dragOffsetY = (int) event.y() - stormY();
+            return true;
+        }
+        int x = x();
+        int y = y();
+        if (event.buttonInfo().button() == 0 && event.x() >= x - 1 && event.x() < x + hudWidth() + 1
+            && event.y() >= y - 1 && event.y() < y + CpsHud.scaledHeight() + 1) {
+            dragging = true;
+            dragOffsetX = (int) event.x() - x;
+            dragOffsetY = (int) event.y() - y;
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingSecret) {
+            var cfg = SecretTimersConfig.get();
+            cfg.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, secretWidth());
+            cfg.hudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, SecretTimers.height(font));
+            return true;
+        }
+        if (draggingRelic) {
+            var cfg = RelicConfig.get();
+            cfg.timerX = CpsHud.clampX((int) event.x() - dragOffsetX, width, relicWidth());
+            cfg.timerY = CpsHud.clampY((int) event.y() - dragOffsetY, height, RelicTimer.height(font));
+            return true;
+        }
+        if (draggingReminder) {
+            TermReminderConfig.get().centered = false;
+            TermReminderConfig.get().hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, reminderWidth());
+            TermReminderConfig.get().hudY = Math.max(0, Math.min((int) event.y() - dragOffsetY, height - TermReminder.height()));
+            return true;
+        }
+        if (draggingStorm) {
+            storm.centerScreen = false;
+            storm.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, stormWidth());
+            storm.hudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, StormTimer.height());
+            return true;
+        }
+        if (dragging) {
+            config.cpsHudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, hudWidth());
+            config.cpsHudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, CpsHud.scaledHeight());
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == 2 && (resizingSecret || resizingRelic)) {
+            resizingSecret = resizingRelic = false; SecretTimersConfig.get().save(); RelicConfig.get().save(); return true;
+        }
+        if (event.button() == 0 && (draggingSecret || draggingRelic)) {
+            draggingSecret = draggingRelic = false; SecretTimersConfig.get().save(); RelicConfig.get().save(); return true;
+        }
+        if (event.button() == 2 && (resizingStorm || resizingCps)) {
+            resizingStorm = resizingCps = false;
+            storm.save();
+            config.save();
+            return true;
+        }
+        if (event.button() == 2 && resizingReminder) {
+            resizingReminder = false;
+            TermReminderConfig.get().save();
+            return true;
+        }
+        if (draggingReminder && event.button() == 0) {
+            draggingReminder = false;
+            TermReminderConfig.get().save();
+            return true;
+        }
+        if (draggingStorm && event.button() == 0) {
+            draggingStorm = false;
+            storm.save();
+            return true;
+        }
+        if (dragging && event.buttonInfo().button() == 0) {
+            dragging = false;
+            config.save();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override public void onClose() {
+        TermReminderConfig.get().save();
+        storm.save();
+        config.save();
+        SecretTimersConfig.get().save();
+        RelicConfig.get().save();
+        super.onClose();
+    }
+
+    @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollY == 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        float step = (float) Math.signum(scrollY) * 0.1f;
+        if (contains(mouseX, mouseY, secretX(), secretY(), secretWidth(), SecretTimers.height(font))) {
+            SecretTimersConfig.get().hudScale = Math.max(0.5f, Math.min(3f, SecretTimers.scale() + step));
+            SecretTimersConfig.get().save(); return true;
+        }
+        if (contains(mouseX, mouseY, relicX(), relicY(), relicWidth(), RelicTimer.height(font))) {
+            RelicConfig.get().timerScale = Math.max(0.5f, Math.min(3f, RelicTimer.scale() + step));
+            RelicConfig.get().save(); return true;
+        }
+        if (contains(mouseX, mouseY, reminderX(), reminderY(), reminderWidth(), TermReminder.height())) {
+            TermReminderConfig.get().scale = Math.max(0.5f, Math.min(3f, TermReminder.scale() + step));
+            TermReminderConfig.get().save(); return true;
+        }
+        if (contains(mouseX, mouseY, stormX(), stormY(), stormWidth(), StormTimer.height())) {
+            storm.hudScale = Math.max(0.5f, Math.min(3f, StormTimer.scale() + step));
+            storm.save(); return true;
+        }
+        if (contains(mouseX, mouseY, x(), y(), hudWidth(), CpsHud.scaledHeight())) {
+            config.hudScale = Math.max(0.5f, Math.min(3f, CpsHud.scale() + step));
+            config.save(); return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override public boolean isPauseScreen() { return false; }
+
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (event.key() != com.mojang.blaze3d.platform.InputConstants.KEY_R) return super.keyPressed(event);
+        if (over(reminderX(), reminderY(), reminderWidth(), TermReminder.height())) {
+            var reminder = TermReminderConfig.get();
+            reminder.hudX = reminder.hudY = -1;
+            reminder.centered = true;
+            reminder.scale = 1f;
+            reminder.save();
+        } else if (over(secretX(), secretY(), secretWidth(), SecretTimers.height(font))) {
+            var cfg = SecretTimersConfig.get(); cfg.hudX = cfg.hudY = -1; cfg.hudScale = 2f; cfg.save();
+        } else if (over(relicX(), relicY(), relicWidth(), RelicTimer.height(font))) {
+            var cfg = RelicConfig.get(); cfg.timerX = -1; cfg.timerY = 45; cfg.timerScale = 1f; cfg.save();
+        } else if (over(stormX(), stormY(), stormWidth(), StormTimer.height())) {
+            storm.hudX = 3;
+            storm.hudY = 22;
+            storm.centerScreen = false;
+            storm.hudScale = 1f;
+            storm.save();
+        } else if (over(x(), y(), hudWidth(), CpsHud.scaledHeight())) {
+            config.cpsHudX = config.cpsHudY = 3;
+            config.hudScale = 1f;
+            config.save();
+        } else return super.keyPressed(event);
+        dragging = draggingStorm = draggingReminder = draggingSecret = draggingRelic = false;
+        resizingCps = resizingStorm = resizingReminder = resizingSecret = resizingRelic = false;
+        return true;
+    }
+
+    private boolean over(int x, int y, int w, int h) {
+        return lastMouseX >= x && lastMouseX < x + w && lastMouseY >= y && lastMouseY < y + h;
+    }
+
+    private boolean overEvent(MouseButtonEvent event, int x, int y, int w, int h) {
+        return event.x() >= x && event.x() < x + w && event.y() >= y && event.y() < y + h;
+    }
+
+    private boolean contains(double mouseX, double mouseY, int x, int y, int w, int h) {
+        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+    }
+}
+
+
+

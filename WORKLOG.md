@@ -1,0 +1,49 @@
+# PeterUtils Work Log
+
+This file records the changes made during development and the reason for each change.
+
+## 2026-09-24
+
+### Lights Helper
+
+- Activated lever hiding from Maxor's first boss dialogue instead of waiting for Goldor.
+- Kept the helper active through Maxor, Storm, and Goldor until the Core opens.
+- Redirected wall-face clicks to the attached highlighted lever when Minecraft misses the lever's thin hitbox.
+
+### AutoSS
+
+- Smoothed visible rotations by spreading short movements over more ticks with cosine easing.
+- Added No Rotate mode for clicking without moving the local camera.
+- Added Others See Turn so No Rotate can optionally send server-side rotations.
+- Rebuilt Auto Start from NoammAddons' implementation:
+  - Starts only when aiming at the start button during Goldor's opening dialogue.
+  - Uses configurable Start Clicks and Start Delay values.
+  - Defaults to three clicks spaced three client ticks apart.
+- Added regular triggerbot behavior through the existing settings: Rotations off and No Rotate off.
+- Fixed the first-button camera lock by directly interacting with the known button after a visible rotation completes.
+
+### Invincibility Timers
+
+- Added Spirit Mask, Bonzo's Mask, and Phoenix Pet timers based on Odin's timings and activation messages.
+- Added custom mask and pet icons without Odin's purple equipped-mask line.
+- Added individual visibility settings and a Show Ready setting.
+- Changed countdowns to two decimal places.
+- Added Spirit, Bonzo, and Phoenix proc alerts.
+- Replaced fading vanilla titles with immediate, fixed-opacity text shown for two seconds.
+- Enlarged proc alert text to 3x scale and centered it on the screen by default.
+- Fixed a startup crash caused by attempting to modify an immutable GameProfile property map.
+
+### FastLeap
+
+- Added a Chat Message setting.
+- When enabled, a successful target selection displays `PA> Fastleaping to IGN`.
+- When disabled, FastLeap operates without that confirmation message.
+
+### Autoclicker
+
+- Fixed the toggle key activating after closing chat while the key was still held.
+- Toggle key state is now tracked while any GUI or text-entry screen is open.
+
+### Validation
+
+- Gradle builds and AutoSS regression checks passed after the latest changes.

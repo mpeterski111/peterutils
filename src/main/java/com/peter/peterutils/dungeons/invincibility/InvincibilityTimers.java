@@ -1,0 +1,169 @@
+package com.peter.peterutils.dungeons.invincibility;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
+import com.google.common.collect.ArrayListMultimap;
+import com.peter.peterutils.PeterUtilsHudScreen;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ResolvableProfile;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+/**
+ * Timings and activation messages adapted from Odin's Invincibility Timer.
+ * Odin is BSD-3-Clause licensed; see THIRD_PARTY_NOTICES.md.
+ */
+public final class InvincibilityTimers {
+    private static Object level;
+    private static String procTitle;
+    private static int procTitleTicks;
+
+    private InvincibilityTimers() { }
+
+    public static void register() {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != level) {
+                level = client.level;
+                for (Type type : Type.values()) type.reset();
+                procTitle = null;
+                procTitleTicks = 0;
+            }
+            if (procTitleTicks > 0 && --procTitleTicks == 0) procTitle = null;
+        });
+    }
+
+    public static void onServerTick() {
+        if (!InvincibilityConfig.get().enabled) return;
+        for (Type type : Type.values()) type.tick();
+    }
+
+    public static void onChat(String message) {
+        Minecraft client = Minecraft.getInstance();
+        if (!client.isSameThread() || !InvincibilityConfig.get().enabled
+            || !com.peter.peterutils.PeterUtilsClient.isInDungeon()) return;
+        String plain = message.replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
+        for (Type type : Type.values()) {
+            if (type.pattern.matcher(plain).matches()) {
+                type.proc();
+                if (InvincibilityConfig.get().showTitle) {
+                    procTitle = type.title;
+                    procTitleTicks = 40;
+                }
+                return;
+            }
+        }
+    }
+
+    public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
+        var cfg = InvincibilityConfig.get();
+        if (!cfg.enabled || !com.peter.peterutils.PeterUtilsClient.isInDungeon()
+            || client.player == null || client.gui.hud.isHidden()
+            || client.gui.screen() instanceof PeterUtilsHudScreen) return;
+
+        if (cfg.showTitle && procTitle != null && procTitleTicks > 0) {
+            int screenWidth = client.getWindow().getGuiScaledWidth();
+            int screenHeight = client.getWindow().getGuiScaledHeight();
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(screenWidth / 2f, screenHeight / 2f);
+            graphics.pose().scale(3f, 3f);
+            graphics.centeredText(client.font, procTitle, 0, -client.font.lineHeight / 2, 0xFFFFFFFF);
+            graphics.pose().popMatrix();
+        }
+
+        int visible = 0;
+        for (Type type : Type.values()) {
+            if (!type.enabled(cfg) || (!cfg.showReady && type.activeTicks == 0 && type.cooldownTicks == 0)) continue;
+            int y = visible++ * 16;
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(cfg.hudX, cfg.hudY);
+            graphics.pose().scale(Math.max(0.5f, Math.min(3f, cfg.scale)), Math.max(0.5f, Math.min(3f, cfg.scale)));
+            graphics.item(type.icon, 0, y);
+            String text;
+            int color;
+            if (type.activeTicks > 0) {
+                text = seconds(type.activeTicks);
+                color = 0xFFFFAA00;
+            } else if (type.cooldownTicks > 0) {
+                text = seconds(type.cooldownTicks);
+                color = 0xFFFF5555;
+            } else {
+                text = "✔";
+                color = 0xFF55FF55;
+            }
+            // Intentionally no equipped-mask purple line: the item/pet icon is the complete display.
+            graphics.text(client.font, text, 18, y + 4, color, true);
+            graphics.pose().popMatrix();
+        }
+    }
+
+    private static String seconds(int ticks) {
+        return String.format(Locale.ROOT, "%.2fs", ticks / 20f);
+    }
+
+    private enum Type {
+        SPIRIT("Spirit", "^Second Wind Activated! Your Spirit Mask saved your life!$", 60, 30,
+            "9bbe721d7ad8ab965f08cbec0b834f779b5197f79da4aea3d13d253ece9dec2"),
+        BONZO("Bonzo", "^Your (?:. )?Bonzo's Mask saved your life!$", 60, 180,
+            "12716ecbf5b8da00b05f316ec6af61e8bd02805b21eb8e440151468dc656549c"),
+        PHOENIX("Phoenix", "^Your Phoenix Pet saved you from certain death!$", 80, 60,
+            "66b1b59bc890c9c97527787dde20600c8b86f6b9912d51a6bfcdb0e4c2aa3c97");
+
+        final String title;
+        final Pattern pattern;
+        final int activeDuration;
+        final int cooldownSeconds;
+        final ItemStack icon;
+        int activeTicks;
+        int cooldownTicks;
+
+        Type(String title, String regex, int activeDuration, int cooldownSeconds, String textureHash) {
+            this.title = title;
+            this.pattern = Pattern.compile(regex);
+            this.activeDuration = activeDuration;
+            this.cooldownSeconds = cooldownSeconds;
+            this.icon = skull(textureHash);
+        }
+
+        void proc() {
+            activeTicks = activeDuration;
+            cooldownTicks = cooldownSeconds * 20;
+        }
+
+        void tick() {
+            if (activeTicks > 0) activeTicks--;
+            if (cooldownTicks > 0) cooldownTicks--;
+        }
+
+        void reset() { activeTicks = cooldownTicks = 0; }
+
+        boolean enabled(InvincibilityConfig cfg) {
+            return switch (this) {
+                case SPIRIT -> cfg.showSpirit;
+                case BONZO -> cfg.showBonzo;
+                case PHOENIX -> cfg.showPhoenix;
+            };
+        }
+    }
+
+    private static ItemStack skull(String hash) {
+        ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
+        String json = "{\"textures\":{\"SKIN\":{\"url\":\"https://textures.minecraft.net/texture/" + hash + "\"}}}";
+        String value = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
+        var properties = ArrayListMultimap.<String, Property>create();
+        properties.put("textures", new Property("textures", value));
+        GameProfile profile = new GameProfile(
+            UUID.nameUUIDFromBytes(hash.getBytes(StandardCharsets.UTF_8)), "PeterUtils", new PropertyMap(properties));
+        stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+        return stack;
+    }
+}

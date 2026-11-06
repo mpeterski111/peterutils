@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "peterutils",
+  "version": "${version}",
+  "name": "PeterUtils",
+  "description": "Combined QoL mod for Hypixel SkyBlock: M4Macro, HideTooltip, AutoSS, Autoclicker, Block Break Sound, and FastLeap",
+  "authors": ["peter"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.peter.peterutils.PeterUtilsClient"
+    ],
+    "modmenu": [
+      "com.peter.peterutils.PeterUtilsModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    "peterutils.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_dependency}",
+    "java": ">=25",
+    "cloth-config": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

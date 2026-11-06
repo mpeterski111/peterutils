@@ -1,0 +1,75 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version '1.17.21'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "${project.archives_base_name}-mc${project.minecraft_version}"
+}
+
+repositories {
+	maven { url 'https://maven.shedaniel.me/' }       // cloth-config
+	maven { url 'https://maven.terraformersmc.com/releases/' } // modmenu
+	maven { url 'https://maven.nucleoid.xyz/' }        // text-placeholder-api (modmenu's dependency)
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	// NOTE: the `mappings loom.officialMojangMappings()` line is gone on purpose.
+	// 26.1+ ships unobfuscated, so there is nothing to map against anymore.
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+	// AutoSS config screen (Cloth Config) + optional Mod Menu integration
+	implementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}"
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	compileOnly "eu.pb4:placeholder-api:${project.text_placeholder_version}" // VERIFY: exact 26.1.2 build string on Modrinth, this is compileOnly so low risk if pinned slightly off
+}
+
+processResources {
+	inputs.property "version", project.version
+	inputs.property "minecraft_dependency", project.findProperty("minecraft_dependency") ?: project.minecraft_version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version,
+			"minecraft_dependency": project.findProperty("minecraft_dependency") ?: project.minecraft_version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+sourceSets {
+	checks {
+		java.srcDir 'src/checks/java'
+		compileClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.output
+	}
+}
+tasks.register('checkSimonSequence', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.f7.autoss.SimonSequenceChecks'
+}
+tasks.named('check') { dependsOn 'checkSimonSequence' }
+
+jar {
+	// `jar` is now the final output task; the old `remapJar` task no longer exists
+	// because net.fabricmc.fabric-loom does not remap Minecraft or mods on 26.1+.
+	from("LICENSE") {
+		rename { "${it}_${project.base.archivesName.get()}" }
+	}
+}
