@@ -59,7 +59,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Tracks Floor 7 terminal solve times and splits.",
         "Lets you shift-click to copy chat.",
         "Shows a countdown during the Storm fight.",
-        "Reminds you about Floor 7 terminals.",
+        "Reminds you to swap from Duplex to Soul Eater.",
         "Shows your clicks per second.",
         "Highlights Lights puzzle targets and plays cues.",
         "Tracks cheat-death cooldowns.",
