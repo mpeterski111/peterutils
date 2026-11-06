@@ -9,7 +9,10 @@ public final class SimonSequenceChecks {
         SimonSequence s = new SimonSequence();
         s.flash(4, false); s.flash(7, false); s.buttonsReady();
         check(s.stage() == 2 && s.expected() == 4, "normal reveal order");
+        check(s.upcoming(0) == 4 && s.upcoming(1) == 7 && s.upcoming(2) == -1,
+            "solver positions follow reveal order");
         check(!s.click(4, 10, false, false) && s.expected() == 7, "correct click advances");
+        check(s.upcoming(0) == 7 && s.upcoming(1) == -1, "solver shifts the remaining positions");
         check(s.click(7, 10, false, false) && s.expected() == 7, "same-tick duplicate blocked");
         check(!s.canTrigger(12) && s.canTrigger(13), "three server ticks between triggers");
         check(!s.click(7, 13, false, false) && s.expected() == -1, "round completed");

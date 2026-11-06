@@ -21,6 +21,7 @@ public final class SimonSequence {
     public void buttonsRemoved() { sequenceLength = 0; }
     public void buttonsReady() { stage = Math.max(stage, sequenceLength); skipOver = true; }
     public int expected() { return solution.isEmpty() ? -1 : solution.getFirst(); }
+    public int upcoming(int offset) { return offset < solution.size() ? solution.get(offset) : -1; }
     public int stage() { return stage; }
     public int returnTarget() { return returnTarget; }
     public boolean canTrigger(long tick) { return lastClick + 2 < tick; }

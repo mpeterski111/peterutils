@@ -8,11 +8,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,9 +30,10 @@ public final class AutoSSLogic {
     public static AutoSSLogic get() { return INSTANCE; }
     private static final BlockPos START = new BlockPos(110, 121, 91);
     private static final BlockPos CHECK = new BlockPos(110, 120, 93);
+    private static final int[] SOLVER_COLORS = {0x55FF55, 0xFFFF55, 0xFF5555, 0xFFAA00, 0x5599FF};
     private final SimonSequence sequence = new SimonSequence();
     private ClientLevel level;
-    private boolean goldor, automaticClick, wasEnabled, sawFlash;
+    private boolean goldor, automaticClick, wasTracking, sawFlash;
     private long serverTick, lastClickNanos;
     private int quietTicks;
     private long clientTick;
@@ -63,7 +67,8 @@ public final class AutoSSLogic {
     }
     public void onServerTick() {
         syncWorld(); serverTick++;
-        if (!goldor || level == null || !AutoSSConfig.get().enabled) return;
+        var cfg = AutoSSConfig.get();
+        if (!goldor || level == null || (!cfg.enabled && !cfg.showSolver)) return;
         // Upstream reset detection: no flashes for 12 server ticks and no buttons.
         for (int i = 0; i < 16; i++) {
             if (!level.getBlockState(obsidian(i)).is(Blocks.OBSIDIAN)) {
@@ -80,9 +85,10 @@ public final class AutoSSLogic {
     private void handleBlock(BlockPos pos, BlockState state) {
         if (!Minecraft.getInstance().isSameThread()) return;
         syncWorld();
-        if (!goldor || !AutoSSConfig.get().enabled) return;
+        var cfg = AutoSSConfig.get();
+        if (!goldor || (!cfg.enabled && !cfg.showSolver)) return;
         int i = index(pos, 111);
-        if (i >= 0 && state.is(Blocks.SEA_LANTERN)) sequence.flash(i, AutoSSConfig.get().ssSkip);
+        if (i >= 0 && state.is(Blocks.SEA_LANTERN)) sequence.flash(i, cfg.enabled && cfg.ssSkip);
         if (pos.equals(CHECK)) {
             if (state.isAir()) sequence.buttonsRemoved();
             else if (state.is(Blocks.STONE_BUTTON)) sequence.buttonsReady();
@@ -104,9 +110,17 @@ public final class AutoSSLogic {
     }
 
     public void onRightClick(BlockPos pos) {
-        if (START.equals(pos) && Minecraft.getInstance().isSameThread()) {
-            syncWorld();
-            if (goldor) TerminalTimes.markSimonSaysStarted(level);
+        if (!Minecraft.getInstance().isSameThread()) return;
+        syncWorld();
+        if (!goldor || level == null) return;
+        if (START.equals(pos)) TerminalTimes.markSimonSaysStarted(level);
+        var cfg = AutoSSConfig.get();
+        if (cfg.showSolver && !cfg.enabled) {
+            int index = index(pos, 110);
+            if (START.equals(pos)) sequence.reset();
+            else if (index >= 0 && level.getBlockState(pos).is(Blocks.STONE_BUTTON)) {
+                sequence.click(index, serverTick, false, false);
+            }
         }
     }
     public void onClientTick() {
@@ -114,11 +128,18 @@ public final class AutoSSLogic {
         syncWorld();
         var cfg = AutoSSConfig.get();
         var client = Minecraft.getInstance();
-        if (!cfg.enabled) {
-            if (wasEnabled) reset();
-            wasEnabled = false; return;
+        boolean tracking = cfg.enabled || cfg.showSolver;
+        if (wasTracking && !tracking) reset();
+        wasTracking = tracking;
+        if (cfg.showSolver && goldor && level != null && client.player != null
+            && !MinecraftGuiAccess.hudHidden(client)) {
+            drawSolver(client);
         }
-        wasEnabled = true;
+        if (!cfg.enabled) {
+            startClicksRemaining = 0;
+            rotationTarget = null;
+            return;
+        }
         if (!goldor || client.player == null || level == null) {
             startClicksRemaining = 0; rotationTarget = null;
             return;
@@ -162,6 +183,22 @@ public final class AutoSSLogic {
         if (now - lastClickNanos < Math.max(0, cfg.delay) * 1_000_000L) return;
         if (cfg.rotations) click(target);
         else if (target.equals(selection())) click();
+    }
+
+    private void drawSolver(Minecraft client) {
+        if (sequence.expected() < 0) return;
+        try (var collector = client.collectPerTickGizmos()) {
+            for (int offset = 0; offset < SOLVER_COLORS.length; offset++) {
+                int index = sequence.upcoming(offset);
+                if (index < 0) break;
+                BlockPos pos = button(index);
+                if (!level.hasChunkAt(pos)) continue;
+                // Mark the wall-mounted button's position even while the block is still air.
+                var bounds = new AABB(0.76, 0.22, 0.22, 0.98, 0.78, 0.78).move(pos);
+                int color = SOLVER_COLORS[offset];
+                Gizmos.cuboid(bounds, GizmoStyle.strokeAndFill(0xFF000000 | color, 2f, 0x40000000 | color));
+            }
+        }
     }
     private BlockPos selection() {
         var hit = Minecraft.getInstance().hitResult;

@@ -14,6 +14,7 @@ public class AutoSSConfig {
 
     // ── fields (match original Settings) ──────────────────────────────────
     public boolean enabled   = false;
+    public boolean showSolver = true;
     public int     delay     = 0;
     public int startClicks = 3;
     public int startClickDelay = 3;
