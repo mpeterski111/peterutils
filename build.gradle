@@ -2,7 +2,21 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version '1.17.21'
 }
 
-version = project.mod_version
+def baseVersion = project.mod_version.toString()
+version = baseVersion
+if (file('.git').exists() && !gradle.startParameter.projectProperties.containsKey('mod_version')) {
+	// This commit was the last release built with the fixed 1.0.0 version.
+	def versionBaseline = 'c3b88d3a7fbdc35c290e119501c9b2e3753b3da9'
+	def gitVersion = providers.exec {
+		commandLine 'git', 'rev-list', '--first-parent', '--count', "${versionBaseline}..HEAD"
+		ignoreExitValue = true
+	}
+	if (gitVersion.result.get().exitValue != 0) {
+		throw new GradleException('Version history is unavailable. Fetch full Git history or pass -Pmod_version=<version>.')
+	}
+	def (major, minor, patch) = baseVersion.tokenize('.')
+	version = "${major}.${minor}.${patch.toInteger() + gitVersion.standardOutput.asText.get().trim().toInteger()}"
+}
 group = project.maven_group
 
 base {
