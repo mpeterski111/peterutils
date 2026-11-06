@@ -163,12 +163,11 @@ public final class PartyJoinKicker {
             nextCommand = tick + COMMAND_DELAY;
             return;
         }
-        String local = client.player.getName().getString().toLowerCase(Locale.ROOT);
         for (var member : roster.entrySet()) {
             String key = member.getKey();
             String reason = list.get(key);
-            if (key.equals(local) || reason == null || !notified.add(key)) continue;
-            String announcement = member.getValue() + " is on the kick list for: " + reason.replaceAll("\\p{Cntrl}", " ");
+            if (reason == null || !notified.add(key)) continue;
+            String announcement = "Kicking " + member.getValue() + " for " + reason.replaceAll("\\p{Cntrl}", " ");
             connection.sendCommand("pc " + announcement.substring(0, Math.min(240, announcement.length())));
             pendingKick = key;
             nextCommand = tick + KICK_DELAY;
