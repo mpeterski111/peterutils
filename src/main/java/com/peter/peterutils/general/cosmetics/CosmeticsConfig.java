@@ -16,6 +16,8 @@ public final class CosmeticsConfig {
 
     public boolean mineconCapeEnabled;
     public String mineconCape = "2016";
+    public boolean nickHiderEnabled;
+    public String nickname = "Player";
 
     private CosmeticsConfig() { }
 

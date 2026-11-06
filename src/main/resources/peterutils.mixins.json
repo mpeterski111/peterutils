@@ -20,6 +20,7 @@
     "general.chatcopy.ChatComponentAccessor",
     "general.chatcopy.ChatScreenMixin",
     "general.cosmetics.MineconCapeMixin",
+    "general.cosmetics.NickHiderFontMixin",
     "dungeons.fastleap.MouseMixin",
     "general.hidetooltip.InGameHudMixin",
     "general.slotlocking.ContainerScreenAccessor",
