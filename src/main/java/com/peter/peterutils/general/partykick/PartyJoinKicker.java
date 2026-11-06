@@ -22,12 +22,13 @@ public final class PartyJoinKicker {
     private static final Pattern RANK = Pattern.compile("\\[[^]]+\\]");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
     private static final int SCAN_INTERVAL = 20 * 60;
-    private static final int COMMAND_DELAY = 20;
-    private static final int KICK_DELAY = 30;
+    private static final int COMMAND_DELAY = 30;
+    private static final int RATE_LIMIT_BACKOFF = 60;
 
     private static final Map<String, String> roster = new LinkedHashMap<>();
     private static final Map<String, String> incomingRoster = new LinkedHashMap<>();
     private static final Set<String> notified = new HashSet<>();
+    private static final Set<String> retriedNotices = new HashSet<>();
     private static ClientPacketListener connection;
     private static Map<String, String> lastList;
     private static int tick;
@@ -37,6 +38,7 @@ public final class PartyJoinKicker {
     private static int expectedMembers;
     private static int nextCommand;
     private static boolean scanRequested;
+    private static boolean awaitingRoster;
     private static String pendingKick;
 
     private PartyJoinKicker() { }
@@ -81,13 +83,26 @@ public final class PartyJoinKicker {
         roster.clear();
         incomingRoster.clear();
         notified.clear();
+        retriedNotices.clear();
         expectedMembers = 0;
         pendingKick = null;
         scanRequested = false;
+        awaitingRoster = false;
     }
 
     private static void readLine(String line, Minecraft client) {
         String lower = line.toLowerCase(Locale.ROOT);
+        if (lower.equals("woah slow down, you're doing that too fast!")) {
+            nextCommand = Math.max(nextCommand, tick + RATE_LIMIT_BACKOFF);
+            if (awaitingRoster) {
+                awaitingRoster = false;
+                scanRequested = true;
+            } else if (pendingKick != null) {
+                if (retriedNotices.add(pendingKick)) notified.remove(pendingKick);
+                pendingKick = null;
+            }
+            return;
+        }
         if (lower.startsWith("you are not in a party") || lower.startsWith("you left the party")
             || lower.startsWith("you have been kicked from the party") || lower.startsWith("you have been removed from the party")
             || lower.contains(" has disbanded the party") || lower.startsWith("the party was disbanded")
@@ -101,14 +116,17 @@ public final class PartyJoinKicker {
             if (!membership.group(2).toLowerCase(Locale.ROOT).endsWith("joined")) {
                 roster.remove(name);
                 notified.remove(name);
+                retriedNotices.remove(name);
                 if (name.equals(pendingKick)) pendingKick = null;
             }
             scanRequested = true;
+            nextCommand = Math.max(nextCommand, tick + COMMAND_DELAY);
             return;
         }
         if (lower.startsWith("you have joined ") && lower.contains("party")) {
             resetParty();
             scanRequested = true;
+            nextCommand = Math.max(nextCommand, tick + COMMAND_DELAY);
             return;
         }
 
@@ -132,8 +150,10 @@ public final class PartyJoinKicker {
             roster.clear();
             roster.putAll(incomingRoster);
             notified.retainAll(roster.keySet());
+            retriedNotices.retainAll(roster.keySet());
             if (pendingKick != null && !roster.containsKey(pendingKick)) pendingKick = null;
             expectedMembers = 0;
+            awaitingRoster = false;
         }
     }
 
@@ -144,17 +164,11 @@ public final class PartyJoinKicker {
         Map<String, String> list = KickListManager.getAll();
         if (!list.equals(lastList)) {
             notified.retainAll(list.keySet());
+            retriedNotices.retainAll(list.keySet());
             if (!list.isEmpty()) scanRequested = true;
             lastList = list;
         }
-        if (tick >= nextScan && (scanRequested
-            || (tick >= nextPeriodicScan && !roster.isEmpty() && !list.isEmpty()))) {
-            connection.sendCommand("party list");
-            scanRequested = false;
-            nextScan = tick + 2 * COMMAND_DELAY;
-            nextPeriodicScan = tick + SCAN_INTERVAL;
-            return;
-        }
+        if (awaitingRoster && tick >= rosterDeadline) awaitingRoster = false;
         if (tick < nextCommand) return;
         if (pendingKick != null) {
             String name = roster.get(pendingKick);
@@ -163,6 +177,18 @@ public final class PartyJoinKicker {
             nextCommand = tick + COMMAND_DELAY;
             return;
         }
+        if (tick >= nextScan && (scanRequested
+            || (tick >= nextPeriodicScan && !roster.isEmpty() && !list.isEmpty()))) {
+            connection.sendCommand("party list");
+            scanRequested = false;
+            awaitingRoster = true;
+            rosterDeadline = tick + 100;
+            nextScan = tick + 2 * COMMAND_DELAY;
+            nextPeriodicScan = tick + SCAN_INTERVAL;
+            nextCommand = tick + COMMAND_DELAY;
+            return;
+        }
+        if (awaitingRoster) return;
         for (var member : roster.entrySet()) {
             String key = member.getKey();
             String reason = list.get(key);
@@ -170,7 +196,7 @@ public final class PartyJoinKicker {
             String announcement = "Kicking " + member.getValue() + " for " + reason.replaceAll("\\p{Cntrl}", " ");
             connection.sendCommand("pc " + announcement.substring(0, Math.min(240, announcement.length())));
             pendingKick = key;
-            nextCommand = tick + KICK_DELAY;
+            nextCommand = tick + COMMAND_DELAY;
             break;
         }
     }
