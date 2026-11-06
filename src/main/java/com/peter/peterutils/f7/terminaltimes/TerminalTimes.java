@@ -134,7 +134,7 @@ public final class TerminalTimes {
             || client.player == null || MinecraftGuiAccess.hudHidden(client)) return;
         graphics.pose().pushMatrix();
         graphics.pose().translate(graphics.guiWidth() / 2.0f, graphics.guiHeight() / 2.0f);
-        graphics.pose().scale(3.0f, 3.0f);
+        graphics.pose().scale(1.5f, 1.5f);
         graphics.text(client.font, simonSaysTitle, -client.font.width(simonSaysTitle) / 2,
             -client.font.lineHeight / 2, 0xFFFFFFFF, true);
         graphics.pose().popMatrix();
