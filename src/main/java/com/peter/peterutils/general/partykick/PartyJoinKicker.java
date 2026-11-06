@@ -21,6 +21,7 @@ public final class PartyJoinKicker {
         Pattern.CASE_INSENSITIVE);
     private static final Pattern RANK = Pattern.compile("\\[[^]]+\\]");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
+    private static final String ROSTER_DIVIDER = "-----------------------------------------------------";
     private static final int SCAN_INTERVAL = 20 * 60;
     private static final int COMMAND_DELAY = 30;
     private static final int RATE_LIMIT_BACKOFF = 60;
@@ -40,18 +41,24 @@ public final class PartyJoinKicker {
     private static boolean scanRequested;
     private static boolean awaitingRoster;
     private static boolean inParty;
+    private static int silentRosterUntil;
+    private static boolean sawSilentRosterHeader;
     private static String pendingKick;
 
     private PartyJoinKicker() { }
 
     public static void register() {
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
             Minecraft client = Minecraft.getInstance();
-            if (overlay || !isHypixel(client)) return;
+            if (overlay || !isHypixel(client)) return true;
             syncConnection(client);
-            for (String line : message.getString().split("\\R")) {
-                readLine(FORMATTING.matcher(line).replaceAll("").strip(), client);
+            boolean hide = true;
+            for (String line : message.getString().split("\\R", -1)) {
+                String plain = FORMATTING.matcher(line).replaceAll("").strip();
+                hide &= isSilentRosterLine(plain);
+                readLine(plain, client);
             }
+            return !hide;
         });
         ClientTickEvents.END_CLIENT_TICK.register(PartyJoinKicker::tick);
     }
@@ -90,6 +97,26 @@ public final class PartyJoinKicker {
         scanRequested = false;
         awaitingRoster = false;
         inParty = false;
+        silentRosterUntil = 0;
+        sawSilentRosterHeader = false;
+    }
+
+    private static boolean isSilentRosterLine(String line) {
+        if (tick >= silentRosterUntil) return false;
+        if (ROSTER_HEADER.matcher(line).matches()) {
+            sawSilentRosterHeader = true;
+            return true;
+        }
+        if (line.equals(ROSTER_DIVIDER)) {
+            if (sawSilentRosterHeader && !awaitingRoster) silentRosterUntil = 0;
+            return true;
+        }
+        return notInParty(line.toLowerCase(Locale.ROOT))
+            || (sawSilentRosterHeader && (line.isEmpty() || ROSTER_ROW.matcher(line).matches()));
+    }
+
+    private static boolean notInParty(String lower) {
+        return lower.startsWith("you are not in a party") || lower.startsWith("you are not currently in a party");
     }
 
     private static void readLine(String line, Minecraft client) {
@@ -98,15 +125,16 @@ public final class PartyJoinKicker {
             nextCommand = Math.max(nextCommand, tick + RATE_LIMIT_BACKOFF);
             if (awaitingRoster) {
                 awaitingRoster = false;
-                scanRequested = true;
+                if (tick < silentRosterUntil) nextPeriodicScan = tick;
+                else scanRequested = true;
+                silentRosterUntil = 0;
             } else if (pendingKick != null) {
                 if (retriedNotices.add(pendingKick)) notified.remove(pendingKick);
                 pendingKick = null;
             }
             return;
         }
-        if (lower.startsWith("you are not in a party") || lower.startsWith("you are not currently in a party")
-            || lower.startsWith("you left the party")
+        if (notInParty(lower) || lower.startsWith("you left the party")
             || lower.startsWith("you have been kicked from the party") || lower.startsWith("you have been removed from the party")
             || lower.contains(" has disbanded the party") || lower.startsWith("the party was disbanded")
             || lower.startsWith("the party has been disbanded")) {
@@ -187,13 +215,16 @@ public final class PartyJoinKicker {
         }
         if (tick >= nextScan && (scanRequested
             || (inParty && !list.isEmpty() && tick >= nextPeriodicScan))) {
-            connection.sendCommand("party list");
+            boolean manualScan = scanRequested;
             scanRequested = false;
             awaitingRoster = true;
             rosterDeadline = tick + 100;
+            silentRosterUntil = manualScan ? 0 : rosterDeadline;
+            sawSilentRosterHeader = false;
             nextScan = tick + 2 * COMMAND_DELAY;
             nextPeriodicScan = tick + SCAN_INTERVAL;
             nextCommand = tick + COMMAND_DELAY;
+            connection.sendCommand("party list");
             return;
         }
         if (awaitingRoster) return;
