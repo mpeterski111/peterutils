@@ -3,6 +3,8 @@ package com.peter.peterutils;
 import com.peter.peterutils.general.autoclicker.AutoclickerConfig;
 import com.peter.peterutils.general.chat.ChatConfig;
 import com.peter.peterutils.f7.storm.StormConfig;
+import com.peter.peterutils.general.cosmetics.CosmeticsConfig;
+import com.peter.peterutils.general.cosmetics.MineconCape;
 import com.peter.peterutils.f7.autoss.AutoSSConfig;
 import com.peter.peterutils.general.blockbreaksound.BlockBreakSoundConfig;
 import com.peter.peterutils.dungeons.fastleap.DungeonClass;
@@ -39,13 +41,13 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12}, {21}};
-    private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "GUI Style"};
+    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12}, {21}, {23}};
+    private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "GUI Style", "Cosmetics"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
-        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts"
+        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Minecon Cape"
     };
 
     private static final String[] DESCRIPTIONS = {
@@ -71,7 +73,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Times secret collection in dungeon rooms.",
         "Shows the Floor 7 relic countdown.",
         "Customizes accent and enabled-module colors.",
-        "Shows when Storm is crushed or dies."
+        "Shows when Storm is crushed or dies.",
+        "Displays a Minecon cape on your player locally."
     };
     private static final List<Theme> THEMES = ThemeCatalog.defaults().stream()
         .map(theme -> theme.name.equals("Carnage Default") ? theme.withName("Classic") : theme)
@@ -161,6 +164,13 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
 
     private void addSetting(GuiModule card, int module, int setting, String label) {
         switch (module) {
+            case 23 -> {
+                var cfg = CosmeticsConfig.get();
+                mode(card, label, MineconCape::selectedYear, MineconCape.YEARS, index -> {
+                    cfg.mineconCape = MineconCape.YEARS.get(index);
+                    cfg.save();
+                });
+            }
             case 21 -> {
                 var cfg = GuiStyleConfig.get();
                 if (setting == 0) color(card, label, "Settings Accent Color", () -> cfg.accentRgb, rgb -> {
@@ -423,6 +433,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 8 -> ChatConfig.get().enabled;
             case 9 -> StormConfig.get().enabled;
             case 22 -> StormConfig.get().alertsEnabled;
+            case 23 -> CosmeticsConfig.get().mineconCapeEnabled;
             case 10 -> com.peter.peterutils.f7.termreminder.TermReminderConfig.get().enabled;
             default -> false;
         };
@@ -479,6 +490,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 8 -> { ChatConfig.get().enabled = enabled; ChatConfig.get().save(); }
             case 9 -> { StormConfig.get().enabled = enabled; StormConfig.get().save(); }
             case 22 -> { StormConfig.get().alertsEnabled = enabled; StormConfig.get().save(); }
+            case 23 -> { CosmeticsConfig.get().mineconCapeEnabled = enabled; CosmeticsConfig.get().save(); }
             case 10 -> {
                 var cfg = com.peter.peterutils.f7.termreminder.TermReminderConfig.get();
                 cfg.enabled = enabled;
@@ -514,6 +526,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 10 -> new String[]{"Position", "Color", "Center"};
             case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
             case 22 -> new String[]{"Storm Crushed", "Storm Died", "Shared Position / Size", "Clear BG", "Center", "Color"};
+            case 23 -> new String[]{"Cape"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };
     }

@@ -19,6 +19,7 @@
     "general.blockbreaksound.LevelEventHandlerMixin",
     "general.chatcopy.ChatComponentAccessor",
     "general.chatcopy.ChatScreenMixin",
+    "general.cosmetics.MineconCapeMixin",
     "dungeons.fastleap.MouseMixin",
     "general.hidetooltip.InGameHudMixin",
     "general.slotlocking.ContainerScreenAccessor",
