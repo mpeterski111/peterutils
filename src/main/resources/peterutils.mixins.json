@@ -21,6 +21,8 @@
     "general.chatcopy.ChatScreenMixin",
     "general.cosmetics.MineconCapeMixin",
     "general.cosmetics.NickHiderFontMixin",
+    "general.freelook.FreelookCameraMixin",
+    "general.freelook.FreelookMouseMixin",
     "dungeons.fastleap.MouseMixin",
     "general.hidetooltip.InGameHudMixin",
     "general.slotlocking.ContainerScreenAccessor",

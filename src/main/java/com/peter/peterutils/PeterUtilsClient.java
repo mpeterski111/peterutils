@@ -72,6 +72,7 @@ public class PeterUtilsClient implements ClientModInitializer {
         com.peter.peterutils.f7.termreminder.TermReminder.register();
         com.peter.peterutils.f7.storm.StormAlerts.register();
         com.peter.peterutils.f7.storm.StormTimer.register();
+        com.peter.peterutils.general.freelook.Freelook.register();
         com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.register();
         com.peter.peterutils.dungeons.relic.RelicPickup.register();
         com.peter.peterutils.dungeons.relic.RelicTimer.register();
