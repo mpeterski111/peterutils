@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LocalPlayer.class)
 public class LocalPlayerDropMixin {
-    @Inject(method = "drop", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "drop(Z)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private void peterutils$protectHotbarDrop(boolean all, CallbackInfoReturnable<Boolean> cir) {
         LocalPlayer player = (LocalPlayer) (Object) this;
         // Hypixel uses the vanilla drop action (Q) to activate dungeon ultimates.

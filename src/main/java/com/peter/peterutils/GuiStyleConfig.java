@@ -14,8 +14,12 @@ public final class GuiStyleConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("peterutils-gui-style.json");
     private static GuiStyleConfig instance;
 
-    public int accentRgb = 0xA991FF;
+    static final int DEFAULT_ACCENT = 0xA991FF;
+    public int accentRgb = DEFAULT_ACCENT;
     public int enabledTextRgb = 0x8EE6A8;
+    public String category;
+    public String theme;
+    public Boolean customAccent;
 
     private GuiStyleConfig() { }
 

@@ -3,102 +3,175 @@ package com.peter.peterutils.general.partykick;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
-import java.util.List;
-import java.util.regex.Matcher;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Watches chat for Hypixel's party-join broadcast. If the joining IGN is on the
- * kick list, announces the kick in party chat, waits 1 second, then fires the kick.
- *
- * Register with PartyJoinKicker.register() from PeterUtilsClient#onInitializeClient().
- *
- * VERIFY: ClientReceiveMessageEvents (net.fabricmc.fabric.api.client.message.v1) is
- * the standard Fabric API chat-receive hook, but I don't have a reference to it
- * elsewhere in your project to confirm it's present/unchanged on your Fabric API
- * version for MC 26.1.2. If it doesn't resolve, check whatever Fabric API artifact
- * you're depending on for the current chat-message event class/package.
- */
-public class PartyJoinKicker {
-    private static final Logger LOGGER = LoggerFactory.getLogger("PeterUtils/PartyKick");
+/** Scans Hypixel's party roster and relays kick-list matches through party chat. */
+public final class PartyJoinKicker {
+    private static final Pattern ROSTER_HEADER = Pattern.compile("^Party Members \\((\\d{1,3})\\)$");
+    private static final Pattern ROSTER_ROW = Pattern.compile("^Party (?:Leader|Moderators?|Members):\\s*(.*)$");
+    private static final Pattern MEMBERSHIP_CHANGE = Pattern.compile(
+        "^(?:\\[[^]]+\\]\\s*)?([A-Za-z0-9_]{1,16}) (joined|has joined|left|has left|was kicked from|has been removed from) the party[.!]?$",
+        Pattern.CASE_INSENSITIVE);
+    private static final Pattern RANK = Pattern.compile("\\[[^]]+\\]");
+    private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
+    private static final int SCAN_INTERVAL = 20 * 60;
+    private static final int COMMAND_DELAY = 20;
 
-    // Hypixel's actual wording, e.g. "[MVP+] c305 joined the party." — rank prefix is
-    // optional (unranked players have none), punctuation observed as "." not "!", and
-    // there's no "has" before "joined". Kept trailing punctuation optional/either in
-    // case Hypixel varies it elsewhere (e.g. server restarts joining differently).
-    private static final Pattern JOIN_PATTERN =
-        Pattern.compile("^(?:\\[[^\\]]+]\\s*)?([A-Za-z0-9_]{1,16}) joined the party[.!]?$");
+    private static final Map<String, String> roster = new LinkedHashMap<>();
+    private static final Map<String, String> incomingRoster = new LinkedHashMap<>();
+    private static final Set<String> notified = new HashSet<>();
+    private static ClientPacketListener connection;
+    private static Map<String, String> lastList;
+    private static int tick;
+    private static int nextScan;
+    private static int nextPeriodicScan;
+    private static int rosterDeadline;
+    private static int expectedMembers;
+    private static int nextCommand;
+    private static boolean scanRequested;
+    private static String pendingKick;
 
-    private static final int DELAY_TICKS = 30; // 1 second @ 20 tps
-
-    private static final Deque<PendingKick> pending = new ArrayDeque<>();
-
-    private static final class PendingKick {
-        final String ign;
-        int ticksRemaining;
-
-        PendingKick(String ign, int ticksRemaining) {
-            this.ign = ign;
-            this.ticksRemaining = ticksRemaining;
-        }
-    }
+    private PartyJoinKicker() { }
 
     public static void register() {
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (overlay) return;
-
-            String text = message.getString().trim();
-            LOGGER.info("[PartyKick] raw chat: \"{}\"", text);
-
-            Matcher matcher = JOIN_PATTERN.matcher(text);
-            if (!matcher.matches()) return;
-
-            String ign = matcher.group(1);
-            LOGGER.info("[PartyKick] regex matched join for ign=\"{}\"", ign);
-
-            if (!KickListManager.contains(ign)) {
-                LOGGER.info("[PartyKick] \"{}\" is not on the kick list, skipping", ign);
-                return;
-            }
-
-            String reason = KickListManager.getReason(ign);
-            LOGGER.info("[PartyKick] \"{}\" IS on the kick list (reason=\"{}\"), sending kick sequence", ign, reason);
-            sendChat("/pc Kicking " + ign + " for " + reason);
-            pending.add(new PendingKick(ign, DELAY_TICKS));
-        });
-
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (pending.isEmpty()) return;
-
-            List<PendingKick> due = new ArrayList<>();
-            for (PendingKick pk : pending) {
-                pk.ticksRemaining--;
-                if (pk.ticksRemaining <= 0) {
-                    due.add(pk);
-                }
-            }
-            pending.removeAll(due);
-
-            for (PendingKick pk : due) {
-                sendChat("/pc !k " + pk.ign);
+            Minecraft client = Minecraft.getInstance();
+            if (overlay || !isHypixel(client)) return;
+            syncConnection(client);
+            for (String line : message.getString().split("\\R")) {
+                readLine(FORMATTING.matcher(line).replaceAll("").strip(), client);
             }
         });
+        ClientTickEvents.END_CLIENT_TICK.register(PartyJoinKicker::tick);
     }
 
-    private static void sendChat(String command) {
+    public static boolean requestScan() {
         Minecraft client = Minecraft.getInstance();
-        LocalPlayer player = client.player;
-        if (player == null || client.getConnection() == null) return;
+        if (!isHypixel(client)) return false;
+        syncConnection(client);
+        scanRequested = true;
+        return true;
+    }
 
-        String withoutSlash = command.startsWith("/") ? command.substring(1) : command;
-        // Mojmap: ClientPacketListener#sendCommand(String)
-        client.getConnection().sendCommand(withoutSlash);
+    private static boolean isHypixel(Minecraft client) {
+        if (client.player == null || client.getConnection() == null || client.getCurrentServer() == null) return false;
+        String host = client.getCurrentServer().ip.split(":", 2)[0].toLowerCase(Locale.ROOT);
+        return host.equals("hypixel.net") || host.endsWith(".hypixel.net");
+    }
+
+    private static void syncConnection(Minecraft client) {
+        ClientPacketListener current = client.getConnection();
+        if (connection == current) return;
+        connection = current;
+        resetParty();
+        lastList = null;
+        nextScan = tick + COMMAND_DELAY;
+        nextCommand = tick;
+    }
+
+    private static void resetParty() {
+        roster.clear();
+        incomingRoster.clear();
+        notified.clear();
+        expectedMembers = 0;
+        pendingKick = null;
+        scanRequested = false;
+    }
+
+    private static void readLine(String line, Minecraft client) {
+        String lower = line.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("you are not in a party") || lower.startsWith("you left the party")
+            || lower.startsWith("you have been kicked from the party") || lower.startsWith("you have been removed from the party")
+            || lower.contains(" has disbanded the party") || lower.startsWith("the party was disbanded")
+            || lower.startsWith("the party has been disbanded")) {
+            resetParty();
+            return;
+        }
+        var membership = MEMBERSHIP_CHANGE.matcher(line);
+        if (membership.matches()) {
+            String name = membership.group(1).toLowerCase(Locale.ROOT);
+            if (!membership.group(2).toLowerCase(Locale.ROOT).endsWith("joined")) {
+                roster.remove(name);
+                notified.remove(name);
+                if (name.equals(pendingKick)) pendingKick = null;
+            }
+            scanRequested = true;
+            return;
+        }
+        if (lower.startsWith("you have joined ") && lower.contains("party")) {
+            resetParty();
+            scanRequested = true;
+            return;
+        }
+
+        var header = ROSTER_HEADER.matcher(line);
+        if (header.matches()) {
+            incomingRoster.clear();
+            expectedMembers = Integer.parseInt(header.group(1));
+            rosterDeadline = tick + 100;
+            return;
+        }
+        if (expectedMembers == 0 || tick >= rosterDeadline) return;
+        var row = ROSTER_ROW.matcher(line);
+        if (!row.matches()) return;
+        String names = RANK.matcher(row.group(1)).replaceAll("");
+        for (String name : names.split("[\\s●•○◉,]+")) {
+            if (KickListManager.validIgn(name)) incomingRoster.put(name.toLowerCase(Locale.ROOT), name);
+        }
+
+        String local = client.player.getName().getString().toLowerCase(Locale.ROOT);
+        if (incomingRoster.size() == expectedMembers && incomingRoster.containsKey(local)) {
+            roster.clear();
+            roster.putAll(incomingRoster);
+            notified.retainAll(roster.keySet());
+            if (pendingKick != null && !roster.containsKey(pendingKick)) pendingKick = null;
+            expectedMembers = 0;
+        }
+    }
+
+    private static void tick(Minecraft client) {
+        tick++;
+        syncConnection(client);
+        if (!isHypixel(client)) return;
+        Map<String, String> list = KickListManager.getAll();
+        if (!list.equals(lastList)) {
+            notified.retainAll(list.keySet());
+            if (!list.isEmpty()) scanRequested = true;
+            lastList = list;
+        }
+        if (tick >= nextScan && (scanRequested
+            || (tick >= nextPeriodicScan && !roster.isEmpty() && !list.isEmpty()))) {
+            connection.sendCommand("party list");
+            scanRequested = false;
+            nextScan = tick + 2 * COMMAND_DELAY;
+            nextPeriodicScan = tick + SCAN_INTERVAL;
+            return;
+        }
+        if (tick < nextCommand) return;
+        if (pendingKick != null) {
+            String name = roster.get(pendingKick);
+            if (name != null && list.containsKey(pendingKick)) connection.sendCommand("pc !k " + name);
+            pendingKick = null;
+            nextCommand = tick + COMMAND_DELAY;
+            return;
+        }
+        String local = client.player.getName().getString().toLowerCase(Locale.ROOT);
+        for (var member : roster.entrySet()) {
+            String key = member.getKey();
+            String reason = list.get(key);
+            if (key.equals(local) || reason == null || !notified.add(key)) continue;
+            String announcement = member.getValue() + " is on the kick list for: " + reason.replaceAll("\\p{Cntrl}", " ");
+            connection.sendCommand("pc " + announcement.substring(0, Math.min(240, announcement.length())));
+            pendingKick = key;
+            nextCommand = tick + COMMAND_DELAY;
+            break;
+        }
     }
 }

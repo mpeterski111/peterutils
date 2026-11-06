@@ -6,6 +6,13 @@ New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
 
 $targets = @(
     @{
+        Minecraft = '26.1.2'
+        Fabric = '0.145.4+26.1.2'
+        Cloth = '26.1.154'
+        ModMenu = '18.0.0'
+        Placeholder = '3.0.0+26.1'
+    },
+    @{
         Minecraft = '26.2'
         Fabric = '0.157.0+26.2'
         Cloth = '26.2.155'

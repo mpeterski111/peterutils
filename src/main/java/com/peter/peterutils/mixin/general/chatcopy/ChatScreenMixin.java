@@ -1,5 +1,6 @@
 package com.peter.peterutils.mixin.general.chatcopy;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import net.minecraft.client.Minecraft;
 import com.peter.peterutils.general.chat.ChatConfig;
 import net.minecraft.network.chat.Component;
@@ -24,7 +25,7 @@ public class ChatScreenMixin {
         if (!config.enabled || !config.shiftClickCopy) return;
         if (event.button() != 0 || !client.hasShiftDown()) return;
 
-        ChatComponent chat = client.gui.hud.getChat();
+        ChatComponent chat = MinecraftGuiAccess.chat(client);
         ChatComponentAccessor access = (ChatComponentAccessor) chat;
         double scale = access.peterutils$getScale();
         double x = event.x() / scale - 4;
@@ -41,7 +42,7 @@ public class ChatScreenMixin {
 
         String text = lines.get(lineIndex).parent().content().getString();
         client.keyboardHandler.setClipboard(text);
-        client.gui.hud.setOverlayMessage(Component.literal("Copied chat message"), false);
+        MinecraftGuiAccess.showOverlay(client, Component.literal("Copied chat message"));
         cir.setReturnValue(true);
     }
 }

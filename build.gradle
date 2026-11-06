@@ -53,6 +53,9 @@ java {
 }
 
 sourceSets {
+	main {
+		java.srcDir(project.minecraft_version == '26.1.2' ? 'src/minecraft2612/java' : 'src/minecraftModern/java')
+	}
 	checks {
 		java.srcDir 'src/checks/java'
 		compileClasspath += sourceSets.main.output

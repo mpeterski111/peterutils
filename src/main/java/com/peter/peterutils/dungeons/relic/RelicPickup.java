@@ -1,5 +1,6 @@
 package com.peter.peterutils.dungeons.relic;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,7 @@ public final class RelicPickup {
     private static void tick(Minecraft client) {
         RelicConfig config = RelicConfig.get();
         if ((!config.auraEnabled && !config.triggerbotEnabled) || client.player == null
-            || client.level == null || client.gameMode == null || client.gui.screen() != null
+            || client.level == null || client.gameMode == null || MinecraftGuiAccess.screen(client) != null
             || !PeterUtilsClient.isInDungeon()) return;
 
         long now = System.currentTimeMillis();

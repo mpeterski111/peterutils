@@ -1,6 +1,8 @@
 package com.peter.peterutils.general.slotlocking;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.carnage.modernui.input.Keybinds;
 import com.peter.peterutils.MinecraftVersionCompat;
 import com.peter.peterutils.mixin.general.slotlocking.ContainerScreenAccessor;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -8,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -37,7 +40,7 @@ public final class SlotLocking {
         int key = SlotLockingConfig.get().bindSlotKeyCode;
         if (MinecraftVersionCompat.isKeyDown(client, key)) return;
         waitingForRelease = false;
-        if (client.gui.screen() instanceof AbstractContainerScreen<?> screen) {
+        if (MinecraftGuiAccess.screen(client) instanceof AbstractContainerScreen<?> screen) {
             finishBinding(((ContainerScreenAccessor) screen).peterutils$getHoveredSlot());
         } else {
             bindingStart = null;
@@ -45,11 +48,22 @@ public final class SlotLocking {
     }
 
     public static boolean keyPressed(AbstractContainerScreen<?> screen, KeyEvent event) {
+        return bindPressed(screen, event.key(), event.hasShiftDown(), event.hasControlDown(), event.hasAltDown());
+    }
+
+    public static boolean mousePressed(AbstractContainerScreen<?> screen, MouseButtonInfo event) {
+        int button = MinecraftVersionCompat.portableMouseButton(event.button());
+        return button >= 0 && bindPressed(screen, Keybinds.mouse(button),
+            event.hasShiftDown(), event.hasControlDown(), event.hasAltDown());
+    }
+
+    private static boolean bindPressed(AbstractContainerScreen<?> screen, int code, boolean shift,
+                                       boolean control, boolean alt) {
         Slot hovered = ((ContainerScreenAccessor) screen).peterutils$getHoveredSlot();
         if (hovered == null) return false;
         SlotLockingConfig config = SlotLockingConfig.get();
 
-        if (config.lockItem && event.key() == config.lockItemKeyCode && event.hasShiftDown()) {
+        if (config.lockItem && code == config.lockItemKeyCode && shift) {
             Optional<String> uuid = skyblockUuid(hovered.getItem());
             if (uuid.isEmpty()) return false;
             String value = uuid.get();
@@ -58,8 +72,8 @@ public final class SlotLocking {
             success();
             return true;
         }
-        if (config.bindSlot && event.key() == config.bindSlotKeyCode
-            && !event.hasShiftDown() && !event.hasControlDown() && !event.hasAltDown()
+        if (config.bindSlot && code == config.bindSlotKeyCode
+            && !shift && !control && !alt
             && hovered.container instanceof Inventory) {
             bindingStart = hovered;
             waitingForRelease = true;
@@ -95,7 +109,7 @@ public final class SlotLocking {
 
     public static boolean interceptContainerInput(int slotNumber, ContainerInput action) {
         Minecraft client = Minecraft.getInstance();
-        if (!(client.gui.screen() instanceof AbstractContainerScreen<?> screen) || slotNumber < 0
+        if (!(MinecraftGuiAccess.screen(client) instanceof AbstractContainerScreen<?> screen) || slotNumber < 0
             || slotNumber >= screen.getMenu().slots.size()) return false;
         Slot slot = screen.getMenu().getSlot(slotNumber);
         SlotLockingConfig config = SlotLockingConfig.get();

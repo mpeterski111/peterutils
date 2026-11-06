@@ -1,5 +1,6 @@
 package com.peter.peterutils.general.hidetooltip;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -24,7 +25,7 @@ public class HideTooltipMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             HideTooltipConfig cfg = HideTooltipConfig.get();
 
-            if (cfg.toggleKeyCode == -1 || client.gui.screen() != null) {
+            if (cfg.toggleKeyCode == -1 || MinecraftGuiAccess.screen(client) != null) {
                 keyWasDown = false;
                 return;
             }

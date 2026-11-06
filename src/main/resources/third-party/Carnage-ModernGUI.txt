@@ -1,0 +1,9 @@
+Modern GUI extraction and portable adapter copyright Carnage Client.
+
+Source: CadiaClient, development/cadiaclient-1.8.9
+Revision: 8ca6f89041c00c511aef5194866aac92673a769c
+
+The Carnage project owner supplied the portable export for Peter's integration
+into his own Minecraft clients. The export grants no open-source license.
+The export's LICENSES.md requires Peter to confirm redistribution rights for
+the GUI before distributing it in his own product.

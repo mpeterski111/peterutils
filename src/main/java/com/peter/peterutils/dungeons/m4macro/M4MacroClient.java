@@ -1,5 +1,6 @@
 package com.peter.peterutils.dungeons.m4macro;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -27,7 +28,7 @@ public class M4MacroClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             M4MacroConfig cfg = M4MacroConfig.get();
 
-            if (cfg.toggleKeyCode != -1 && client.gui.screen() == null) {
+            if (cfg.toggleKeyCode != -1 && MinecraftGuiAccess.screen(client) == null) {
                 boolean keyDown = com.peter.peterutils.MinecraftVersionCompat.isKeyDown(client, cfg.toggleKeyCode);
                 if (keyDown && !keyWasDown) {
                     cfg.enabled = !cfg.enabled;
@@ -43,7 +44,7 @@ public class M4MacroClient implements ClientModInitializer {
 
             if (cfg.enabled
                     && client.player != null
-                    && client.gui.screen() == null) {
+                    && MinecraftGuiAccess.screen(client) == null) {
                 client.options.keyUse.setDown(true);
                 weForcedDown = true;
             } else if (weForcedDown && client.options != null) {

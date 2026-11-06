@@ -18,7 +18,14 @@ public final class MultiChatMacrosScreen extends Screen {
     private int page;
     private CommandKeybindConfig.Macro rebinding;
 
-    public MultiChatMacrosScreen() { super(Component.literal("Chat Macros")); }
+    private final Screen parent;
+
+    public MultiChatMacrosScreen() { this(null); }
+
+    public MultiChatMacrosScreen(Screen parent) {
+        super(Component.literal("Chat Macros"));
+        this.parent = parent;
+    }
 
     @Override protected void init() {
         int panelWidth = Math.min(360, width - 24);
@@ -81,7 +88,7 @@ public final class MultiChatMacrosScreen extends Screen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         if (rebinding != null) {
-            rebinding.keyCode = event.key() == InputConstants.KEY_ESCAPE ? -1 : event.key();
+            rebinding.keyCode = event.isEscape() ? -1 : event.key();
             config.save();
             rebinding = null;
             rebuildWidgets();
@@ -99,7 +106,7 @@ public final class MultiChatMacrosScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
-    @Override public void onClose() { config.save(); minecraft.gui.setScreen(null); }
+    @Override public void onClose() { config.save(); MinecraftGuiAccess.setScreen(minecraft, parent); }
     @Override public boolean isPauseScreen() { return false; }
 
     private static final class MacroButton extends AbstractButton {

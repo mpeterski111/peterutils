@@ -34,13 +34,26 @@ public class SlCommand {
     public static void register() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommands.literal("sl")
+                .then(ClientCommands.literal("scan").executes(ctx -> {
+                    boolean requested = PartyJoinKicker.requestScan();
+                    feedback(ctx.getSource(), requested ? "§7[PeterUtils] Party scan queued."
+                        : "§c[PeterUtils] Connect to Hypixel to scan your party.");
+                    return requested ? 1 : 0;
+                }))
                 .then(ClientCommands.literal("add")
                     .then(ClientCommands.argument("ign", StringArgumentType.word())
                         .then(ClientCommands.argument("reason", StringArgumentType.greedyString())
                             .executes(ctx -> {
                                 String ign = StringArgumentType.getString(ctx, "ign");
                                 String reason = StringArgumentType.getString(ctx, "reason");
-                                KickListManager.add(ign, reason);
+                                if (!KickListManager.validIgn(ign)) {
+                                    feedback(ctx.getSource(), "§c[PeterUtils] Invalid Minecraft username.");
+                                    return 0;
+                                }
+                                if (!KickListManager.add(ign, reason)) {
+                                    feedback(ctx.getSource(), "§c[PeterUtils] Could not save the kick list.");
+                                    return 0;
+                                }
                                 feedback(ctx.getSource(), "§a[PeterUtils] Added §f" + ign + " §ato the kick list: §f" + reason);
                                 return 1;
                             })
@@ -51,11 +64,13 @@ public class SlCommand {
                     .then(ClientCommands.argument("ign", StringArgumentType.word())
                         .executes(ctx -> {
                             String ign = StringArgumentType.getString(ctx, "ign");
-                            boolean removed = KickListManager.remove(ign);
+                            boolean existed = KickListManager.contains(ign);
+                            boolean removed = existed && KickListManager.remove(ign);
                             feedback(ctx.getSource(), removed
                                 ? "§a[PeterUtils] Removed §f" + ign + " §afrom the kick list"
-                                : "§c[PeterUtils] " + ign + " was not on the kick list");
-                            return 1;
+                                : existed ? "§c[PeterUtils] Could not save the kick list."
+                                    : "§c[PeterUtils] " + ign + " was not on the kick list");
+                            return removed ? 1 : 0;
                         })
                     )
                 )

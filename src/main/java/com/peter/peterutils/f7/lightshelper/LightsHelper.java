@@ -1,5 +1,6 @@
 package com.peter.peterutils.f7.lightshelper;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -180,7 +181,7 @@ public final class LightsHelper {
 
     private static void drawHighlights(Minecraft client) {
         var cfg = LightsHelperConfig.get();
-        if (!cfg.highlight || client.gui.hud.isHidden() || visible.isEmpty()) return;
+        if (!cfg.highlight || MinecraftGuiAccess.hudHidden(client) || visible.isEmpty()) return;
         try (var collector = client.collectPerTickGizmos()) {
             for (BlockPos pos : visible) {
                 if (!level.hasChunkAt(pos)) continue;
@@ -223,7 +224,7 @@ public final class LightsHelper {
 
     public static boolean muteSound(net.minecraft.client.resources.sounds.SoundInstance sound) {
         var cfg = LightsHelperConfig.get();
-        if (playingCustomSound || !cfg.enabled || !active || !cfg.muteVanilla || sound.isRelative()
+        if (playingCustomSound || !cfg.enabled || !active || !cfg.customSound || !cfg.muteVanilla || sound.isRelative()
             || !sound.getIdentifier().toString().equals("minecraft:block.lever.click")) return false;
         BlockPos pos = BlockPos.containing(sound.getX(), sound.getY(), sound.getZ());
         return visible.contains(pos) || hidden.containsKey(pos);

@@ -1,5 +1,6 @@
 package com.peter.peterutils.general.commandkeybind;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.peter.peterutils.MinecraftVersionCompat;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -23,7 +24,7 @@ public final class CommandKeybind {
                 boolean down = MinecraftVersionCompat.isKeyDown(client, macro.keyCode);
                 boolean wasDown = KEYS_DOWN.contains(macro);
                 if (down) KEYS_DOWN.add(macro); else KEYS_DOWN.remove(macro);
-                if (down && !wasDown && config.enabled && client.gui.screen() == null
+                if (down && !wasDown && config.enabled && MinecraftGuiAccess.screen(client) == null
                     && client.getConnection() != null) {
                     String command = macro.command.trim();
                     while (command.startsWith("/")) command = command.substring(1).trim();

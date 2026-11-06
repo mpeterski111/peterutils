@@ -1,12 +1,14 @@
 package com.peter.peterutils.f7.terminaltimes;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.ChatMessages;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.ChatFormatting;
 
 import java.util.ArrayList;
@@ -38,18 +40,22 @@ public final class TerminalTimes {
     private static Screen observedScreen;
     private static String openedTerminal;
     private static long terminalOpenedAt;
+    private static ClientLevel simonSaysLevel;
+    private static ClientLevel simonSaysTitleLevel;
+    private static String simonSaysTitle;
+    private static long simonSaysTitleUntil;
 
     private TerminalTimes() { }
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.gui.screen() == observedScreen) return;
-            if (isOdinSimulator(observedScreen) && isOdinSimulatorMenu(client.gui.screen())) {
+            if (MinecraftGuiAccess.screen(client) == observedScreen) return;
+            if (isOdinSimulator(observedScreen) && isOdinSimulatorMenu(MinecraftGuiAccess.screen(client))) {
                 recordSimulatorTime(System.nanoTime(), TerminalTimesConfig.get());
             }
-            observedScreen = client.gui.screen();
-            if (client.gui.screen() != null && TerminalTimesConfig.get().enabled) {
-                String title = client.gui.screen().getTitle().getString();
+            observedScreen = MinecraftGuiAccess.screen(client);
+            if (MinecraftGuiAccess.screen(client) != null && TerminalTimesConfig.get().enabled) {
+                String title = MinecraftGuiAccess.screen(client).getTitle().getString();
                 if (isTerminalTitle(title)) {
                     openedTerminal = title;
                     terminalOpenedAt = System.nanoTime();
@@ -63,10 +69,12 @@ public final class TerminalTimes {
             long now = System.nanoTime();
 
             if (line.contains(START)) {
+                simonSaysLevel = null;
                 start(now);
                 return message;
             }
             if (active && line.toLowerCase(Locale.ROOT).contains(CORE.toLowerCase(Locale.ROOT))) {
+                simonSaysLevel = null;
                 finishSection(now);
                 active = false;
                 showSummary(now);
@@ -83,30 +91,53 @@ public final class TerminalTimes {
             if (!active) start(now);
             boolean terminal = match.group(3).equalsIgnoreCase("terminal");
             Double localTerminalSeconds = terminal ? currentLocalTerminalSeconds(match.group(1), now) : null;
-            Component personalTime = terminal ? recordPersonalTime(match.group(1), now, config) : null;
             int current = Integer.parseInt(match.group(4));
             int newTotal = Integer.parseInt(match.group(5));
+            String progress = current + "/" + newTotal;
+            String totalTime = String.format(Locale.ROOT, " (%s%.2fs)",
+                config.showTotalLabel ? "Total: " : "", elapsed(phaseStart, now));
+            Component personalTime = localTerminalSeconds != null
+                ? recordPersonalTime(progress, localTerminalSeconds, totalTime, config) : null;
             if (current < completed) finishSection(now);
             Minecraft client = Minecraft.getInstance();
             boolean localPlayer = match.group(1).equalsIgnoreCase("You")
                 || (client.player != null && match.group(1).equalsIgnoreCase(client.player.getName().getString()));
             String playerKey = localPlayer ? "local" : match.group(1).toLowerCase(Locale.ROOT);
             long previousCompletion = playerLastCompletion.getOrDefault(playerKey, sectionStart);
-            double playerSeconds = localTerminalSeconds != null
-                ? localTerminalSeconds : elapsed(previousCompletion, now);
             playerLastCompletion.put(playerKey, now);
-            String action = String.format(Locale.ROOT, "%s took %s%.2fs to activate this %s",
-                localPlayer ? "You" : match.group(1), localTerminalSeconds != null ? "" : "~",
-                playerSeconds, match.group(3).toLowerCase(Locale.ROOT));
-            Component timed = ChatMessages.grey(String.format(Locale.ROOT,
-                "%s | Total: %.2fs", action,
-                elapsed(phaseStart, now)));
             completed = current;
             total = newTotal;
             if (current == newTotal && gateDestroyed && sectionTimes.size() < 3) finishSection(now);
             if (localPlayer && terminal) return personalTime != null ? personalTime : message;
-            return config.terminalSplits && (localPlayer || config.otherPlayers) ? timed : message;
+            boolean simonSays = localPlayer && match.group(3).equalsIgnoreCase("device")
+                && simonSaysLevel != null && simonSaysLevel == client.level;
+            if (simonSays) simonSaysLevel = null;
+            if (!config.terminalSplits || (!localPlayer && !config.otherPlayers)) return message;
+            String time = String.format(Locale.ROOT, "%.2f", elapsed(previousCompletion, now));
+            if (simonSays) {
+                simonSaysTitle = time;
+                simonSaysTitleLevel = client.level;
+                simonSaysTitleUntil = now + 2_000_000_000L;
+            }
+            return ChatMessages.grey(progress + " (" + time + "s)" + totalTime);
         });
+    }
+
+    public static void markSimonSaysStarted(ClientLevel level) {
+        if (TerminalTimesConfig.get().enabled) simonSaysLevel = level;
+    }
+
+    public static void renderSimonSaysTitle(GuiGraphicsExtractor graphics, Minecraft client) {
+        TerminalTimesConfig config = TerminalTimesConfig.get();
+        if (!config.enabled || !config.terminalSplits || simonSaysTitle == null
+            || System.nanoTime() - simonSaysTitleUntil >= 0 || simonSaysTitleLevel != client.level
+            || client.player == null || MinecraftGuiAccess.hudHidden(client)) return;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(graphics.guiWidth() / 2.0f, graphics.guiHeight() / 2.0f);
+        graphics.pose().scale(3.0f, 3.0f);
+        graphics.text(client.font, simonSaysTitle, -client.font.width(simonSaysTitle) / 2,
+            -client.font.lineHeight / 2, 0xFFFFFFFF, true);
+        graphics.pose().popMatrix();
     }
 
     private static boolean isTerminalTitle(String title) {
@@ -148,12 +179,7 @@ public final class TerminalTimes {
                 : String.format(Locale.ROOT, "(PB: %.3fs)", oldBest)));
     }
 
-    private static Component recordPersonalTime(String player, long now, TerminalTimesConfig config) {
-        Minecraft client = Minecraft.getInstance();
-        if (openedTerminal == null || terminalOpenedAt == 0
-            || now - terminalOpenedAt > 120_000_000_000L || client.player == null
-            || !(player.equalsIgnoreCase("You") || player.equalsIgnoreCase(client.player.getName().getString()))) return null;
-        double seconds = elapsed(terminalOpenedAt, now);
+    private static Component recordPersonalTime(String progress, double seconds, String totalTime, TerminalTimesConfig config) {
         String title = openedTerminal;
         openedTerminal = null;
         terminalOpenedAt = 0;
@@ -164,20 +190,9 @@ public final class TerminalTimes {
             config.personalBests.put(title, seconds);
             config.save();
         }
-        MutableComponent result = ChatMessages.grey("PA> ");
-        Matcher quoted = Pattern.compile("(['\"])[^'\"]+['\"]").matcher(title);
-        int end = 0;
-        while (quoted.find()) {
-            result.append(ChatMessages.grey(title.substring(end, quoted.start())));
-            result.append(Component.literal(quoted.group()).withStyle(ChatFormatting.GREEN));
-            end = quoted.end();
-        }
-        return result.append(ChatMessages.grey(title.substring(end)))
-            .append(Component.literal(" solved").withStyle(ChatFormatting.GOLD))
-            .append(ChatMessages.grey(" in "))
+        return ChatMessages.grey(progress + " (")
             .append(Component.literal(String.format(Locale.ROOT, "%.2fs", seconds)).withStyle(ChatFormatting.GOLD))
-            .append(ChatMessages.grey(newBest ? " (PB)" : String.format(Locale.ROOT, " (PB: %.2fs)", best)))
-            .append(ChatMessages.grey(String.format(Locale.ROOT, " (Total: %.2fs)", elapsed(phaseStart, now))));
+            .append(ChatMessages.grey(")" + totalTime));
     }
 
     private static Double currentLocalTerminalSeconds(String player, long now) {
@@ -200,7 +215,12 @@ public final class TerminalTimes {
     public static void setEnabled(boolean enabled) {
         TerminalTimesConfig.get().enabled = enabled;
         TerminalTimesConfig.get().save();
-        if (!enabled) active = false;
+        if (!enabled) {
+            active = false;
+            simonSaysLevel = null;
+            simonSaysTitle = null;
+            simonSaysTitleLevel = null;
+        }
     }
 
     private static void start(long now) {

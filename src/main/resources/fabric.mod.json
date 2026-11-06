@@ -6,7 +6,7 @@
   "description": "Combined QoL mod for Hypixel SkyBlock: M4Macro, HideTooltip, AutoSS, Autoclicker, Block Break Sound, and FastLeap",
   "authors": ["peter"],
   "contact": {},
-  "license": "MIT",
+  "license": ["MIT", "LicenseRef-Carnage-ModernGUI"],
   "environment": "client",
   "entrypoints": {
     "client": [

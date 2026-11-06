@@ -1,5 +1,6 @@
 package com.peter.peterutils.dungeons.fastleap;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsClient;
 import com.peter.peterutils.ChatMessages;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents; // confirmed working — already used by PeterUtilsClient for partyRoleTracker.refreshState
@@ -190,7 +191,7 @@ public class FastLeapManager {
             // Replace only the client display; do not send a close-container packet.
             HiddenLeapScreen hidden = new HiddenLeapScreen();
             hidden.init(scaledWidth, scaledHeight);
-            client.gui.setScreen(hidden);
+            MinecraftGuiAccess.setScreen(client, hidden);
             client.mouseHandler.grabMouse();
         });
     }
@@ -252,7 +253,7 @@ public class FastLeapManager {
                 client.player.sendSystemMessage(ChatMessages.grey(clicked
                     ? "PA> FastLeap: server did not finish the leap to " + pendingTargetIgn + "."
                     : "PA> FastLeap: could not find " + pendingTargetIgn + " in the leap menu (" + tracker.getCurrentPhase() + ", " + tracker.getTargetClassForCurrentPhase() + ")."));
-                if (client.gui.screen() instanceof HiddenLeapScreen screen) screen.onClose();
+                if (MinecraftGuiAccess.screen(client) instanceof HiddenLeapScreen screen) screen.onClose();
                 pendingMenu = null;
                 pendingTargetIgn = null;
                 return;
@@ -305,7 +306,7 @@ public class FastLeapManager {
                     pendingMenu = null;
                     pendingTargetIgn = null;
                     awaitingMenuOpen = false;
-                    if (client.gui.screen() instanceof HiddenLeapScreen screen) screen.onClose();
+                    if (MinecraftGuiAccess.screen(client) instanceof HiddenLeapScreen screen) screen.onClose();
                     return;
                 }
             }

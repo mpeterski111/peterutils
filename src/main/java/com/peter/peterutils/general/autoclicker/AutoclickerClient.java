@@ -1,5 +1,6 @@
 package com.peter.peterutils.general.autoclicker;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.peter.peterutils.mixin.general.autoclicker.KeyMappingAccessor;
@@ -81,7 +82,7 @@ public class AutoclickerClient implements ClientModInitializer {
         }
 
         boolean keyDown = com.peter.peterutils.MinecraftVersionCompat.isKeyDown(client, cfg.toggleKeyCode);
-        if (client.gui.screen() != null) {
+        if (MinecraftGuiAccess.screen(client) != null) {
             // Keep the edge-detection latch synchronized while typing. Without
             // this, closing chat while the key is still held looks like a new
             // press on the first gameplay tick and toggles the autoclicker.
@@ -103,7 +104,7 @@ public class AutoclickerClient implements ClientModInitializer {
     }
 
     private void handleClicking(Minecraft client, AutoclickerConfig cfg) {
-        if (client.player == null || client.gui.screen() != null) {
+        if (client.player == null || MinecraftGuiAccess.screen(client) != null) {
             return;
         }
 

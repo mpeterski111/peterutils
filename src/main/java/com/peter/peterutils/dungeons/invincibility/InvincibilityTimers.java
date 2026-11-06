@@ -1,5 +1,6 @@
 package com.peter.peterutils.dungeons.invincibility;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
@@ -67,8 +68,8 @@ public final class InvincibilityTimers {
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
         var cfg = InvincibilityConfig.get();
         if (!cfg.enabled || !com.peter.peterutils.PeterUtilsClient.isInDungeon()
-            || client.player == null || client.gui.hud.isHidden()
-            || client.gui.screen() instanceof PeterUtilsHudScreen) return;
+            || client.player == null || MinecraftGuiAccess.hudHidden(client)
+            || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
 
         if (cfg.showTitle && procTitle != null && procTitleTicks > 0) {
             int screenWidth = client.getWindow().getGuiScaledWidth();

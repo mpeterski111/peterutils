@@ -1,5 +1,6 @@
 package com.peter.peterutils;
 
+import com.carnage.modernui.input.Keybinds;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -7,16 +8,24 @@ import net.minecraft.world.InteractionHand;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.BitSet;
 
 /** Bridges the small binary API break between Minecraft 26.2 and 26.3. */
 public final class MinecraftVersionCompat {
     private static final Method KEY_DOWN = findKeyDown();
     private static final Method SWING = findSwing();
     private static final Object DEFAULT_SWING = findDefaultSwing();
+    private static final int LEFT_MOUSE = InputConstants.getKey("key.mouse.left").getValue();
+    private static final int RIGHT_MOUSE = InputConstants.getKey("key.mouse.right").getValue();
+    private static final int MIDDLE_MOUSE = InputConstants.getKey("key.mouse.middle").getValue();
+    private static final BitSet PRESSED_MOUSE_BUTTONS = new BitSet();
 
     private MinecraftVersionCompat() {}
 
     public static boolean isKeyDown(Minecraft client, int keyCode) {
+        if (keyCode <= Keybinds.mouse(0)) {
+            return client.isWindowActive() && PRESSED_MOUSE_BUTTONS.get(Keybinds.mouseButton(keyCode));
+        }
         if (keyCode < 0 || KEY_DOWN == null) return false;
         try {
             if (KEY_DOWN.getParameterCount() == 1) {
@@ -26,6 +35,18 @@ public final class MinecraftVersionCompat {
         } catch (ReflectiveOperationException ignored) {
             return false;
         }
+    }
+
+    public static int portableMouseButton(int button) {
+        if (button == LEFT_MOUSE) return 0;
+        if (button == RIGHT_MOUSE) return 1;
+        if (button == MIDDLE_MOUSE) return 2;
+        return button - LEFT_MOUSE;
+    }
+
+    public static void trackMouseButton(int button, boolean pressed) {
+        int portableButton = portableMouseButton(button);
+        if (portableButton >= 0) PRESSED_MOUSE_BUTTONS.set(portableButton, pressed);
     }
 
     public static void swingMainHand(LocalPlayer player) {

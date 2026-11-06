@@ -1,0 +1,257 @@
+package com.carnage.modernui.core;
+
+import com.carnage.modernui.input.KeyNames;
+import com.carnage.modernui.input.Keybinds;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
+
+/**
+ * A portable setting descriptor. The target client owns the value and applies
+ * every change; the GUI only renders the control and calls the setter.
+ *
+ * <p>Supported controls: toggle, number slider, mode dropdown, keybind, text,
+ * colour and action button. Advanced settings are collapsed by the settings
+ * screen; visibility can be conditional.</p>
+ */
+public abstract class GuiSetting {
+   public final String id;
+   public final String label;
+   private String description = "";
+   private boolean advanced;
+   private BooleanSupplier visibility;
+
+   protected GuiSetting(String id, String label) {
+      this.id = id == null ? "" : id;
+      this.label = label == null ? "" : label;
+   }
+
+   public GuiSetting advanced() {
+      this.advanced = true;
+      return this;
+   }
+
+   public GuiSetting visibleWhen(BooleanSupplier condition) {
+      this.visibility = condition;
+      return this;
+   }
+
+   public GuiSetting description(String text) {
+      this.description = text == null ? "" : text;
+      return this;
+   }
+
+   public String description() {
+      return this.description;
+   }
+
+   public boolean isVisible() {
+      return this.visibility == null || this.visibility.getAsBoolean();
+   }
+
+   public boolean isAdvanced() {
+      return this.advanced;
+   }
+
+   public static final class Toggle extends GuiSetting {
+      private final BooleanSupplier getter;
+      private final Consumer<Boolean> setter;
+
+      public Toggle(String id, String label, BooleanSupplier getter, Consumer<Boolean> setter) {
+         super(id, label);
+         this.getter = getter;
+         this.setter = setter;
+      }
+
+      public boolean get() { return this.getter.getAsBoolean(); }
+      public void set(boolean value) { this.setter.accept(value); }
+      public void toggle() { this.set(!this.get()); }
+   }
+
+   public static final class Number extends GuiSetting {
+      public final double min;
+      public final double max;
+      public final boolean integer;
+      public final String suffix;
+      private final DoubleSupplier getter;
+      private final DoubleConsumer setter;
+
+      public Number(String id, String label, double min, double max, boolean integer,
+                    String suffix, DoubleSupplier getter, DoubleConsumer setter) {
+         super(id, label);
+         this.min = min;
+         this.max = max;
+         this.integer = integer;
+         this.suffix = suffix == null ? "" : suffix;
+         this.getter = getter;
+         this.setter = setter;
+      }
+
+      public double get() { return this.getter.getAsDouble(); }
+
+      public void set(double value) {
+         double clamped = Math.max(this.min, Math.min(this.max, value));
+         clamped = this.integer ? Math.round(clamped) : Math.round(clamped * 100.0D) / 100.0D;
+         this.setter.accept(clamped);
+      }
+
+      public float progress() {
+         return this.max - this.min == 0.0D ? 0.0F : (float)((get() - this.min) / (this.max - this.min));
+      }
+
+      public void setProgress(float progress) {
+         float p = Math.max(0.0F, Math.min(1.0F, progress));
+         set(this.min + (this.max - this.min) * p);
+      }
+
+      public String display() {
+         return display(get());
+      }
+
+      public String display(double value) {
+         return this.integer ? (long)value + this.suffix
+            : Math.round(value * 100.0D) / 100.0D + this.suffix;
+      }
+   }
+
+   public static final class Mode extends GuiSetting {
+      private final List<String> options;
+      private final Supplier<String> getter;
+      private final Consumer<String> setter;
+
+      public Mode(String id, String label, List<String> options, Supplier<String> getter,
+                  Consumer<String> setter) {
+         super(id, label);
+         this.options = Collections.unmodifiableList(new ArrayList<String>(options));
+         this.getter = getter;
+         this.setter = setter;
+      }
+
+      public List<String> options() { return this.options; }
+
+      public String get() {
+         String value = this.getter.get();
+         return value == null ? this.options.get(0) : value;
+      }
+
+      public void set(String value) {
+         if (this.options.contains(value)) { this.setter.accept(value); }
+      }
+
+      public void cycle(int direction) {
+         int index = Math.max(0, this.options.indexOf(get()));
+         int next = (index + direction + this.options.size()) % this.options.size();
+         this.setter.accept(this.options.get(next));
+      }
+
+      public int index() { return Math.max(0, this.options.indexOf(get())); }
+   }
+
+   public static final class Keybind extends GuiSetting {
+      private final IntSupplier getter;
+      private final IntConsumer setter;
+
+      public Keybind(String id, String label, IntSupplier getter, IntConsumer setter) {
+         super(id, label);
+         this.getter = getter;
+         this.setter = setter;
+      }
+
+      public int get() { return this.getter.getAsInt(); }
+      public void set(int code) { this.setter.accept(code); }
+      public String display(KeyNames names) { return Keybinds.display(get(), names); }
+   }
+
+   public static final class Text extends GuiSetting {
+      public final boolean numericOnly;
+      public final int maxLength;
+      private final Supplier<String> getter;
+      private final Consumer<String> setter;
+
+      public Text(String id, String label, boolean numericOnly, int maxLength,
+                  Supplier<String> getter, Consumer<String> setter) {
+         super(id, label);
+         this.numericOnly = numericOnly;
+         this.maxLength = maxLength;
+         this.getter = getter;
+         this.setter = setter;
+      }
+
+      public String get() {
+         String value = this.getter.get();
+         return value == null ? "" : value;
+      }
+
+      public void set(String value) {
+         String clean = value == null ? "" : value.trim();
+         if (this.maxLength > 0 && clean.length() > this.maxLength) {
+            clean = clean.substring(0, this.maxLength);
+         }
+         this.setter.accept(clean);
+      }
+
+      public boolean accepts(char c) {
+         return c >= ' ' && (!this.numericOnly || Character.isDigit(c));
+      }
+   }
+
+   public static final class Color extends GuiSetting {
+      private static final int[] DEFAULT_PALETTE = {
+         0xFFFFFFFF, 0xFFE8535F, 0xFFFF8A3D, 0xFFFFD166, 0xFF35D0C0,
+         0xFF4FA8E8, 0xFF5B8CFF, 0xFF9B6CFF, 0xFFB59580, 0xFF8B8B99,
+         0xFF202028, 0xFF000000
+      };
+      private final IntSupplier getter;
+      private final IntConsumer setter;
+      private final int[] palette;
+
+      public Color(String id, String label, IntSupplier getter, IntConsumer setter) {
+         this(id, label, getter, setter, DEFAULT_PALETTE);
+      }
+
+      public Color(String id, String label, IntSupplier getter, IntConsumer setter, int[] palette) {
+         super(id, label);
+         this.getter = getter;
+         this.setter = setter;
+         this.palette = palette == null || palette.length == 0
+            ? Arrays.copyOf(DEFAULT_PALETTE, DEFAULT_PALETTE.length) : Arrays.copyOf(palette, palette.length);
+      }
+
+      public int get() { return this.getter.getAsInt(); }
+      public void set(int argb) { this.setter.accept(argb); }
+
+      public void cycle() {
+         int current = get();
+         for (int index = 0; index < this.palette.length; index++) {
+            if (this.palette[index] == current) {
+               set(this.palette[(index + 1) % this.palette.length]);
+               return;
+            }
+         }
+         set(this.palette[0]);
+      }
+
+      public String hex() {
+         return String.format("#%06X", get() & 0x00FFFFFF);
+      }
+   }
+
+   public static final class Action extends GuiSetting {
+      private final Runnable action;
+
+      public Action(String id, String label, Runnable action) {
+         super(id, label);
+         this.action = action;
+      }
+
+      public void run() { this.action.run(); }
+   }
+}

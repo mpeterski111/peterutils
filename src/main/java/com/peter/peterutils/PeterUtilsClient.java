@@ -162,20 +162,20 @@ public class PeterUtilsClient implements ClientModInitializer {
     private void registerScreenOpener() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (MACROS_OPEN_REQUESTED.compareAndSet(true, false)) {
-                client.gui.setScreen(new MultiChatMacrosScreen());
+                MinecraftGuiAccess.setScreen(client, new MultiChatMacrosScreen());
                 return;
             }
             if (HUD_OPEN_REQUESTED.compareAndSet(true, false)) {
-                client.gui.setScreen(new PeterUtilsHudScreen());
+                MinecraftGuiAccess.setScreen(client, new PeterUtilsHudScreen());
                 return;
             }
             if (OPEN_REQUESTED.compareAndSet(true, false)) {
                 try {
                     LOGGER.info("[PeterUtils] Opening config screen now. Current screen before open: {}",
-                        client.gui.screen() == null ? "null" : client.gui.screen().getClass().getName());
-                    client.gui.setScreen(PeterUtilsConfigScreen.create(null));
+                        MinecraftGuiAccess.screen(client) == null ? "null" : MinecraftGuiAccess.screen(client).getClass().getName());
+                    MinecraftGuiAccess.setScreen(client, PeterUtilsConfigScreen.create(null));
                     LOGGER.info("[PeterUtils] setScreen call completed. Current screen after open: {}",
-                        client.gui.screen() == null ? "null" : client.gui.screen().getClass().getName());
+                        MinecraftGuiAccess.screen(client) == null ? "null" : MinecraftGuiAccess.screen(client).getClass().getName());
                 } catch (Throwable t) {
                     LOGGER.error("[PeterUtils] Exception while opening config screen!", t);
                 }

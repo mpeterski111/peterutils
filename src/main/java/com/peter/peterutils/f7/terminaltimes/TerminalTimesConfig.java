@@ -20,6 +20,7 @@ public class TerminalTimesConfig {
     public boolean terminalTimes = true;
     public boolean terminalSplits = true;
     public boolean otherPlayers = true;
+    public boolean showTotalLabel = true;
     public Map<String, Double> personalBests = new HashMap<>();
 
     public static TerminalTimesConfig get() {

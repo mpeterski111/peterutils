@@ -1,5 +1,6 @@
 package com.peter.peterutils.dungeons.fastleap;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +15,6 @@ final class HiddenLeapScreen extends Screen {
     @Override public void onClose() {
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) client.player.closeContainer();
-        client.gui.setScreen(null);
+        MinecraftGuiAccess.setScreen(client, null);
     }
 }

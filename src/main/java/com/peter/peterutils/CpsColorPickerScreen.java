@@ -73,7 +73,7 @@ public class CpsColorPickerScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.buttonInfo().button() != 0) return super.mouseClicked(event, doubleClick);
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) != 0) return super.mouseClicked(event, doubleClick);
         int x = squareX(), y = squareY();
         draggingSquare = event.x() >= x && event.x() < x + SIZE && event.y() >= y && event.y() < y + SIZE;
         draggingHue = event.x() >= hueX() && event.x() < hueX() + STRIP_W && event.y() >= y && event.y() < y + SIZE;
@@ -93,7 +93,7 @@ public class CpsColorPickerScreen extends Screen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.buttonInfo().button() == 0 && (draggingSquare || draggingHue)) {
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) == 0 && (draggingSquare || draggingHue)) {
             draggingSquare = false;
             draggingHue = false;
             save.run();
@@ -115,7 +115,7 @@ public class CpsColorPickerScreen extends Screen {
 
     @Override public void onClose() {
         save.run();
-        minecraft.gui.setScreen(parent);
+        MinecraftGuiAccess.setScreen(minecraft, parent);
     }
 
     @Override public boolean isPauseScreen() { return false; }

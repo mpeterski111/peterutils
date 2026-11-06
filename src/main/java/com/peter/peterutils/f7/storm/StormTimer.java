@@ -1,5 +1,6 @@
 package com.peter.peterutils.f7.storm;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsHudScreen;
 import com.peter.peterutils.general.autoclicker.CpsHud;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -44,7 +45,7 @@ public final class StormTimer {
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
         StormConfig config = StormConfig.get();
         if (!config.enabled || startedAt == 0 || finishedAt != 0 || client.player == null
-            || client.gui.screen() instanceof PeterUtilsHudScreen || client.gui.hud.isHidden()) return;
+            || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen || MinecraftGuiAccess.hudHidden(client)) return;
         String text = formatTime(
             ((finishedAt == 0 ? System.nanoTime() : finishedAt) - startedAt) / 1_000_000_000.0);
         draw(graphics, client.font, text,

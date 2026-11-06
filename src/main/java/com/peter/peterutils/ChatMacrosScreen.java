@@ -81,7 +81,7 @@ public final class ChatMacrosScreen extends Screen {
     @Override
     public void onClose() {
         config.save();
-        minecraft.gui.setScreen(null);
+        MinecraftGuiAccess.setScreen(minecraft, null);
     }
 
     @Override public boolean isPauseScreen() { return false; }

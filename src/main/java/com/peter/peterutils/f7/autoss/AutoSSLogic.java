@@ -1,6 +1,8 @@
 package com.peter.peterutils.f7.autoss;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.ChatMessages;
+import com.peter.peterutils.f7.terminaltimes.TerminalTimes;
 import com.peter.peterutils.mixin.f7.autoss.MinecraftUseAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -100,6 +102,13 @@ public final class AutoSSLogic {
         if (!cancelled) lastClickNanos = System.nanoTime();
         return cancelled;
     }
+
+    public void onRightClick(BlockPos pos) {
+        if (START.equals(pos) && Minecraft.getInstance().isSameThread()) {
+            syncWorld();
+            if (goldor) TerminalTimes.markSimonSaysStarted(level);
+        }
+    }
     public void onClientTick() {
         clientTick++;
         syncWorld();
@@ -123,7 +132,7 @@ public final class AutoSSLogic {
             nextStartClickTick = clientTick + Math.clamp(cfg.startClickDelay, 1, 25);
             return;
         }
-        if (client.gui.screen() != null) { rotationTarget = null; return; }
+        if (MinecraftGuiAccess.screen(client) != null) { rotationTarget = null; return; }
         long now = System.nanoTime();
         int expected = sequence.expected();
         int returnIndex = sequence.returnTarget();

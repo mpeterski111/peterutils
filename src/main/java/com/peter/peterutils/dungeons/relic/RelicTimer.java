@@ -1,5 +1,6 @@
 package com.peter.peterutils.dungeons.relic;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsHudScreen;
 import com.peter.peterutils.general.autoclicker.CpsHud;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -58,8 +59,8 @@ public final class RelicTimer {
     }
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
-        if (!RelicConfig.get().timerEnabled || !active || client.player == null || client.gui.hud.isHidden()
-            || client.gui.screen() instanceof PeterUtilsHudScreen) return;
+        if (!RelicConfig.get().timerEnabled || !active || client.player == null || MinecraftGuiAccess.hudHidden(client)
+            || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
 
         double remaining = ticksRemaining / 20.0;
         String text = String.format(Locale.ROOT, "Relics in: %.1fs", remaining);

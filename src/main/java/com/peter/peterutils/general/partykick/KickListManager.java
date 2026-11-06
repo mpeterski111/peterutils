@@ -2,6 +2,8 @@ package com.peter.peterutils.general.partykick;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonIOException;
+import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -12,11 +14,14 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Stores the /sl kick list as config/peterutils/kicklist.json (ign -> reason).
@@ -29,6 +34,8 @@ public class KickListManager {
     private static final Type MAP_TYPE = new TypeToken<LinkedHashMap<String, String>>() {}.getType();
 
     private static Map<String, String> entries = new LinkedHashMap<>();
+    private static boolean loadFailed;
+    private static final Pattern IGN = Pattern.compile("[A-Za-z0-9_]{1,16}");
 
     private KickListManager() {}
 
@@ -36,40 +43,50 @@ public class KickListManager {
     public static void load() {
         try {
             if (!Files.exists(FILE)) {
-                entries = new LinkedHashMap<>();
-                save();
                 return;
             }
             try (Reader reader = Files.newBufferedReader(FILE, StandardCharsets.UTF_8)) {
                 Map<String, String> loaded = GSON.fromJson(reader, MAP_TYPE);
-                entries = loaded != null ? loaded : new LinkedHashMap<>();
+                if (loaded != null) entries = normalizeEntries(loaded);
             }
-        } catch (IOException e) {
-            e.printStackTrace();
-            entries = new LinkedHashMap<>();
+        } catch (IOException | JsonParseException e) {
+            loadFailed = true;
+            com.peter.peterutils.PeterUtilsClient.LOGGER.error("Could not read party kick list {}", FILE, e);
         }
     }
 
-    public static void save() {
+    private static boolean save(Map<String, String> updated) {
+        if (loadFailed) return false;
+        Path temp = null;
         try {
             Files.createDirectories(CONFIG_DIR);
-            try (Writer writer = Files.newBufferedWriter(FILE, StandardCharsets.UTF_8)) {
-                GSON.toJson(entries, MAP_TYPE, writer);
+            temp = Files.createTempFile(CONFIG_DIR, "kicklist-", ".tmp");
+            try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
+                GSON.toJson(updated, MAP_TYPE, writer);
             }
-        } catch (IOException e) {
-            e.printStackTrace();
+            Files.move(temp, FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            entries = updated;
+            return true;
+        } catch (IOException | JsonIOException e) {
+            com.peter.peterutils.PeterUtilsClient.LOGGER.error("Could not save party kick list {}", FILE, e);
+            return false;
+        } finally {
+            if (temp != null) {
+                try { Files.deleteIfExists(temp); } catch (IOException ignored) { }
+            }
         }
     }
 
-    public static void add(String ign, String reason) {
-        entries.put(normalize(ign), reason.isBlank() ? "No reason given" : reason);
-        save();
+    public static boolean add(String ign, String reason) {
+        if (!validIgn(ign)) return false;
+        Map<String, String> updated = new LinkedHashMap<>(entries);
+        updated.put(normalize(ign), normalizeReason(reason));
+        return updated.equals(entries) || save(updated);
     }
 
     public static boolean remove(String ign) {
-        boolean removed = entries.remove(normalize(ign)) != null;
-        if (removed) save();
-        return removed;
+        Map<String, String> updated = new LinkedHashMap<>(entries);
+        return updated.remove(normalize(ign)) != null && save(updated);
     }
 
     public static boolean contains(String ign) {
@@ -81,20 +98,31 @@ public class KickListManager {
     }
 
     public static Map<String, String> getAll() {
-        return entries;
+        return Collections.unmodifiableMap(entries);
     }
 
     public static void replaceAll(Map<String, String> newEntries) {
+        save(normalizeEntries(newEntries));
+    }
+
+    private static Map<String, String> normalizeEntries(Map<String, String> newEntries) {
         Map<String, String> normalized = new LinkedHashMap<>();
         for (Map.Entry<String, String> e : newEntries.entrySet()) {
-            normalized.put(normalize(e.getKey()), e.getValue());
+            normalized.put(normalize(e.getKey()), normalizeReason(e.getValue()));
         }
-        entries = normalized;
-        save();
+        return normalized;
+    }
+
+    static boolean validIgn(String ign) {
+        return IGN.matcher(ign).matches();
+    }
+
+    private static String normalizeReason(String reason) {
+        return reason == null || reason.isBlank() ? "No reason given" : reason.strip();
     }
 
     private static String normalize(String ign) {
-        return ign.toLowerCase(Locale.ROOT);
+        return ign.strip().toLowerCase(Locale.ROOT);
     }
 
     // ---- Helpers for the Cloth Config string-list entry ("ign: reason" per line) ----

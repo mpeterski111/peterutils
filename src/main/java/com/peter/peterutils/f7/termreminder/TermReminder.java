@@ -1,5 +1,6 @@
 package com.peter.peterutils.f7.termreminder;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsHudScreen;
 import com.peter.peterutils.general.autoclicker.CpsHud;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -61,8 +62,8 @@ public final class TermReminder {
     }
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
-        if (!TermReminderConfig.get().enabled || client.player == null || client.gui.hud.isHidden()
-            || client.gui.screen() instanceof PeterUtilsHudScreen || System.nanoTime() >= until) return;
+        if (!TermReminderConfig.get().enabled || client.player == null || MinecraftGuiAccess.hudHidden(client)
+            || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen || System.nanoTime() >= until) return;
         draw(graphics, client.font, text, x(client.getWindow().getGuiScaledWidth(), width(client.font, text)),
             y(client.getWindow().getGuiScaledHeight()));
     }

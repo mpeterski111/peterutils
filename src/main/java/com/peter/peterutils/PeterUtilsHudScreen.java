@@ -46,9 +46,13 @@ public class PeterUtilsHudScreen extends Screen {
     private int relicY() { return RelicTimer.hudY(height); }
     private int dragOffsetX;
     private int dragOffsetY;
+    private final Screen parent;
 
-    public PeterUtilsHudScreen() {
+    public PeterUtilsHudScreen() { this(null); }
+
+    public PeterUtilsHudScreen(Screen parent) {
         super(Component.literal("PeterUtils HUD"));
+        this.parent = parent;
     }
 
     private String preview() { return CpsHud.previewText(config, 12); }
@@ -79,7 +83,7 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        int button = event.buttonInfo().button();
+        int button = MinecraftVersionCompat.portableMouseButton(event.button());
         if (button == 2 && overEvent(event, secretX(), secretY(), secretWidth(), SecretTimers.height(font))) {
             resizingSecret = true; return true;
         }
@@ -123,7 +127,7 @@ public class PeterUtilsHudScreen extends Screen {
         }
         int x = x();
         int y = y();
-        if (event.buttonInfo().button() == 0 && event.x() >= x - 1 && event.x() < x + hudWidth() + 1
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) == 0 && event.x() >= x - 1 && event.x() < x + hudWidth() + 1
             && event.y() >= y - 1 && event.y() < y + CpsHud.scaledHeight() + 1) {
             dragging = true;
             dragOffsetX = (int) event.x() - x;
@@ -167,34 +171,34 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 2 && (resizingSecret || resizingRelic)) {
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) == 2 && (resizingSecret || resizingRelic)) {
             resizingSecret = resizingRelic = false; SecretTimersConfig.get().save(); RelicConfig.get().save(); return true;
         }
-        if (event.button() == 0 && (draggingSecret || draggingRelic)) {
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) == 0 && (draggingSecret || draggingRelic)) {
             draggingSecret = draggingRelic = false; SecretTimersConfig.get().save(); RelicConfig.get().save(); return true;
         }
-        if (event.button() == 2 && (resizingStorm || resizingCps)) {
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) == 2 && (resizingStorm || resizingCps)) {
             resizingStorm = resizingCps = false;
             storm.save();
             config.save();
             return true;
         }
-        if (event.button() == 2 && resizingReminder) {
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) == 2 && resizingReminder) {
             resizingReminder = false;
             TermReminderConfig.get().save();
             return true;
         }
-        if (draggingReminder && event.button() == 0) {
+        if (draggingReminder && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             draggingReminder = false;
             TermReminderConfig.get().save();
             return true;
         }
-        if (draggingStorm && event.button() == 0) {
+        if (draggingStorm && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             draggingStorm = false;
             storm.save();
             return true;
         }
-        if (dragging && event.buttonInfo().button() == 0) {
+        if (dragging && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             dragging = false;
             config.save();
             return true;
@@ -208,7 +212,7 @@ public class PeterUtilsHudScreen extends Screen {
         config.save();
         SecretTimersConfig.get().save();
         RelicConfig.get().save();
-        super.onClose();
+        MinecraftGuiAccess.setScreen(minecraft, parent);
     }
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -240,7 +244,7 @@ public class PeterUtilsHudScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (event.key() != com.mojang.blaze3d.platform.InputConstants.KEY_R) return super.keyPressed(event);
+        if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
         if (over(reminderX(), reminderY(), reminderWidth(), TermReminder.height())) {
             var reminder = TermReminderConfig.get();
             reminder.hudX = reminder.hudY = -1;

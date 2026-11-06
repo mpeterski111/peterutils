@@ -7,6 +7,7 @@
     "f7.autoss.MinecraftUseAccessor",
     "f7.autoss.AutoSSInteractionMixin",
     "f7.autoss.AutoSSSwingMixin",
+    "f7.autoss.AutoSSSwingAnimationMixin",
     "f7.lightshelper.LightsSoundMixin",
     "f7.lightshelper.LightsLevelMixin",
     "f7.lightshelper.LightsInteractionMixin",

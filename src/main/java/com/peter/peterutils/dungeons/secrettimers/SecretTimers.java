@@ -1,5 +1,6 @@
 package com.peter.peterutils.dungeons.secrettimers;
 
+import com.peter.peterutils.MinecraftGuiAccess;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -97,7 +98,7 @@ public final class SecretTimers {
         if (!SecretTimersConfig.get().enabled || !SecretTimersConfig.get().showTitle
             || PeterUtilsClient.isBossStarted()
             || currentRoom == null || currentRoomStarted == 0 || client.player == null
-            || client.gui.hud.isHidden() || client.gui.screen() instanceof com.peter.peterutils.PeterUtilsHudScreen) return;
+            || MinecraftGuiAccess.hudHidden(client) || MinecraftGuiAccess.screen(client) instanceof com.peter.peterutils.PeterUtilsHudScreen) return;
 
         long previous = elapsedByRoom.getOrDefault(currentRoom, 0L);
         long running = currentRoomStarted == 0 ? 0 : System.nanoTime() - currentRoomStarted;
