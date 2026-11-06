@@ -78,7 +78,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
     private static final Branding BRANDING = new Branding("PeterUtils", "PeterUtils",
         FabricLoader.getInstance().getModContainer("peterutils").orElseThrow()
             .getMetadata().getVersion().getFriendlyString(),
-        "Dungeon and general utilities", "PU", null);
+        "Dungeon and general utilities", "PU", "peterutils:icon.png");
 
     private final M4MacroConfig m4 = M4MacroConfig.get();
     private final HideTooltipConfig hide = HideTooltipConfig.get();

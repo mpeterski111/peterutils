@@ -5,6 +5,8 @@ import com.carnage.modernui.core.GuiViewport;
 import com.carnage.modernui.themes.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 /** Draws virtual GUI coordinates through Minecraft's GUI extractor. */
 final class PeterUtilsGuiRenderer implements GuiRenderer {
@@ -50,6 +52,12 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
 
     @Override public void text(String value, float x, float y, int argb) {
         graphics.text(font, value, Math.round(x), Math.round(y), argb, false);
+    }
+
+    @Override public void texture(String key, float x, float y, float width, float height, int tint) {
+        // Sample the full texture using a normalized 1-by-1 source region.
+        graphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse(key), Math.round(x), Math.round(y),
+            0, 0, Math.round(width), Math.round(height), 1, 1, 1, 1, tint);
     }
 
     @Override public int textWidth(String value) { return font.width(value); }
