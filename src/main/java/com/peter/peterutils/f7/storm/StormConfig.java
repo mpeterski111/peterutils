@@ -13,9 +13,10 @@ public final class StormConfig {
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("peterutils-storm.json");
     private static StormConfig instance;
     public boolean enabled = true;
+    public boolean showCrush = true;
+    public boolean showDeath = true;
     public float hudScale = 1f;
     public boolean transparentBackground = false;
-    public boolean hideLabel = false;
     public boolean centerScreen = false;
     public int textRgb = 0xA78BFA;
     public int hudX = 3; public int hudY = 22;

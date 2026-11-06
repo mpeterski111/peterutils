@@ -11,3 +11,7 @@ The Modern GUI presentation code under `com.carnage.modernui` comes from the
 Carnage Modern GUI portable export, revision
 `8ca6f89041c00c511aef5194866aac92673a769c`. See the bundled
 `third-party/Carnage-ModernGUI.txt` for the applicable terms.
+
+The Storm Crushed and Storm Died alert behavior is adapted from Blade Addons
+under CC0 1.0 Universal:
+https://github.com/BladeMasterGabe/blade-addons/tree/ca40d031a42ca18a7f095b48187580f06586e467/src/main/java/blade/addon/features/dungeon/f7/storm

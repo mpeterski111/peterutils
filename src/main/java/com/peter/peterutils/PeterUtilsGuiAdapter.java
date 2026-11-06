@@ -43,7 +43,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
     private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "GUI Style"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
-        "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
+        "Block Break Sound", "Terminal Times", "Chat", "Storm Alerts", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
         "Secret Timers", "Relic Timer", "GUI Style"
     };
@@ -58,7 +58,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Replaces the block-break sound.",
         "Tracks Floor 7 terminal solve times and splits.",
         "Lets you shift-click to copy chat.",
-        "Shows a countdown during the Storm fight.",
+        "Shows when Storm is crushed or dies.",
         "Reminds you to swap from Duplex to Soul Eater.",
         "Shows your clicks per second.",
         "Highlights Lights puzzle targets and plays cues.",
@@ -311,9 +311,10 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             }
             case 9 -> {
                 StormConfig cfg = StormConfig.get();
-                if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
-                else if (setting == 1) toggle(card, label, () -> cfg.transparentBackground, v -> { cfg.transparentBackground = v; cfg.save(); });
-                else if (setting == 2) toggle(card, label, () -> cfg.hideLabel, v -> { cfg.hideLabel = v; cfg.save(); });
+                if (setting == 0) toggle(card, label, () -> cfg.showCrush, v -> { cfg.showCrush = v; cfg.save(); });
+                else if (setting == 1) toggle(card, label, () -> cfg.showDeath, v -> { cfg.showDeath = v; cfg.save(); });
+                else if (setting == 2) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
+                else if (setting == 3) toggle(card, label, () -> cfg.transparentBackground, v -> { cfg.transparentBackground = v; cfg.save(); });
                 else if (setting == 4) toggle(card, label, () -> cfg.centerScreen, v -> { cfg.centerScreen = v; cfg.save(); });
                 else color(card, label, "Storm Text Color", () -> cfg.textRgb, rgb -> cfg.textRgb = rgb, cfg::save);
             }
@@ -500,7 +501,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 7 -> new String[]{"Solve time", "Splits", "Players", "Show Total label", "Split Color", "Reset PBs"};
             case 8 -> new String[]{"Copy Chat"};
             case 10 -> new String[]{"Position", "Color", "Center"};
-            case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
+            case 9 -> new String[]{"Storm Crushed", "Storm Died", "Position / Size", "Clear BG", "Center", "Color"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };
     }

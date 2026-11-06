@@ -13,6 +13,7 @@ public abstract class MixinClientCommonNetworkHandler {
     private void serverTick(ClientboundPingPacket packet, CallbackInfo ci) {
         if (packet.getId() != 0) Minecraft.getInstance().execute(() -> {
             AutoSSLogic.get().onServerTick();
+            com.peter.peterutils.f7.storm.StormAlerts.onServerTick();
             com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.onServerTick();
             com.peter.peterutils.dungeons.relic.RelicTimer.onServerTick();
         });
