@@ -23,6 +23,7 @@ public class AutoSSConfig {
     public boolean noRotate = false;
     public boolean showNoRotateToPlayers = false;
     public int rotationSpeed = 20;
+    public int minTurnTicks = 5;
     public boolean ssSkip = true;
     public boolean blockWrongClicks = false;
 

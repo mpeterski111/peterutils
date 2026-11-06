@@ -282,7 +282,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 else if (setting == 7) number(card, label, 1, 90, () -> ss.rotationSpeed, v -> ss.rotationSpeed = v, " deg/t");
                 else if (setting == 8) toggle(card, label, () -> ss.ssSkip, v -> ss.ssSkip = v);
                 else if (setting == 9) toggle(card, label, () -> ss.blockWrongClicks, v -> ss.blockWrongClicks = v);
-                else toggle(card, label, () -> ss.autoStartOnAim, v -> ss.autoStartOnAim = v);
+                else if (setting == 10) toggle(card, label, () -> ss.autoStartOnAim, v -> ss.autoStartOnAim = v);
+                else number(card, label, 1, 5, () -> ss.minTurnTicks, v -> ss.minTurnTicks = v, " ticks");
             }
             case 3 -> keybind(card, label, () -> m4.toggleKeyCode, v -> m4.toggleKeyCode = v);
             case 4 -> {
@@ -490,7 +491,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 16 -> new String[]{"Keybind", "Display"};
             case 17 -> new String[]{"Keybind", "Hotbar Stars", "Star Color"};
             case 2 -> new String[]{"Delay (ms)", "Start Clicks", "Start Delay", "No Swing", "Rotations", "No Rotate",
-                "Others See Turn", "Turn Speed", "SS Skip", "Block Wrong", "Auto Start"};
+                "Others See Turn", "Turn Speed", "SS Skip", "Block Wrong", "Auto Start", "Minimum Turn Ticks"};
             case 3 -> new String[]{"Keybind"};
             case 4 -> new String[]{"Clear", "Maxor", "Storm", "Goldor", "Necron", "Dragons", "Chat Message"};
             case 5 -> KickListManager.getAll().isEmpty() ? new String[]{"No players on the kick list"}

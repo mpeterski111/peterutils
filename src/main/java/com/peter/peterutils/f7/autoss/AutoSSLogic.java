@@ -141,7 +141,7 @@ public final class AutoSSLogic {
             BlockPos first = button(returnIndex);
             if (client.player.getEyePosition().distanceToSqr(Vec3.atCenterOf(first))
                 <= Math.pow(client.player.blockInteractionRange() + 1, 2)) {
-                rotateTowards(first, cfg.rotationSpeed);
+                rotateTowards(first, cfg);
             }
             // Pre-aim only: the next round must reveal its sequence and restore buttons before clicking.
             return;
@@ -157,7 +157,7 @@ public final class AutoSSLogic {
             if (now - lastClickNanos >= Math.max(0, cfg.delay) * 1_000_000L) click(target);
             return;
         }
-        if (cfg.rotations && !rotateTowards(target, cfg.rotationSpeed)) return;
+        if (cfg.rotations && !rotateTowards(target, cfg)) return;
         if (!cfg.rotations) rotationTarget = null;
         if (now - lastClickNanos < Math.max(0, cfg.delay) * 1_000_000L) return;
         if (cfg.rotations) click(target);
@@ -167,7 +167,7 @@ public final class AutoSSLogic {
         var hit = Minecraft.getInstance().hitResult;
         return hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK ? block.getBlockPos() : null;
     }
-    private boolean rotateTowards(BlockPos target, int speed) {
+    private boolean rotateTowards(BlockPos target, AutoSSConfig config) {
         var client = Minecraft.getInstance();
         Vec3 delta = new Vec3(target.getX() + 0.875, target.getY() + 0.5, target.getZ() + 0.5)
             .subtract(client.player.getEyePosition());
@@ -178,11 +178,9 @@ public final class AutoSSLogic {
             rotationStartYaw = client.player.getYRot();
             rotationStartPitch = client.player.getXRot();
             double angle = Math.hypot(Mth.wrapDegrees(yaw - rotationStartYaw), pitch - rotationStartPitch);
-            // Keep even short moves spread across enough frames to avoid one large
-            // middle-tick jump. The duration also caps the cosine curve's peak
-            // velocity at approximately the configured degrees per tick.
-            rotationTicks = Math.max(5, (int) Math.ceil(
-                angle * Math.PI / (2 * Math.clamp(speed, 1, 180))));
+            // Apply the configured minimum while respecting the turn-speed limit.
+            rotationTicks = Math.max(Math.clamp(config.minTurnTicks, 1, 5), (int) Math.ceil(
+                angle * Math.PI / (2 * Math.clamp(config.rotationSpeed, 1, 180))));
             rotationTick = 0;
         }
         float t = Math.min(1f, ++rotationTick / (float) rotationTicks);
