@@ -32,6 +32,21 @@ public final class SimonSequenceChecks {
         s.reset();
         check(s.expected() == -1 && s.stage() == 0, "world/disable/start reset clears state");
         check(s.returnTarget() == -1, "reset clears the remembered return position");
+
+        s.flash(1, true); s.flash(2, true); s.flash(2, true);
+        check(s.expected() == 1 && s.upcoming(1) == 2, "duplicate flash does not trigger SS skip");
+        s.buttonsReady();
+        s.observeClick(1, 10);
+        s.flash(1, false);
+        check(s.expected() == 2 && s.upcoming(1) == -1, "duplicate flash does not reinsert a pressed button");
+        s.buttonsRemoved();
+        check(s.expected() == -1, "button removal discards the unfinished round");
+        s.flash(1, false); s.flash(4, false); s.flash(3, false);
+        s.buttonsReady();
+        s.observeClick(4, 13);
+        check(s.expected() == 1 && s.upcoming(1) == 4, "visual-only solver does not guess a skipped click");
+        s.observeClick(1, 13);
+        check(s.expected() == 4 && s.upcoming(1) == 3, "wrong input does not consume the next correct click");
         System.out.println("AutoSS sequence regression checks passed.");
     }
 }

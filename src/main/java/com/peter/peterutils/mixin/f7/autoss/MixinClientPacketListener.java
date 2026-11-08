@@ -36,9 +36,7 @@ public abstract class MixinClientPacketListener {
 
     @Inject(method = "handleChunkBlocksUpdate", at = @At("HEAD"))
     private void onChunkDeltaUpdate(ClientboundSectionBlocksUpdatePacket packet, CallbackInfo ci) {
-        packet.runUpdates((pos, state) ->
-            AutoSSLogic.get().onSectionBlocksUpdate(pos, state)
-        );
+        AutoSSLogic.get().onSectionBlocksUpdate(packet);
     }
 
     @Inject(method = "handleSystemChat", at = @At("HEAD"))

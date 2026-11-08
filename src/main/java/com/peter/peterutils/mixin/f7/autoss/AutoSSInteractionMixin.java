@@ -17,10 +17,10 @@ public abstract class AutoSSInteractionMixin {
     private void onRightClick(LocalPlayer player, InteractionHand hand, BlockHitResult hit, CallbackInfoReturnable<InteractionResult> cir) {
         AutoSSLogic logic = AutoSSLogic.get();
         logic.onRightClick(hit.getBlockPos());
-        if (logic.onInteraction(hit.getBlockPos())) cir.setReturnValue(InteractionResult.FAIL);
+        if (logic.onInteraction(hit.getBlockPos(), true)) cir.setReturnValue(InteractionResult.FAIL);
     }
     @Inject(method = "startDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void onLeftClick(BlockPos pos, Direction face, CallbackInfoReturnable<Boolean> cir) {
-        if (AutoSSLogic.get().onInteraction(pos)) cir.setReturnValue(false);
+        if (AutoSSLogic.get().onInteraction(pos, false)) cir.setReturnValue(false);
     }
 }

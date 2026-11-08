@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
@@ -19,6 +20,9 @@ import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Java port of Noamm9's CC0 SimonSays triggerbot and click tracking.
@@ -84,31 +88,70 @@ public final class AutoSSLogic {
         sequence.reset(); sawFlash = false;
         rotationTarget = null;
     }
-    public void onBlockChange(BlockPos pos, BlockState state) { handleBlock(pos, state); }
-    public void onSectionBlocksUpdate(BlockPos pos, BlockState state) { handleBlock(pos, state); }
-    private void handleBlock(BlockPos pos, BlockState state) {
-        if (!Minecraft.getInstance().isSameThread()) return;
+    private boolean trackBoard() {
+        if (!Minecraft.getInstance().isSameThread()) return false;
         syncWorld();
         var cfg = AutoSSConfig.get();
-        if (!goldor || (!cfg.enabled && !cfg.showSolver)) return;
-        int i = index(pos, 111);
-        if (i >= 0 && state.is(Blocks.SEA_LANTERN)) sequence.flash(i, cfg.enabled && cfg.ssSkip);
+        return goldor && level != null && (cfg.enabled || cfg.showSolver);
+    }
+
+    public void onBlockChange(BlockPos pos, BlockState state) {
+        if (!trackBoard()) return;
         if (pos.equals(CHECK)) {
-            if (state.isAir()) sequence.buttonsRemoved();
-            else if (state.is(Blocks.STONE_BUTTON)) sequence.buttonsReady();
+            applyBoardUpdate(state, List.of());
+        } else if (state.is(Blocks.SEA_LANTERN)) {
+            int button = index(pos, 111);
+            if (button >= 0) reveal(button);
         }
     }
+
+    public void onSectionBlocksUpdate(ClientboundSectionBlocksUpdatePacket packet) {
+        if (!trackBoard()) return;
+        // A section update can list the check button before or after the lanterns.
+        class BoardUpdate {
+            BlockState check;
+            final List<Integer> flashes = new ArrayList<>();
+        }
+        var update = new BoardUpdate();
+        packet.runUpdates((pos, state) -> {
+            if (pos.equals(CHECK)) {
+                update.check = state;
+            } else if (state.is(Blocks.SEA_LANTERN)) {
+                int button = index(pos, 111);
+                if (button >= 0) update.flashes.add(button);
+            }
+        });
+        applyBoardUpdate(update.check, update.flashes);
+    }
+
+    private void applyBoardUpdate(BlockState check, List<Integer> flashes) {
+        boolean hadButtons = check != null && level.getBlockState(CHECK).is(Blocks.STONE_BUTTON);
+        if (hadButtons && check.isAir()) sequence.buttonsRemoved();
+        for (int button : flashes) reveal(button);
+        if (check != null && check.is(Blocks.STONE_BUTTON) && !hadButtons) sequence.buttonsReady();
+    }
+
+    private void reveal(int button) {
+        var cfg = AutoSSConfig.get();
+        sequence.flash(button, cfg.enabled && cfg.ssSkip);
+    }
     /** True cancels a wrong/duplicate click; manual and automatic clicks use the same tracker. */
-    public boolean onInteraction(BlockPos pos) {
+    public boolean onInteraction(BlockPos pos, boolean pressing) {
         var client = Minecraft.getInstance();
         if (!client.isSameThread() || !goldor || !AutoSSConfig.get().enabled || level == null) return false;
         if (pos.equals(START)) {
-            sequence.reset(); rotationTarget = null;
+            if (pressing) {
+                sequence.reset();
+                rotationTarget = null;
+            }
             return false;
         }
-        if (!level.getBlockState(pos).is(Blocks.STONE_BUTTON)) return false;
-        boolean cancelled = sequence.click(index(pos, 110), serverTick, AutoSSConfig.get().blockWrongClicks,
-            client.player != null && client.player.isShiftKeyDown());
+        int button = index(pos, 110);
+        if (button < 0 || !level.getBlockState(pos).is(Blocks.STONE_BUTTON)) return false;
+        boolean blockWrong = AutoSSConfig.get().blockWrongClicks;
+        boolean sneaking = client.player != null && client.player.isShiftKeyDown();
+        if (!pressing) return blockWrong && !sneaking && sequence.expected() >= 0 && button != sequence.expected();
+        boolean cancelled = sequence.click(button, serverTick, blockWrong, sneaking);
         if (!cancelled) lastClickNanos = System.nanoTime();
         return cancelled;
     }
@@ -123,7 +166,7 @@ public final class AutoSSLogic {
             int index = index(pos, 110);
             if (START.equals(pos)) sequence.reset();
             else if (index >= 0 && level.getBlockState(pos).is(Blocks.STONE_BUTTON)) {
-                sequence.click(index, serverTick, false, false);
+                sequence.observeClick(index, serverTick);
             }
         }
     }
