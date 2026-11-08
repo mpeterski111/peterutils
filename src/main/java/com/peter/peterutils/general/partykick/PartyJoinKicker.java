@@ -35,6 +35,13 @@ public final class PartyJoinKicker {
         return true;
     }
 
+    public static boolean allowDisplayedRoster(String message) {
+        Minecraft client = Minecraft.getInstance();
+        if (!isHypixel(client)) return true;
+        syncConnection(client);
+        return session.allowDisplayedRoster(message, client.player.getGameProfile().name(), KickListManager.getAll());
+    }
+
     public static void setEnabled(boolean enabled) {
         var config = PartyKickConfig.get();
         config.enabled = enabled;

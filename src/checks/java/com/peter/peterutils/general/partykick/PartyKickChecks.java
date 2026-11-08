@@ -8,12 +8,17 @@ public final class PartyKickChecks {
     private static final String DIVIDER = "-----------------------------------------------------";
     private static final String ROSTER = DIVIDER + "\nParty Members (3)\nParty Leader: [MVP+] Leader ●"
         + "\nParty Members: Me ● [VIP] Target ●\n" + DIVIDER;
+    private static final String SHORT_DIVIDER = "----------------------------------";
+    private static final String REFORMATTED_ROSTER = SHORT_DIVIDER + "\n  Party Members (3)\n\n"
+        + "  ● [MVP++] Leader (Leader)\n  ● [VIP] Target\n  ● [MVP+] Me\n" + SHORT_DIVIDER;
     private static final String JOIN = "[VIP] Target joined the party.";
     private static final String RATE_LIMIT = "Woah slow down, you're doing that too fast!";
 
     public static void main(String[] args) {
         directJoins();
         entryScan();
+        reformattedRoster();
+        notInPartyResponse();
         explicitScan();
         timeoutAndRateLimit();
         cancelledCommands();
@@ -80,6 +85,40 @@ public final class PartyKickChecks {
         require(fixture.chat(ROSTER), "manual roster should remain visible");
         fixture.advance(100);
         fixture.expect("party list", "pc Kicking Target for Reason", "pc !k Target");
+    }
+
+    private static void reformattedRoster() {
+        var fixture = new Fixture();
+        require(fixture.display(REFORMATTED_ROSTER), "unsolicited roster should remain visible");
+        fixture.chat("You have joined Leader's party!");
+        fixture.advance(30);
+        require(fixture.display("● This is unrelated"), "unrelated local chat should remain visible");
+        require(!fixture.display(REFORMATTED_ROSTER), "reformatted automatic roster should be hidden");
+        fixture.advance(100);
+        fixture.expect("party list", "pc Kicking Target for Reason", "pc !k Target");
+
+        var manual = new Fixture();
+        manual.session.requestScan();
+        manual.advance(1);
+        require(manual.display(REFORMATTED_ROSTER), "reformatted manual roster should remain visible");
+        manual.advance(100);
+        manual.expect("party list", "pc Kicking Target for Reason", "pc !k Target");
+    }
+
+    private static void notInPartyResponse() {
+        var fixture = new Fixture();
+        String message = "You are not currently in a party.";
+        fixture.chat("Visitor joined the lobby!");
+        fixture.advance(2_000);
+        fixture.expect();
+        require(fixture.chat(message), "unrelated command feedback should remain visible");
+
+        fixture.chat("You have joined Leader's party!");
+        fixture.advance(30);
+        require(!fixture.display(message), "an automatic scan's no-party response should be hidden");
+        require(!fixture.chat(SHORT_DIVIDER), "the scan's trailing divider should be hidden");
+        fixture.advance(2_000);
+        fixture.expect("party list");
     }
 
     private static void timeoutAndRateLimit() {
@@ -153,6 +192,10 @@ public final class PartyKickChecks {
 
         boolean chat(String message) {
             return session.allowMessage(message, "Me", list);
+        }
+
+        boolean display(String message) {
+            return session.allowDisplayedRoster(message, "Me", list);
         }
 
         void advance(int ticks) {

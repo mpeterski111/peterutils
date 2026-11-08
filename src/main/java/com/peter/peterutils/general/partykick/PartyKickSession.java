@@ -20,9 +20,11 @@ final class PartyKickSession {
         "^you (?:have )?joined (the party|.+['’]s party)[.!]?$");
     private static final Pattern ROSTER_HEADER = Pattern.compile("^Party Members \\((\\d{1,3})\\)$");
     private static final Pattern ROSTER_ROW = Pattern.compile("^Party (?:Leader|Moderators?|Members):\\s*(.*)$");
+    private static final Pattern BULLET_MEMBER = Pattern.compile("^[●•○◉]\\s*(?:\\[[^]]+\\]\\s*)?(" + IGN
+        + ")(?:\\s+\\((?:Leader|Moderator)\\))?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ROSTER_DIVIDER = Pattern.compile("-{34,}");
     private static final Pattern RANK = Pattern.compile("\\[[^]]+\\]");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
-    private static final String ROSTER_DIVIDER = "-----------------------------------------------------";
     private static final int COMMAND_DELAY = 30;
     private static final int RATE_LIMIT_BACKOFF = 60;
     private static final int ROSTER_TIMEOUT = 100;
@@ -62,6 +64,18 @@ final class PartyKickSession {
             readLine(plain, local, list);
         }
         return !hide;
+    }
+
+    boolean allowDisplayedRoster(String message, String localName, Map<String, String> list) {
+        if (tick >= rosterDeadline && tick >= silentRosterUntil) return true;
+        String plain = FORMATTING.matcher(message).replaceAll("");
+        if (notInParty(plain.strip().toLowerCase(Locale.ROOT))) {
+            return allowMessage(message, localName, list);
+        }
+        // Chat mods can replace the server rows with a local, bulleted roster.
+        if (plain.lines().map(String::strip).noneMatch(line -> ROSTER_HEADER.matcher(line).matches())
+            || plain.lines().map(String::strip).noneMatch(line -> BULLET_MEMBER.matcher(line).matches())) return true;
+        return allowMessage(message, localName, list);
     }
 
     private void readLine(String line, String local, Map<String, String> list) {
@@ -127,12 +141,19 @@ final class PartyKickSession {
             expectedMembers = Integer.parseInt(header.group(1));
             return;
         }
-        var row = ROSTER_ROW.matcher(line);
-        if (expectedMembers == 0 || !row.matches()) return;
+        if (expectedMembers == 0) return;
 
-        String names = RANK.matcher(row.group(1)).replaceAll("");
-        for (String name : names.split("[\\s●•○◉,]+")) {
-            if (USERNAME.matcher(name).matches()) incomingRoster.put(name.toLowerCase(Locale.ROOT), name);
+        var bullet = BULLET_MEMBER.matcher(line);
+        if (bullet.matches()) {
+            String name = bullet.group(1);
+            incomingRoster.put(name.toLowerCase(Locale.ROOT), name);
+        } else {
+            var row = ROSTER_ROW.matcher(line);
+            if (!row.matches()) return;
+            String names = RANK.matcher(row.group(1)).replaceAll("");
+            for (String name : names.split("[\\s●•○◉,]+")) {
+                if (USERNAME.matcher(name).matches()) incomingRoster.put(name.toLowerCase(Locale.ROOT), name);
+            }
         }
         if (incomingRoster.size() != expectedMembers || !incomingRoster.containsKey(local)) return;
 
@@ -153,7 +174,7 @@ final class PartyKickSession {
             sawSilentRosterHeader = true;
             return true;
         }
-        if (line.equals(ROSTER_DIVIDER)) {
+        if (ROSTER_DIVIDER.matcher(line).matches()) {
             if (sawSilentRosterHeader) {
                 silentRosterUntil = 0;
                 finishScan();
@@ -161,7 +182,7 @@ final class PartyKickSession {
             return true;
         }
         return line.isEmpty() || notInParty(line.toLowerCase(Locale.ROOT))
-            || (sawSilentRosterHeader && ROSTER_ROW.matcher(line).matches());
+            || (sawSilentRosterHeader && (ROSTER_ROW.matcher(line).matches() || BULLET_MEMBER.matcher(line).matches()));
     }
 
     private static boolean notInParty(String lower) {

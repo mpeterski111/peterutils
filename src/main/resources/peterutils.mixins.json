@@ -21,6 +21,7 @@
     "general.blockbreaksound.LevelEventHandlerMixin",
     "general.chatcopy.ChatComponentAccessor",
     "general.chatcopy.ChatScreenMixin",
+    "general.partykick.PartyRosterChatMixin",
     "general.cosmetics.MineconCapeMixin",
     "general.cosmetics.NickHiderFontMixin",
     "general.freelook.FreelookCameraMixin",
