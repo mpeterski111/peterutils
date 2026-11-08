@@ -10,12 +10,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
 
 import java.util.Locale;
-import java.util.regex.Pattern;
 
 /** Storm crush and death alerts adapted from Blade Addons (CC0 1.0). */
 public final class StormAlerts {
     private static final String CRUSH_MESSAGE = "Storm crushed!";
-    private static final Pattern ENRAGE_WARNING = Pattern.compile("^(?:⚠\\uFE0F?\\s*)?Storm is enraged!(?:\\s*⚠\\uFE0F?)?$");
     private static ClientLevel level;
     private static boolean inStormPhase;
     private static boolean deathRecorded;
@@ -64,22 +62,18 @@ public final class StormAlerts {
             return;
         }
         StormConfig config = StormConfig.get();
-        if (isEnrageWarning(text) && !deathRecorded) {
+        if (StormEnrageWarning.matches(text) && !deathRecorded) {
             deathRecorded = true;
             if (config.alertsEnabled && config.showDeath) {
-                deathAlert = deathMessage(stormTicks / 20.0);
+                deathAlert = String.format(Locale.ROOT, "%.2f", stormTicks / 20.0);
                 deathShownAt = System.nanoTime();
-                if (client.player != null) client.player.sendSystemMessage(ChatMessages.grey(deathAlert));
+                if (client.player != null) client.player.sendSystemMessage(ChatMessages.grey("Storm died at: " + deathAlert + "s"));
             }
         } else if ((text.equals("[BOSS] Storm: Oof") || text.equals("[BOSS] Storm: Ouch, that hurt!"))
             && config.alertsEnabled && config.showCrush) {
             crushTicks = 20;
             if (client.player != null) client.player.playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1f, 1f);
         }
-    }
-
-    public static boolean isEnrageWarning(String text) {
-        return ENRAGE_WARNING.matcher(text.replaceAll("(?i)\u00a7[0-9a-fk-or]", "").strip()).matches();
     }
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
@@ -104,7 +98,4 @@ public final class StormAlerts {
             StormTimer.hudX(graphics.guiWidth(), StormTimer.width(client.font, text)), y);
     }
 
-    private static String deathMessage(double seconds) {
-        return String.format(Locale.ROOT, "Storm died at: %.2fs", seconds);
-    }
 }
