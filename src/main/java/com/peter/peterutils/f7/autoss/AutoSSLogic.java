@@ -159,8 +159,11 @@ public final class AutoSSLogic {
     public void onRightClick(BlockPos pos) {
         if (!Minecraft.getInstance().isSameThread()) return;
         syncWorld();
-        if (!goldor || level == null) return;
-        if (START.equals(pos)) TerminalTimes.markSimonSaysStarted(level);
+        if (level == null) return;
+        if (START.equals(pos) && level.getBlockState(pos).is(Blocks.STONE_BUTTON)) {
+            TerminalTimes.markSimonSaysStarted(level);
+        }
+        if (!goldor) return;
         var cfg = AutoSSConfig.get();
         if (cfg.showSolver && !cfg.enabled) {
             int index = index(pos, 110);
