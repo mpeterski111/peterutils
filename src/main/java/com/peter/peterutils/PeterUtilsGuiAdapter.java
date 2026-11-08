@@ -14,6 +14,8 @@ import com.peter.peterutils.dungeons.fastleap.FastLeapConfig;
 import com.peter.peterutils.general.hidetooltip.HideTooltipConfig;
 import com.peter.peterutils.dungeons.m4macro.M4MacroConfig;
 import com.peter.peterutils.general.partykick.KickListManager;
+import com.peter.peterutils.general.partykick.PartyJoinKicker;
+import com.peter.peterutils.general.partykick.PartyKickConfig;
 import com.peter.peterutils.f7.terminaltimes.TerminalTimes;
 import com.peter.peterutils.f7.terminaltimes.TerminalTimesConfig;
 import com.carnage.modernui.core.Branding;
@@ -58,7 +60,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Repeats the Floor 7 Simon Says sequence.",
         "Runs the M4 macro with a hotkey.",
         "Quick-leaps to teammates by dungeon role.",
-        "Edits reasons for players on the kick list.",
+        "Checks joining players against your kick list.",
         "Replaces the block-break sound.",
         "Tracks Floor 7 terminal solve times and splits.",
         "Lets you shift-click to copy chat.",
@@ -153,7 +155,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         for (int category = 0; category < CATEGORY_NAMES.length; category++) {
             for (int index : CATEGORY_MODULES[category]) {
                 String name = MODULE_NAMES[index];
-                boolean configurableOnly = index == 5 || index == 21;
+                boolean configurableOnly = index == 21;
                 GuiModule card = new GuiModule(id(name), name, DESCRIPTIONS[index], CATEGORY_NAMES[category],
                     false, () -> moduleEnabled(index), configurableOnly ? null : value -> setModuleEnabled(index, value));
                 String[] names = settingNames(index);
@@ -437,6 +439,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 2 -> ss.enabled;
             case 3 -> m4.enabled;
             case 4 -> leap.enabled;
+            case 5 -> PartyKickConfig.get().enabled;
             case 6 -> blockSound.enabled;
             case 7 -> TerminalTimesConfig.get().enabled;
             case 8 -> ChatConfig.get().enabled;
@@ -496,6 +499,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 2 -> ss.enabled = enabled;
             case 3 -> m4.enabled = enabled;
             case 4 -> leap.enabled = enabled;
+            case 5 -> PartyJoinKicker.setEnabled(enabled);
             case 6 -> blockSound.enabled = enabled;
             case 7 -> TerminalTimes.setEnabled(enabled);
             case 8 -> { ChatConfig.get().enabled = enabled; ChatConfig.get().save(); }

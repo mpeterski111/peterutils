@@ -35,6 +35,10 @@ public class SlCommand {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommands.literal("sl")
                 .then(ClientCommands.literal("scan").executes(ctx -> {
+                    if (!PartyKickConfig.get().enabled) {
+                        feedback(ctx.getSource(), "§c[PeterUtils] Enable Party Kick to scan your party.");
+                        return 0;
+                    }
                     boolean requested = PartyJoinKicker.requestScan();
                     feedback(ctx.getSource(), requested ? "§7[PeterUtils] Party scan queued."
                         : "§c[PeterUtils] Connect to Hypixel to scan your party.");
