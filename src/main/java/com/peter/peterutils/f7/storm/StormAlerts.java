@@ -3,17 +3,25 @@ package com.peter.peterutils.f7.storm;
 import com.peter.peterutils.ChatMessages;
 import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsHudScreen;
+import com.peter.peterutils.general.autoclicker.CpsHud;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 import java.util.Locale;
 
 /** Storm crush and death alerts adapted from Blade Addons (CC0 1.0). */
 public final class StormAlerts {
-    private static final String CRUSH_MESSAGE = "Storm crushed!";
+    private static final Component CRUSH_MESSAGE = Component.empty()
+        .append(Component.literal("!!!!!! ").withStyle(ChatFormatting.GOLD))
+        .append(Component.literal("Storm Crushed"))
+        .append(Component.literal(" !!!!").withStyle(ChatFormatting.GOLD));
+    private static final Component DEATH_PREVIEW = Component.literal("33.45");
     private static ClientLevel level;
     private static boolean inStormPhase;
     private static boolean deathRecorded;
@@ -80,22 +88,36 @@ public final class StormAlerts {
         StormConfig config = StormConfig.get();
         if (!config.alertsEnabled || level != client.level || client.player == null
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen || MinecraftGuiAccess.hudHidden(client)) return;
-        String text;
+        Component text;
         if (config.showDeath && deathAlert != null && System.nanoTime() - deathShownAt < 2_000_000_000L) {
-            text = deathAlert;
+            text = Component.literal(deathAlert);
         } else if (config.showCrush && crushTicks > 0) {
             text = CRUSH_MESSAGE;
         } else {
             return;
         }
-        int height = graphics.guiHeight();
-        int y = StormTimer.hudY(height);
-        if (StormTimer.isVisible(client)) {
-            int offset = StormTimer.height() + 2;
-            y = y + offset + StormTimer.height() <= height ? y + offset : Math.max(0, y - offset);
-        }
-        StormTimer.draw(graphics, client.font, text,
-            StormTimer.hudX(graphics.guiWidth(), StormTimer.width(client.font, text)), y);
+        draw(graphics, client.font, text, hudX(graphics.guiWidth(), width(client.font, text)), hudY(graphics.guiHeight()));
     }
 
+    public static Component preview() {
+        return StormConfig.get().showCrush ? CRUSH_MESSAGE : DEATH_PREVIEW;
+    }
+
+    public static void draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y) {
+        StormTimer.draw(graphics, font, text, x, y, scale(), StormConfig.get().alertsTextRgb);
+    }
+
+    public static float scale() { return Math.clamp(StormConfig.get().alertsHudScale, 0.5f, 3f); }
+    public static int width(Font font, Component text) { return (int) Math.ceil((font.width(text) + 6) * scale()); }
+    public static int height() { return (int) Math.ceil(CpsHud.height() * scale()); }
+
+    public static int hudX(int screenWidth, int textWidth) {
+        StormConfig config = StormConfig.get();
+        return CpsHud.clampX(config.alertsCentered ? (screenWidth - textWidth) / 2 : config.alertsHudX, screenWidth, textWidth);
+    }
+
+    public static int hudY(int screenHeight) {
+        StormConfig config = StormConfig.get();
+        return CpsHud.clampY(config.alertsCentered ? (screenHeight - height()) / 2 : config.alertsHudY, screenHeight, height());
+    }
 }

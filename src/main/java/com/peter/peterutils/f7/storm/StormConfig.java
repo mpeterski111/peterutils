@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class StormConfig {
+    public static final int DEFAULT_ALERTS_X = 3;
+    public static final int DEFAULT_ALERTS_Y = 40;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("peterutils-storm.json");
     private static StormConfig instance;
@@ -21,6 +23,11 @@ public final class StormConfig {
     public boolean hideLabel = false;
     public boolean centerScreen = false;
     public int textRgb = 0xA78BFA;
+    public int alertsTextRgb = 0x5555FF;
+    public int alertsHudX = DEFAULT_ALERTS_X;
+    public int alertsHudY = DEFAULT_ALERTS_Y;
+    public float alertsHudScale = 1f;
+    public boolean alertsCentered = false;
     public int hudX = 3; public int hudY = 22;
 
     public static StormConfig get() {

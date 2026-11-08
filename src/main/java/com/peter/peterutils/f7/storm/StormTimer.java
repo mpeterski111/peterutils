@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
 import java.util.Locale;
 
 public final class StormTimer {
@@ -52,7 +53,7 @@ public final class StormTimer {
             hudY(client.getWindow().getGuiScaledHeight()));
     }
 
-    static boolean isVisible(Minecraft client) {
+    private static boolean isVisible(Minecraft client) {
         return StormConfig.get().enabled && level == client.level && startedAt != 0 && finishedAt == 0;
     }
 
@@ -67,15 +68,17 @@ public final class StormTimer {
     }
 
     public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
+        draw(graphics, font, Component.literal(text), x, y, scale(), StormConfig.get().textRgb);
+    }
+
+    static void draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, float scale, int rgb) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
-        graphics.pose().scale(scale(), scale());
-        x = 0;
-        y = 0;
+        graphics.pose().scale(scale, scale);
         if (!StormConfig.get().transparentBackground) {
-            graphics.fill(x, y, x + CpsHud.width(font, text), y + CpsHud.height(), 0xB0101010);
+            graphics.fill(0, 0, font.width(text) + 6, CpsHud.height(), 0xB0101010);
         }
-        graphics.text(font, text, x + 3, y + 3, 0xFF000000 | (StormConfig.get().textRgb & 0xFFFFFF), true);
+        graphics.text(font, text, 3, 3, 0xFF000000 | (rgb & 0xFFFFFF), true);
         graphics.pose().popMatrix();
     }
 

@@ -3,6 +3,7 @@ package com.peter.peterutils;
 import com.peter.peterutils.general.autoclicker.AutoclickerConfig;
 import com.peter.peterutils.general.autoclicker.CpsCounterConfig;
 import com.peter.peterutils.general.autoclicker.CpsHud;
+import com.peter.peterutils.f7.storm.StormAlerts;
 import com.peter.peterutils.f7.storm.StormConfig;
 import com.peter.peterutils.f7.storm.StormTimer;
 import com.peter.peterutils.f7.termreminder.TermReminder;
@@ -21,6 +22,7 @@ public class PeterUtilsHudScreen extends Screen {
     private final CpsCounterConfig config = CpsCounterConfig.get();
     private boolean dragging;
     private boolean draggingStorm;
+    private boolean draggingStormAlerts;
     private boolean draggingReminder;
     private boolean resizingReminder;
     private boolean resizingStorm;
@@ -36,6 +38,9 @@ public class PeterUtilsHudScreen extends Screen {
     private int stormWidth() { return StormTimer.width(font, stormPreview()); }
     private int stormX() { return StormTimer.hudX(width, stormWidth()); }
     private int stormY() { return StormTimer.hudY(height); }
+    private int stormAlertsWidth() { return StormAlerts.width(font, StormAlerts.preview()); }
+    private int stormAlertsX() { return StormAlerts.hudX(width, stormAlertsWidth()); }
+    private int stormAlertsY() { return StormAlerts.hudY(height); }
     private String secretPreview() { return "12.34s"; }
     private int secretWidth() { return SecretTimers.width(font, secretPreview()); }
     private int secretX() { return SecretTimers.hudX(width, secretWidth()); }
@@ -80,10 +85,18 @@ public class PeterUtilsHudScreen extends Screen {
         graphics.outline(secretX() - 1, secretY() - 1, secretWidth() + 2, SecretTimers.height(font) + 2, 0xFFFFFFFF);
         RelicTimer.draw(graphics, font, relicPreview(), relicX(), relicY());
         graphics.outline(relicX() - 1, relicY() - 1, relicWidth() + 2, RelicTimer.height(font) + 2, 0xFFFFFFFF);
+        StormAlerts.draw(graphics, font, StormAlerts.preview(), stormAlertsX(), stormAlertsY());
+        graphics.outline(stormAlertsX() - 1, stormAlertsY() - 1, stormAlertsWidth() + 2, StormAlerts.height() + 2, 0xFFFFFFFF);
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
+        if (button == 0 && overEvent(event, stormAlertsX() - 1, stormAlertsY() - 1, stormAlertsWidth() + 2, StormAlerts.height() + 2)) {
+            draggingStormAlerts = true;
+            dragOffsetX = (int) event.x() - stormAlertsX();
+            dragOffsetY = (int) event.y() - stormAlertsY();
+            return true;
+        }
         if (button == 2 && overEvent(event, secretX(), secretY(), secretWidth(), SecretTimers.height(font))) {
             resizingSecret = true; return true;
         }
@@ -138,6 +151,12 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingStormAlerts) {
+            storm.alertsCentered = false;
+            storm.alertsHudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, stormAlertsWidth());
+            storm.alertsHudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, StormAlerts.height());
+            return true;
+        }
         if (draggingSecret) {
             var cfg = SecretTimersConfig.get();
             cfg.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, secretWidth());
@@ -171,6 +190,11 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingStormAlerts && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
+            draggingStormAlerts = false;
+            storm.save();
+            return true;
+        }
         if (MinecraftVersionCompat.portableMouseButton(event.button()) == 2 && (resizingSecret || resizingRelic)) {
             resizingSecret = resizingRelic = false; SecretTimersConfig.get().save(); RelicConfig.get().save(); return true;
         }
@@ -218,6 +242,11 @@ public class PeterUtilsHudScreen extends Screen {
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float step = (float) Math.signum(scrollY) * 0.1f;
+        if (contains(mouseX, mouseY, stormAlertsX(), stormAlertsY(), stormAlertsWidth(), StormAlerts.height())) {
+            storm.alertsHudScale = Math.clamp(StormAlerts.scale() + step, 0.5f, 3f);
+            storm.save();
+            return true;
+        }
         if (contains(mouseX, mouseY, secretX(), secretY(), secretWidth(), SecretTimers.height(font))) {
             SecretTimersConfig.get().hudScale = Math.max(0.5f, Math.min(3f, SecretTimers.scale() + step));
             SecretTimersConfig.get().save(); return true;
@@ -245,7 +274,13 @@ public class PeterUtilsHudScreen extends Screen {
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
-        if (over(reminderX(), reminderY(), reminderWidth(), TermReminder.height())) {
+        if (over(stormAlertsX(), stormAlertsY(), stormAlertsWidth(), StormAlerts.height())) {
+            storm.alertsHudX = StormConfig.DEFAULT_ALERTS_X;
+            storm.alertsHudY = StormConfig.DEFAULT_ALERTS_Y;
+            storm.alertsCentered = false;
+            storm.alertsHudScale = 1f;
+            storm.save();
+        } else if (over(reminderX(), reminderY(), reminderWidth(), TermReminder.height())) {
             var reminder = TermReminderConfig.get();
             reminder.hudX = reminder.hudY = -1;
             reminder.centered = true;
@@ -267,6 +302,7 @@ public class PeterUtilsHudScreen extends Screen {
             config.save();
         } else return super.keyPressed(event);
         dragging = draggingStorm = draggingReminder = draggingSecret = draggingRelic = false;
+        draggingStormAlerts = false;
         resizingCps = resizingStorm = resizingReminder = resizingSecret = resizingRelic = false;
         return true;
     }

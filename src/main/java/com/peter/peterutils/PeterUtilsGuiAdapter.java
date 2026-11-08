@@ -337,7 +337,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 else if (setting == 1) toggle(card, label, () -> cfg.transparentBackground, v -> { cfg.transparentBackground = v; cfg.save(); });
                 else if (setting == 2) toggle(card, label, () -> cfg.hideLabel, v -> { cfg.hideLabel = v; cfg.save(); });
                 else if (setting == 4) toggle(card, label, () -> cfg.centerScreen, v -> { cfg.centerScreen = v; cfg.save(); });
-                else color(card, label, "Storm Text Color", () -> cfg.textRgb, rgb -> cfg.textRgb = rgb, cfg::save);
+                else color(card, label, "Storm Timer Color", () -> cfg.textRgb, rgb -> cfg.textRgb = rgb, cfg::save);
             }
             case 22 -> {
                 StormConfig cfg = StormConfig.get();
@@ -345,8 +345,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 else if (setting == 1) toggle(card, label, () -> cfg.showDeath, v -> { cfg.showDeath = v; cfg.save(); });
                 else if (setting == 2) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
                 else if (setting == 3) toggle(card, label, () -> cfg.transparentBackground, v -> { cfg.transparentBackground = v; cfg.save(); });
-                else if (setting == 4) toggle(card, label, () -> cfg.centerScreen, v -> { cfg.centerScreen = v; cfg.save(); });
-                else color(card, label, "Storm Text Color", () -> cfg.textRgb, rgb -> cfg.textRgb = rgb, cfg::save);
+                else if (setting == 4) toggle(card, label, () -> cfg.alertsCentered, v -> { cfg.alertsCentered = v; cfg.save(); });
+                else color(card, label, "Storm Alerts Color", () -> cfg.alertsTextRgb, rgb -> cfg.alertsTextRgb = rgb, cfg::save);
             }
             case 8 -> toggle(card, label, () -> ChatConfig.get().shiftClickCopy, v -> {
                     ChatConfig.get().shiftClickCopy = v;
@@ -542,7 +542,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 8 -> new String[]{"Copy Chat"};
             case 10 -> new String[]{"Position", "Color", "Center"};
             case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
-            case 22 -> new String[]{"Storm Crushed", "Storm Died", "Shared Position / Size", "Clear BG", "Center", "Color"};
+            case 22 -> new String[]{"Storm Crushed", "Storm Died", "Position / Size", "Clear BG", "Center", "Color"};
             case 23 -> new String[]{"Cape"};
             case 24 -> new String[]{"Nickname"};
             case 25 -> new String[]{"Hold key"};
