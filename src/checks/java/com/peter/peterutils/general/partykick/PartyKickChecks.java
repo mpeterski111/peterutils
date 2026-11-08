@@ -11,6 +11,8 @@ public final class PartyKickChecks {
     private static final String SHORT_DIVIDER = "----------------------------------";
     private static final String REFORMATTED_ROSTER = SHORT_DIVIDER + "\n  Party Members (3)\n\n"
         + "  ● [MVP++] Leader (Leader)\n  ● [VIP] Target\n  ● [MVP+] Me\n" + SHORT_DIVIDER;
+    private static final String LEADER_ROSTER = SHORT_DIVIDER + "\n  Party Members (2)\n  [Warp] [Invite] [Disband]\n\n"
+        + "  ● [MVP+] Me (Leader)\n  ● [VIP] Target [Kick] [Transfer]\n" + SHORT_DIVIDER;
     private static final String JOIN = "[VIP] Target joined the party.";
     private static final String RATE_LIMIT = "Woah slow down, you're doing that too fast!";
 
@@ -20,6 +22,7 @@ public final class PartyKickChecks {
         reformattedRoster();
         notInPartyResponse();
         explicitScan();
+        manualScanRetriesPriorMatch();
         timeoutAndRateLimit();
         cancelledCommands();
         disabledModule();
@@ -82,9 +85,26 @@ public final class PartyKickChecks {
         fixture.expect();
         fixture.session.requestScan();
         fixture.advance(1);
-        require(fixture.chat(ROSTER), "manual roster should remain visible");
+        require(!fixture.chat(ROSTER), "manual roster should be hidden");
         fixture.advance(100);
         fixture.expect("party list", "pc Kicking Target for Reason", "pc !k Target");
+    }
+
+    private static void manualScanRetriesPriorMatch() {
+        var fixture = new Fixture();
+        fixture.chat(JOIN);
+        fixture.advance(100);
+        fixture.expect("pc Kicking Target for Reason", "pc !k Target");
+
+        fixture.session.requestScan();
+        fixture.advance(1);
+        require(!fixture.display(LEADER_ROSTER), "leader controls should be hidden with the manual roster");
+        require(fixture.display(LEADER_ROSTER), "a later unsolicited roster should remain visible");
+        fixture.advance(100);
+        fixture.chat(JOIN);
+        fixture.advance(2_000);
+        fixture.expect("pc Kicking Target for Reason", "pc !k Target", "party list",
+            "pc Kicking Target for Reason", "party kick Target");
     }
 
     private static void reformattedRoster() {
@@ -100,7 +120,7 @@ public final class PartyKickChecks {
         var manual = new Fixture();
         manual.session.requestScan();
         manual.advance(1);
-        require(manual.display(REFORMATTED_ROSTER), "reformatted manual roster should remain visible");
+        require(!manual.display(REFORMATTED_ROSTER), "reformatted manual roster should be hidden");
         manual.advance(100);
         manual.expect("party list", "pc Kicking Target for Reason", "pc !k Target");
     }

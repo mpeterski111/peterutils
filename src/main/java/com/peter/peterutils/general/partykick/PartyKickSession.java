@@ -19,9 +19,10 @@ final class PartyKickSession {
     private static final Pattern SELF_JOIN = Pattern.compile(
         "^you (?:have )?joined (the party|.+['’]s party)[.!]?$");
     private static final Pattern ROSTER_HEADER = Pattern.compile("^Party Members \\((\\d{1,3})\\)$");
-    private static final Pattern ROSTER_ROW = Pattern.compile("^Party (?:Leader|Moderators?|Members):\\s*(.*)$");
+    private static final Pattern ROSTER_ROW = Pattern.compile("^Party (Leader|Moderators?|Members):\\s*(.*)$");
     private static final Pattern BULLET_MEMBER = Pattern.compile("^[●•○◉]\\s*(?:\\[[^]]+\\]\\s*)?(" + IGN
-        + ")(?:\\s+\\((?:Leader|Moderator)\\))?$", Pattern.CASE_INSENSITIVE);
+        + ")(?:\\s+\\((Leader|Moderator)\\))?(?:\\s+\\[(?:Kick|Transfer)\\])*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ROSTER_ACTIONS = Pattern.compile("\\[(?:Warp|Invite|Disband)\\](?:\\s+\\[(?:Warp|Invite|Disband)\\])*");
     private static final Pattern ROSTER_DIVIDER = Pattern.compile("-{34,}");
     private static final Pattern RANK = Pattern.compile("\\[[^]]+\\]");
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9a-fk-or]");
@@ -29,16 +30,20 @@ final class PartyKickSession {
     private static final int RATE_LIMIT_BACKOFF = 60;
     private static final int ROSTER_TIMEOUT = 100;
 
-    private final LinkedHashMap<String, String> queued = new LinkedHashMap<>();
+    private record KickCandidate(String name, boolean direct) { }
+
+    private final LinkedHashMap<String, KickCandidate> queued = new LinkedHashMap<>();
     private final Set<String> observedJoins = new HashSet<>();
     private final Set<String> announced = new HashSet<>();
     private final Map<String, String> incomingRoster = new LinkedHashMap<>();
     private final Set<String> departedDuringScan = new HashSet<>();
     private String joinedParty;
-    private Map.Entry<String, String> pendingKick;
+    private String incomingLeader;
+    private Map.Entry<String, KickCandidate> pendingKick;
     private boolean enabled = true;
     private boolean entryScanPending;
     private boolean manualScanPending;
+    private boolean manualRoster;
     private int tick;
     private int nextCommand;
     private int rosterDeadline;
@@ -118,7 +123,7 @@ final class PartyKickSession {
             String name = membership.group(1);
             String key = name.toLowerCase(Locale.ROOT);
             if (membership.group(2).toLowerCase(Locale.ROOT).endsWith("joined")) {
-                if (!key.equals(local) && observedJoins.add(key)) queue(key, name, list);
+                if (!key.equals(local) && observedJoins.add(key)) queue(key, new KickCandidate(name, false), list, false);
             } else if (key.equals(local)) {
                 resetParty();
             } else {
@@ -138,6 +143,7 @@ final class PartyKickSession {
         var header = ROSTER_HEADER.matcher(line);
         if (header.matches()) {
             incomingRoster.clear();
+            incomingLeader = null;
             expectedMembers = Integer.parseInt(header.group(1));
             return;
         }
@@ -145,27 +151,38 @@ final class PartyKickSession {
 
         var bullet = BULLET_MEMBER.matcher(line);
         if (bullet.matches()) {
-            String name = bullet.group(1);
-            incomingRoster.put(name.toLowerCase(Locale.ROOT), name);
+            readMember(bullet.group(1), "Leader".equalsIgnoreCase(bullet.group(2)));
         } else {
             var row = ROSTER_ROW.matcher(line);
             if (!row.matches()) return;
-            String names = RANK.matcher(row.group(1)).replaceAll("");
+            String names = RANK.matcher(row.group(2)).replaceAll("");
+            boolean leader = row.group(1).equals("Leader");
             for (String name : names.split("[\\s●•○◉,]+")) {
-                if (USERNAME.matcher(name).matches()) incomingRoster.put(name.toLowerCase(Locale.ROOT), name);
+                if (USERNAME.matcher(name).matches()) readMember(name, leader);
             }
         }
         if (incomingRoster.size() != expectedMembers || !incomingRoster.containsKey(local)) return;
 
         for (var member : incomingRoster.entrySet()) {
             String key = member.getKey();
-            if (!key.equals(local) && !departedDuringScan.contains(key)) queue(key, member.getValue(), list);
+            if (!key.equals(local) && !departedDuringScan.contains(key)) {
+                var candidate = new KickCandidate(member.getValue(), manualRoster && local.equals(incomingLeader));
+                queue(key, candidate, list, manualRoster);
+            }
         }
         finishScan();
     }
 
-    private void queue(String key, String name, Map<String, String> list) {
-        if (enabled && list.containsKey(key) && !announced.contains(key)) queued.putIfAbsent(key, name);
+    private void readMember(String name, boolean leader) {
+        String key = name.toLowerCase(Locale.ROOT);
+        incomingRoster.put(key, name);
+        if (leader) incomingLeader = key;
+    }
+
+    private void queue(String key, KickCandidate candidate, Map<String, String> list, boolean manual) {
+        if (!enabled || !list.containsKey(key)) return;
+        if (manual) queued.put(key, candidate);
+        else if (!announced.contains(key)) queued.putIfAbsent(key, candidate);
     }
 
     private boolean isSilentRosterLine(String line) {
@@ -182,7 +199,8 @@ final class PartyKickSession {
             return true;
         }
         return line.isEmpty() || notInParty(line.toLowerCase(Locale.ROOT))
-            || (sawSilentRosterHeader && (ROSTER_ROW.matcher(line).matches() || BULLET_MEMBER.matcher(line).matches()));
+            || (sawSilentRosterHeader && (ROSTER_ROW.matcher(line).matches() || BULLET_MEMBER.matcher(line).matches()
+                || ROSTER_ACTIONS.matcher(line).matches()));
     }
 
     private static boolean notInParty(String lower) {
@@ -192,6 +210,8 @@ final class PartyKickSession {
     private void finishScan() {
         rosterDeadline = 0;
         expectedMembers = 0;
+        manualRoster = false;
+        incomingLeader = null;
         incomingRoster.clear();
         departedDuringScan.clear();
     }
@@ -221,7 +241,8 @@ final class PartyKickSession {
             var kick = pendingKick;
             pendingKick = null;
             if (list.containsKey(kick.getKey())) {
-                sendCommand.accept("pc !k " + kick.getValue());
+                KickCandidate candidate = kick.getValue();
+                sendCommand.accept((candidate.direct() ? "party kick " : "pc !k ") + candidate.name());
                 nextCommand = tick + COMMAND_DELAY;
                 return;
             }
@@ -231,8 +252,9 @@ final class PartyKickSession {
             boolean manual = manualScanPending;
             entryScanPending = manualScanPending = false;
             if (manual || !list.isEmpty()) {
+                manualRoster = manual;
                 rosterDeadline = tick + ROSTER_TIMEOUT;
-                silentRosterUntil = manual ? 0 : rosterDeadline;
+                silentRosterUntil = rosterDeadline;
                 sawSilentRosterHeader = false;
                 sendCommand.accept("party list");
                 nextCommand = tick + COMMAND_DELAY;
@@ -240,11 +262,12 @@ final class PartyKickSession {
             }
         }
 
+        if (manualRoster) return;
         while (!queued.isEmpty()) {
             var member = queued.pollFirstEntry();
             String reason = list.get(member.getKey());
             if (reason == null) continue;
-            String announcement = "Kicking " + member.getValue() + " for " + reason.replaceAll("\\p{Cntrl}", " ");
+            String announcement = "Kicking " + member.getValue().name() + " for " + reason.replaceAll("\\p{Cntrl}", " ");
             announced.add(member.getKey());
             pendingKick = member;
             sendCommand.accept("pc " + announcement.substring(0, Math.min(240, announcement.length())));
