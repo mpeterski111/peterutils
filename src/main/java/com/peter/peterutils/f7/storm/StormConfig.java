@@ -28,6 +28,8 @@ public final class StormConfig {
     public int alertsHudY = DEFAULT_ALERTS_Y;
     public float alertsHudScale = 1f;
     public boolean alertsCentered = false;
+    public int deathHudX = -1;
+    public int deathHudY = -1;
     public int hudX = 3; public int hudY = 22;
 
     public static StormConfig get() {

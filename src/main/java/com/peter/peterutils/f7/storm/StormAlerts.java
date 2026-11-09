@@ -88,20 +88,20 @@ public final class StormAlerts {
         StormConfig config = StormConfig.get();
         if (!config.alertsEnabled || level != client.level || client.player == null
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen || MinecraftGuiAccess.hudHidden(client)) return;
-        Component text;
         if (config.showDeath && deathAlert != null && System.nanoTime() - deathShownAt < 2_000_000_000L) {
-            text = Component.literal(deathAlert);
+            Component text = Component.literal(deathAlert);
+            draw(graphics, client.font, text, deathX(graphics.guiWidth(), width(client.font, text)), deathY(graphics.guiHeight()));
         } else if (config.showCrush && crushTicks > 0) {
-            text = CRUSH_MESSAGE;
-        } else {
-            return;
+            draw(graphics, client.font, CRUSH_MESSAGE, hudX(graphics.guiWidth(), width(client.font, CRUSH_MESSAGE)),
+                hudY(graphics.guiHeight()));
         }
-        draw(graphics, client.font, text, hudX(graphics.guiWidth(), width(client.font, text)), hudY(graphics.guiHeight()));
     }
 
     public static Component preview() {
-        return StormConfig.get().showCrush ? CRUSH_MESSAGE : DEATH_PREVIEW;
+        return CRUSH_MESSAGE;
     }
+
+    public static Component deathPreview() { return DEATH_PREVIEW; }
 
     public static void draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y) {
         StormTimer.draw(graphics, font, text, x, y, scale(), StormConfig.get().alertsTextRgb);
@@ -119,5 +119,15 @@ public final class StormAlerts {
     public static int hudY(int screenHeight) {
         StormConfig config = StormConfig.get();
         return CpsHud.clampY(config.alertsCentered ? (screenHeight - height()) / 2 : config.alertsHudY, screenHeight, height());
+    }
+
+    public static int deathX(int screenWidth, int textWidth) {
+        int x = StormConfig.get().deathHudX;
+        return CpsHud.clampX(x < 0 ? (screenWidth - textWidth) / 2 : x, screenWidth, textWidth);
+    }
+
+    public static int deathY(int screenHeight) {
+        int y = StormConfig.get().deathHudY;
+        return CpsHud.clampY(y < 0 ? (screenHeight - height()) / 2 : y, screenHeight, height());
     }
 }

@@ -23,6 +23,7 @@ public class PeterUtilsHudScreen extends Screen {
     private boolean dragging;
     private boolean draggingStorm;
     private boolean draggingStormAlerts;
+    private boolean draggingStormDeath;
     private boolean draggingReminder;
     private boolean resizingReminder;
     private boolean resizingStorm;
@@ -41,6 +42,9 @@ public class PeterUtilsHudScreen extends Screen {
     private int stormAlertsWidth() { return StormAlerts.width(font, StormAlerts.preview()); }
     private int stormAlertsX() { return StormAlerts.hudX(width, stormAlertsWidth()); }
     private int stormAlertsY() { return StormAlerts.hudY(height); }
+    private int stormDeathWidth() { return StormAlerts.width(font, StormAlerts.deathPreview()); }
+    private int stormDeathX() { return StormAlerts.deathX(width, stormDeathWidth()); }
+    private int stormDeathY() { return StormAlerts.deathY(height); }
     private String secretPreview() { return "12.34s"; }
     private int secretWidth() { return SecretTimers.width(font, secretPreview()); }
     private int secretX() { return SecretTimers.hudX(width, secretWidth()); }
@@ -87,10 +91,18 @@ public class PeterUtilsHudScreen extends Screen {
         graphics.outline(relicX() - 1, relicY() - 1, relicWidth() + 2, RelicTimer.height(font) + 2, 0xFFFFFFFF);
         StormAlerts.draw(graphics, font, StormAlerts.preview(), stormAlertsX(), stormAlertsY());
         graphics.outline(stormAlertsX() - 1, stormAlertsY() - 1, stormAlertsWidth() + 2, StormAlerts.height() + 2, 0xFFFFFFFF);
+        StormAlerts.draw(graphics, font, StormAlerts.deathPreview(), stormDeathX(), stormDeathY());
+        graphics.outline(stormDeathX() - 1, stormDeathY() - 1, stormDeathWidth() + 2, StormAlerts.height() + 2, 0xFFFFFFFF);
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
+        if (button == 0 && overEvent(event, stormDeathX() - 1, stormDeathY() - 1, stormDeathWidth() + 2, StormAlerts.height() + 2)) {
+            draggingStormDeath = true;
+            dragOffsetX = (int) event.x() - stormDeathX();
+            dragOffsetY = (int) event.y() - stormDeathY();
+            return true;
+        }
         if (button == 0 && overEvent(event, stormAlertsX() - 1, stormAlertsY() - 1, stormAlertsWidth() + 2, StormAlerts.height() + 2)) {
             draggingStormAlerts = true;
             dragOffsetX = (int) event.x() - stormAlertsX();
@@ -151,6 +163,11 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingStormDeath) {
+            storm.deathHudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, stormDeathWidth());
+            storm.deathHudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, StormAlerts.height());
+            return true;
+        }
         if (draggingStormAlerts) {
             storm.alertsCentered = false;
             storm.alertsHudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, stormAlertsWidth());
@@ -190,8 +207,9 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (draggingStormAlerts && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
+        if ((draggingStormAlerts || draggingStormDeath) && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             draggingStormAlerts = false;
+            draggingStormDeath = false;
             storm.save();
             return true;
         }
@@ -242,7 +260,8 @@ public class PeterUtilsHudScreen extends Screen {
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float step = (float) Math.signum(scrollY) * 0.1f;
-        if (contains(mouseX, mouseY, stormAlertsX(), stormAlertsY(), stormAlertsWidth(), StormAlerts.height())) {
+        if (contains(mouseX, mouseY, stormDeathX(), stormDeathY(), stormDeathWidth(), StormAlerts.height())
+            || contains(mouseX, mouseY, stormAlertsX(), stormAlertsY(), stormAlertsWidth(), StormAlerts.height())) {
             storm.alertsHudScale = Math.clamp(StormAlerts.scale() + step, 0.5f, 3f);
             storm.save();
             return true;
@@ -274,7 +293,11 @@ public class PeterUtilsHudScreen extends Screen {
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
-        if (over(stormAlertsX(), stormAlertsY(), stormAlertsWidth(), StormAlerts.height())) {
+        if (over(stormDeathX(), stormDeathY(), stormDeathWidth(), StormAlerts.height())) {
+            storm.deathHudX = storm.deathHudY = -1;
+            storm.alertsHudScale = 1f;
+            storm.save();
+        } else if (over(stormAlertsX(), stormAlertsY(), stormAlertsWidth(), StormAlerts.height())) {
             storm.alertsHudX = StormConfig.DEFAULT_ALERTS_X;
             storm.alertsHudY = StormConfig.DEFAULT_ALERTS_Y;
             storm.alertsCentered = false;
@@ -302,7 +325,7 @@ public class PeterUtilsHudScreen extends Screen {
             config.save();
         } else return super.keyPressed(event);
         dragging = draggingStorm = draggingReminder = draggingSecret = draggingRelic = false;
-        draggingStormAlerts = false;
+        draggingStormAlerts = draggingStormDeath = false;
         resizingCps = resizingStorm = resizingReminder = resizingSecret = resizingRelic = false;
         return true;
     }
