@@ -50,15 +50,20 @@ public final class InvincibilityTimers {
 
     public static void onChat(String message) {
         Minecraft client = Minecraft.getInstance();
-        if (!client.isSameThread() || !InvincibilityConfig.get().enabled
-            || !com.peter.peterutils.PeterUtilsClient.isInDungeon()) return;
+        if (!client.isSameThread()) return;
+        InvincibilityConfig config = InvincibilityConfig.get();
+        if (!config.enabled || !com.peter.peterutils.PeterUtilsClient.isInDungeon()) return;
         String plain = message.replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
         for (Type type : Type.values()) {
             if (type.pattern.matcher(plain).matches()) {
                 type.proc();
-                if (InvincibilityConfig.get().showTitle) {
+                if (config.showTitle) {
                     procTitle = type.title;
                     procTitleTicks = 40;
+                    var connection = client.getConnection();
+                    if (type == Type.SPIRIT && connection != null) {
+                        connection.sendCommand("pc Spirit Mask (1/3)");
+                    }
                 }
                 return;
             }
