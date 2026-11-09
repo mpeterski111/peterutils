@@ -37,6 +37,8 @@ public class PartyRoleTracker {
     private static final Pattern DUNGEON_ENTRY = Pattern.compile(
         "^(?:\\[[^]]+]\\s+)?\\S+ entered (?:The )?Catacombs(?: \\([^)]*\\))?!$", Pattern.CASE_INSENSITIVE);
     private boolean inDungeon = false;
+    private boolean masterSeven;
+    private static final Pattern MASTER_SEVEN = Pattern.compile("The\\s+Catacombs\\s*\\(M7\\)", Pattern.CASE_INSENSITIVE);
     private net.minecraft.client.multiplayer.ClientLevel trackedLevel;
 
     public PartyRoleTracker(FastLeapConfig config) {
@@ -45,6 +47,10 @@ public class PartyRoleTracker {
 
     public boolean isInDungeon() {
         return inDungeon;
+    }
+
+    public boolean isMasterSeven(Minecraft client) {
+        return masterSeven && client.level != null && trackedLevel == client.level;
     }
 
     public boolean isBossStarted() {
@@ -93,6 +99,7 @@ public class PartyRoleTracker {
     public void refreshState(Minecraft client) {
         if (trackedLevel != client.level) {
             trackedLevel = client.level;
+            masterSeven = false;
             nameToClass.clear(); sidebarRoles.clear();
             resetPhase();
         }
@@ -152,6 +159,7 @@ public class PartyRoleTracker {
         // Scoreboard#getScoreHolders() + per-holder score lookup pattern.
         Pattern regex = Pattern.compile("The\\s+Catacombs", Pattern.CASE_INSENSITIVE);
         boolean found = regex.matcher(sidebar.getDisplayName().getString()).find();
+        if (found) masterSeven |= MASTER_SEVEN.matcher(sidebar.getDisplayName().getString()).find();
         StringBuilder linesForDebug = config.debug ? new StringBuilder() : null;
 
         if (!found) {
@@ -176,7 +184,9 @@ public class PartyRoleTracker {
                     String entryText = holder.display() != null ? holder.display().getString() : ownerName;
                     lineText = prefix + entryText + suffix;
                     // Legacy score owners can be invisible uniqueness markers.
-                    if (regex.matcher((prefix + suffix).replaceAll("(?i)\\u00A7[0-9A-FK-OR]", "")).find()) {
+                    String teamText = (prefix + suffix).replaceAll("(?i)\\u00A7[0-9A-FK-OR]", "");
+                    if (regex.matcher(teamText).find()) {
+                        masterSeven |= MASTER_SEVEN.matcher(teamText).find();
                         found = true;
                         break;
                     }
@@ -189,6 +199,7 @@ public class PartyRoleTracker {
                 String plain = lineText.replaceAll("(?i)\u00A7[0-9A-FK-OR]", "");
                 if (linesForDebug != null) linesForDebug.append("line=\"").append(plain).append("\" ");
                 if (regex.matcher(plain).find()) {
+                    masterSeven |= MASTER_SEVEN.matcher(plain).find();
                     found = true;
                     break;
                 }
