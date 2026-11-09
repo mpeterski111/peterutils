@@ -62,7 +62,7 @@ public class PeterUtilsHudScreen extends Screen {
     private int secretWidth() { return SecretTimers.width(font, secretPreview()); }
     private int secretX() { return SecretTimers.hudX(width, secretWidth()); }
     private int secretY() { return SecretTimers.hudY(height); }
-    private String relicPreview() { return "Relics in: 3.5s"; }
+    private String relicPreview() { return RelicTimer.preview(); }
     private int relicWidth() { return RelicTimer.width(font, relicPreview()); }
     private int relicX() { return RelicTimer.hudX(width, relicWidth()); }
     private int relicY() { return RelicTimer.hudY(height); }

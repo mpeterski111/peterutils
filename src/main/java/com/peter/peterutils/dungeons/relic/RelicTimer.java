@@ -67,11 +67,11 @@ public final class RelicTimer {
         syncLevel(client);
         if (!RelicConfig.get().timerEnabled || !necronPhase || !PeterUtilsClient.isMasterSeven(client)) return;
         // The death cue is earlier than the old dialogue trigger.
-        CLOCK.start(Math.clamp(RelicConfig.get().spawnTicks, 1, 200));
+        CLOCK.start(Math.clamp(RelicConfig.get().spawnTicks, 1, 200), System.nanoTime());
     }
 
     public static void onServerTick() {
-        CLOCK.tick();
+        CLOCK.tick(System.nanoTime());
     }
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
@@ -79,11 +79,21 @@ public final class RelicTimer {
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
 
         int remaining = CLOCK.remaining();
-        String text = remaining > 0 ? String.format(Locale.ROOT, "Relics in: %.2fs", remaining / 20.0)
-            : "Waiting for relics";
+        String text;
+        if (remaining <= 0) {
+            text = "Waiting for relics";
+        } else if (RelicConfig.get().showMilliseconds) {
+            text = CLOCK.remainingMillis(System.nanoTime()) + "ms";
+        } else {
+            text = String.format(Locale.ROOT, "Relics in: %.2fs", remaining / 20.0);
+        }
         Font font = client.font;
         draw(graphics, font, text, hudX(client.getWindow().getGuiScaledWidth(), width(font, text)),
             hudY(client.getWindow().getGuiScaledHeight()));
+    }
+
+    public static String preview() {
+        return RelicConfig.get().showMilliseconds ? "253ms" : "Relics in: 3.5s";
     }
 
     public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {

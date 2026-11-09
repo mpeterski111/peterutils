@@ -204,7 +204,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
                 else if (setting == 1) toggle(card, label, () -> cfg.timerTransparentBackground, v -> { cfg.timerTransparentBackground = v; cfg.save(); });
                 else if (setting == 2) color(card, label, "Relic Timer Color", () -> cfg.timerTextRgb, rgb -> cfg.timerTextRgb = rgb, cfg::save);
-                else number(card, label, 1, 200, () -> cfg.spawnTicks, ticks -> { cfg.spawnTicks = ticks; cfg.save(); }, " ticks");
+                else if (setting == 3) number(card, label, 1, 200, () -> cfg.spawnTicks, ticks -> { cfg.spawnTicks = ticks; cfg.save(); }, " ticks");
+                else toggle(card, label, () -> cfg.showMilliseconds, enabled -> { cfg.showMilliseconds = enabled; cfg.save(); });
             }
             case 19 -> {
                 var cfg = com.peter.peterutils.dungeons.secrettimers.SecretTimersConfig.get();
@@ -533,7 +534,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
     private String[] settingNames(int module) {
         return switch (module) {
             case 21 -> new String[]{"Settings accent", "Enabled module text"};
-            case 20 -> new String[]{"Position / Size", "Transparent BG", "Color", "Spawn Delay"};
+            case 20 -> new String[]{"Position / Size", "Transparent BG", "Color", "Spawn Delay", "Milliseconds"};
             case 19 -> new String[]{"Live Title", "Timing Mode", "Position / Size", "Color"};
             case 18 -> new String[]{"Open macro editor"};
             case 14 -> new String[]{"Range", "Click Delay"};
