@@ -29,19 +29,25 @@ public final class InvincibilityTimers {
     private static Object level;
     private static String procTitle;
     private static int procTitleTicks;
+    private static int procCount;
 
     private InvincibilityTimers() { }
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.level != level) {
-                level = client.level;
-                for (Type type : Type.values()) type.reset();
-                procTitle = null;
-                procTitleTicks = 0;
-            }
+            syncLevel(client);
+            if (client.player != null && client.player.isDeadOrDying()) procCount = 0;
             if (procTitleTicks > 0 && --procTitleTicks == 0) procTitle = null;
         });
+    }
+
+    private static void syncLevel(Minecraft client) {
+        if (client.level == level) return;
+        level = client.level;
+        for (Type type : Type.values()) type.reset();
+        procTitle = null;
+        procTitleTicks = 0;
+        procCount = 0;
     }
 
     public static void onServerTick() {
@@ -52,18 +58,24 @@ public final class InvincibilityTimers {
     public static void onChat(String message) {
         Minecraft client = Minecraft.getInstance();
         if (!client.isSameThread()) return;
+        syncLevel(client);
         InvincibilityConfig config = InvincibilityConfig.get();
         if (!config.enabled) return;
         String plain = message.replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
+        if (plain.startsWith("☠ You ")) {
+            procCount = 0;
+            return;
+        }
         for (Type type : Type.values()) {
             if (type.pattern.matcher(plain).matches()) {
                 type.proc();
+                procCount = Math.min(procCount + 1, 3);
                 if (config.showTitle) {
                     procTitle = type.title;
                     procTitleTicks = 40;
                     var connection = client.getConnection();
                     if (connection != null) {
-                        connection.sendCommand("pc " + type.partyAnnouncement);
+                        connection.sendCommand("pc " + type.itemName + " (" + procCount + "/3)");
                     }
                 }
                 return;
@@ -118,15 +130,15 @@ public final class InvincibilityTimers {
     }
 
     private enum Type {
-        SPIRIT("Spirit", "Spirit Mask (1/3)", "^Second Wind Activated! Your Spirit Mask saved your life!$", 60, 30,
+        SPIRIT("Spirit", "Spirit Mask", "^Second Wind Activated! Your Spirit Mask saved your life!$", 60, 30,
             "9bbe721d7ad8ab965f08cbec0b834f779b5197f79da4aea3d13d253ece9dec2"),
-        BONZO("Bonzo", "Bonzo Mask (2/3)", "^Your (?:. )?Bonzo's Mask saved your life!$", 60, 180,
+        BONZO("Bonzo", "Bonzo Mask", "^Your (?:. )?Bonzo's Mask saved your life!$", 60, 180,
             "12716ecbf5b8da00b05f316ec6af61e8bd02805b21eb8e440151468dc656549c"),
-        PHOENIX("Phoenix", "Phoenix Pet (3/3)", "^Your Phoenix Pet saved you from certain death!$", 80, 60,
+        PHOENIX("Phoenix", "Phoenix Pet", "^Your Phoenix Pet saved you from certain death!$", 80, 60,
             "66b1b59bc890c9c97527787dde20600c8b86f6b9912d51a6bfcdb0e4c2aa3c97");
 
         final String title;
-        final String partyAnnouncement;
+        final String itemName;
         final Pattern pattern;
         final int activeDuration;
         final int cooldownSeconds;
@@ -134,9 +146,9 @@ public final class InvincibilityTimers {
         int activeTicks;
         int cooldownTicks;
 
-        Type(String title, String partyAnnouncement, String regex, int activeDuration, int cooldownSeconds, String textureHash) {
+        Type(String title, String itemName, String regex, int activeDuration, int cooldownSeconds, String textureHash) {
             this.title = title;
-            this.partyAnnouncement = partyAnnouncement;
+            this.itemName = itemName;
             this.pattern = Pattern.compile(regex);
             this.activeDuration = activeDuration;
             this.cooldownSeconds = cooldownSeconds;
