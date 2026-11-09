@@ -25,6 +25,7 @@ public final class RelicConfig {
     public int timerY = 45;
     public int timerTextRgb = 0xFFFFFF;
     public boolean timerTransparentBackground;
+    public int spawnTicks = 61;
 
     public static RelicConfig get() {
         if (instance == null) {

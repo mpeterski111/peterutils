@@ -1,6 +1,7 @@
 package com.peter.peterutils.dungeons.relic;
 
 import com.peter.peterutils.MinecraftGuiAccess;
+import com.peter.peterutils.PeterUtilsClient;
 import com.peter.peterutils.PeterUtilsHudScreen;
 import com.peter.peterutils.general.autoclicker.CpsHud;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -8,62 +9,78 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class RelicTimer {
-    private static final int RELIC_SPAWN_TICKS = 42;
+    private static final RelicSpawnClock CLOCK = new RelicSpawnClock();
     private static final Pattern PICKUP = Pattern.compile(
         ".+ picked the Corrupted (?:Red|Blue|Green|Orange|Purple) Relic!"
     );
 
-    private static int ticksRemaining;
-    private static boolean active;
+    private static boolean necronPhase;
     private static ClientLevel level;
 
     private RelicTimer() { }
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.level != level) {
-                level = client.level;
-                stop();
+            syncLevel(client);
+            if (!CLOCK.visible() || client.level == null) return;
+            for (var entity : client.level.entitiesForRendering()) {
+                if (!(entity instanceof ArmorStand stand) || !stand.isAlive()) continue;
+                String name = stand.getItemBySlot(EquipmentSlot.HEAD).getHoverName().getString();
+                if (name.contains("Corrupted ") && name.endsWith(" Relic")) {
+                    CLOCK.spawned();
+                    return;
+                }
             }
         });
     }
 
-    public static void onChat(String message) {
-        Minecraft client = Minecraft.getInstance();
-        if (!client.isSameThread()) return;
+    private static void syncLevel(Minecraft client) {
+        if (client.level == level) return;
+        level = client.level;
+        necronPhase = false;
+        CLOCK.reset();
+    }
 
+    public static void onChat(Minecraft client, String message) {
+        if (!message.contains("Necron") && !message.contains("Relic")) return;
+        syncLevel(client);
         String text = message.replaceAll("\u00a7[0-9a-fk-orA-FK-OR]", "").trim();
-        if (text.equals("[BOSS] Necron: Let's make some space!")) {
-            level = client.level;
-            ticksRemaining = RELIC_SPAWN_TICKS;
-            active = true;
+        if (text.startsWith("[BOSS] Necron:")) {
+            necronPhase = true;
         } else if (PICKUP.matcher(text).matches()) {
-            stop();
+            CLOCK.spawned();
         }
     }
 
-    /** Retained for the existing sound hook; server ticks now provide the accurate clock. */
-    public static void onSound(SoundInstance sound) {
+    public static void onSound(Minecraft client, ClientboundSoundPacket sound) {
+        if (sound.getVolume() != 15f || sound.getPitch() != 1f
+            || !SoundEvents.WITHER_HURT.location().equals(sound.getSound().value().location())) return;
+        syncLevel(client);
+        if (!RelicConfig.get().timerEnabled || !necronPhase || !PeterUtilsClient.isMasterSeven(client)) return;
+        // The death cue is earlier than the old dialogue trigger.
+        CLOCK.start(Math.clamp(RelicConfig.get().spawnTicks, 1, 200));
     }
 
     public static void onServerTick() {
-        if (!active) return;
-        if (ticksRemaining > 0) ticksRemaining--;
-        if (ticksRemaining <= 0) stop();
+        CLOCK.tick();
     }
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
-        if (!RelicConfig.get().timerEnabled || !active || client.player == null || MinecraftGuiAccess.hudHidden(client)
+        if (!RelicConfig.get().timerEnabled || !CLOCK.visible() || level != client.level || client.player == null || MinecraftGuiAccess.hudHidden(client)
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
 
-        double remaining = ticksRemaining / 20.0;
-        String text = String.format(Locale.ROOT, "Relics in: %.1fs", remaining);
+        int remaining = CLOCK.remaining();
+        String text = remaining > 0 ? String.format(Locale.ROOT, "Relics in: %.2fs", remaining / 20.0)
+            : "Waiting for relics";
         Font font = client.font;
         draw(graphics, font, text, hudX(client.getWindow().getGuiScaledWidth(), width(font, text)),
             hudY(client.getWindow().getGuiScaledHeight()));
@@ -92,8 +109,4 @@ public final class RelicTimer {
         return CpsHud.clampY(RelicConfig.get().timerY, screenHeight, height(Minecraft.getInstance().font));
     }
 
-    private static void stop() {
-        active = false;
-        ticksRemaining = 0;
-    }
 }
