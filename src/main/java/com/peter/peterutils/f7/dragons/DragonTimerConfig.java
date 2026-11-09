@@ -1,0 +1,43 @@
+package com.peter.peterutils.f7.dragons;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
+import com.peter.peterutils.PeterUtilsClient;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public final class DragonTimerConfig {
+    private static final Gson GSON = new Gson();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("peterutils-dragon-timers.json");
+    private static final DragonTimerConfig INSTANCE = load();
+
+    public boolean enabled = true;
+    public int spawnTicks = 100;
+    public int xPercent = 97;
+    public int yPercent = 23;
+
+    public static DragonTimerConfig get() { return INSTANCE; }
+
+    private static DragonTimerConfig load() {
+        if (Files.isRegularFile(FILE)) {
+            try (var reader = Files.newBufferedReader(FILE)) {
+                DragonTimerConfig config = GSON.fromJson(reader, DragonTimerConfig.class);
+                if (config != null) return config;
+            } catch (IOException | JsonParseException e) {
+                PeterUtilsClient.LOGGER.error("Failed to read Dragon Timers config", e);
+            }
+        }
+        return new DragonTimerConfig();
+    }
+
+    public void save() {
+        try (var writer = Files.newBufferedWriter(FILE)) {
+            GSON.toJson(this, writer);
+        } catch (IOException e) {
+            PeterUtilsClient.LOGGER.error("Failed to save Dragon Timers config", e);
+        }
+    }
+}
