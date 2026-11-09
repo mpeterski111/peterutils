@@ -32,6 +32,7 @@ public abstract class AutoclickerHudMixin {
         com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.render(graphics, minecraft);
         com.peter.peterutils.dungeons.secrettimers.SecretTimers.render(graphics, minecraft);
         com.peter.peterutils.dungeons.relic.RelicTimer.render(graphics, minecraft);
+        com.peter.peterutils.f7.dragons.DragonTimers.render(graphics, minecraft);
         com.peter.peterutils.f7.terminaltimes.TerminalTimes.renderSimonSaysTitle(graphics, minecraft);
         CpsCounterConfig config = CpsCounterConfig.get();
         if (!config.enabled || MinecraftGuiAccess.hudHidden(minecraft)

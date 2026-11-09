@@ -1,5 +1,7 @@
 package com.peter.peterutils;
 
+import com.peter.peterutils.f7.dragons.DragonTimerConfig;
+
 import com.peter.peterutils.general.autoclicker.AutoclickerConfig;
 import com.peter.peterutils.general.chat.ChatConfig;
 import com.peter.peterutils.f7.storm.StormConfig;
@@ -45,13 +47,13 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18, 25}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12}, {21}, {23, 24}};
+    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18, 25}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {21}, {23, 24}};
     private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "GUI Style", "Cosmetics"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
-        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider", "Freelook"
+        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider", "Freelook", "Dragon Timers"
     };
 
     private static final String[] DESCRIPTIONS = {
@@ -75,12 +77,13 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Protects marked items from inventory actions.",
         "Runs chat commands from keybinds.",
         "Times secret collection in dungeon rooms.",
-        "Shows the Floor 7 relic countdown.",
+        "Shows the M7 relic spawn countdown.",
         "Customizes accent and enabled-module colors.",
         "Shows when Storm is crushed or dies.",
         "Displays your selected Minecraft cape locally.",
         "Replaces your visible name with a nickname.",
-        "Hold a key to look around without turning."
+        "Hold a key to look around without turning.",
+        "Counts down each M7 dragon spawn from its flame cue."
     };
     private static final List<Theme> THEMES = ThemeCatalog.defaults().stream()
         .map(theme -> theme.name.equals("Carnage Default") ? theme.withName("Classic") : theme)
@@ -170,6 +173,12 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
 
     private void addSetting(GuiModule card, int module, int setting, String label) {
         switch (module) {
+            case 26 -> {
+                var cfg = DragonTimerConfig.get();
+                if (setting == 0) number(card, label, 0, 100, () -> cfg.xPercent, x -> { cfg.xPercent = x; cfg.save(); }, "%");
+                else if (setting == 1) number(card, label, 0, 100, () -> cfg.yPercent, y -> { cfg.yPercent = y; cfg.save(); }, "%");
+                else number(card, label, 1, 200, () -> cfg.spawnTicks, ticks -> { cfg.spawnTicks = ticks; cfg.save(); }, " ticks");
+            }
             case 25 -> {
                 var cfg = FreelookConfig.get();
                 keybind(card, label, () -> cfg.keyCode, value -> { cfg.keyCode = value; cfg.save(); });
@@ -194,7 +203,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 var cfg = com.peter.peterutils.dungeons.relic.RelicConfig.get();
                 if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
                 else if (setting == 1) toggle(card, label, () -> cfg.timerTransparentBackground, v -> { cfg.timerTransparentBackground = v; cfg.save(); });
-                else color(card, label, "Relic Timer Color", () -> cfg.timerTextRgb, rgb -> cfg.timerTextRgb = rgb, cfg::save);
+                else if (setting == 2) color(card, label, "Relic Timer Color", () -> cfg.timerTextRgb, rgb -> cfg.timerTextRgb = rgb, cfg::save);
+                else number(card, label, 1, 200, () -> cfg.spawnTicks, ticks -> { cfg.spawnTicks = ticks; cfg.save(); }, " ticks");
             }
             case 19 -> {
                 var cfg = com.peter.peterutils.dungeons.secrettimers.SecretTimersConfig.get();
@@ -449,6 +459,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 23 -> CosmeticsConfig.get().mineconCapeEnabled;
             case 24 -> CosmeticsConfig.get().nickHiderEnabled;
             case 25 -> FreelookConfig.get().enabled;
+            case 26 -> DragonTimerConfig.get().enabled;
             case 10 -> com.peter.peterutils.f7.termreminder.TermReminderConfig.get().enabled;
             default -> false;
         };
@@ -509,6 +520,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 23 -> { CosmeticsConfig.get().mineconCapeEnabled = enabled; CosmeticsConfig.get().save(); }
             case 24 -> { CosmeticsConfig.get().nickHiderEnabled = enabled; CosmeticsConfig.get().save(); }
             case 25 -> { FreelookConfig.get().enabled = enabled; FreelookConfig.get().save(); }
+            case 26 -> { DragonTimerConfig.get().enabled = enabled; DragonTimerConfig.get().save(); }
             case 10 -> {
                 var cfg = com.peter.peterutils.f7.termreminder.TermReminderConfig.get();
                 cfg.enabled = enabled;
@@ -521,7 +533,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
     private String[] settingNames(int module) {
         return switch (module) {
             case 21 -> new String[]{"Settings accent", "Enabled module text"};
-            case 20 -> new String[]{"Position / Size", "Transparent BG", "Color"};
+            case 20 -> new String[]{"Position / Size", "Transparent BG", "Color", "Spawn Delay"};
             case 19 -> new String[]{"Live Title", "Timing Mode", "Position / Size", "Color"};
             case 18 -> new String[]{"Open macro editor"};
             case 14 -> new String[]{"Range", "Click Delay"};
@@ -547,6 +559,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 23 -> new String[]{"Cape"};
             case 24 -> new String[]{"Nickname"};
             case 25 -> new String[]{"Hold key"};
+            case 26 -> new String[]{"HUD X", "HUD Y", "Spawn Delay"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };
     }

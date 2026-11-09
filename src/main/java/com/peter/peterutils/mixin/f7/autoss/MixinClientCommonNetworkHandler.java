@@ -16,6 +16,7 @@ public abstract class MixinClientCommonNetworkHandler {
             com.peter.peterutils.f7.storm.StormAlerts.onServerTick();
             com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.onServerTick();
             com.peter.peterutils.dungeons.relic.RelicTimer.onServerTick();
+            com.peter.peterutils.f7.dragons.DragonTimers.onServerTick();
         });
     }
 }

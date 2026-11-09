@@ -48,7 +48,6 @@ public abstract class MixinClientPacketListener {
         com.peter.peterutils.f7.storm.StormAlerts.onChat(packet.content().getString());
         com.peter.peterutils.f7.storm.StormTimer.onChat(packet.content().getString());
         com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.onChat(packet.content().getString());
-        com.peter.peterutils.dungeons.relic.RelicTimer.onChat(packet.content().getString());
         AutoSSLogic.get().onChat(packet.content().getString());
     }
 }

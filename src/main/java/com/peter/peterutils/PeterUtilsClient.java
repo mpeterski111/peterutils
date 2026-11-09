@@ -76,6 +76,7 @@ public class PeterUtilsClient implements ClientModInitializer {
         com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.register();
         com.peter.peterutils.dungeons.relic.RelicPickup.register();
         com.peter.peterutils.dungeons.relic.RelicTimer.register();
+        com.peter.peterutils.f7.dragons.DragonTimers.register();
         com.peter.peterutils.dungeons.secrettimers.SecretTimers.register();
 
         fastLeapConfig = FastLeapConfig.load();
@@ -109,6 +110,10 @@ public class PeterUtilsClient implements ClientModInitializer {
 
     public static boolean isInDungeon() {
         return partyRoleTracker != null && partyRoleTracker.isInDungeon();
+    }
+
+    public static boolean isMasterSeven(Minecraft client) {
+        return partyRoleTracker != null && partyRoleTracker.isMasterSeven(client);
     }
 
     public static boolean isInDragonsPhase() {

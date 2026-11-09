@@ -91,7 +91,19 @@ tasks.register('checkTerminalSplitTiming', JavaExec) {
 	classpath = sourceSets.checks.runtimeClasspath
 	mainClass = 'com.peter.peterutils.f7.terminaltimes.TerminalSplitTimingChecks'
 }
-tasks.named('check') { dependsOn 'checkSimonSequence', 'checkPartyKick', 'checkTerminalSplitTiming' }
+tasks.register('checkDragonSpawnTiming', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.f7.dragons.DragonSpawnClockChecks'
+}
+tasks.register('checkRelicSpawnTiming', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.dungeons.relic.RelicSpawnClockChecks'
+}
+tasks.named('check') {
+	dependsOn 'checkSimonSequence', 'checkPartyKick', 'checkTerminalSplitTiming', 'checkDragonSpawnTiming', 'checkRelicSpawnTiming'
+}
 
 jar {
 	// `jar` is now the final output task; the old `remapJar` task no longer exists
