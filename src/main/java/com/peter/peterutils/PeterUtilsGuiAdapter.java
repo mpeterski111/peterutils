@@ -346,7 +346,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 else if (setting == 2) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
                 else if (setting == 3) toggle(card, label, () -> cfg.transparentBackground, v -> { cfg.transparentBackground = v; cfg.save(); });
                 else if (setting == 4) toggle(card, label, () -> cfg.alertsCentered, v -> { cfg.alertsCentered = v; cfg.save(); });
-                else color(card, label, "Storm Alerts Color", () -> cfg.alertsTextRgb, rgb -> cfg.alertsTextRgb = rgb, cfg::save);
+                else if (setting == 5) color(card, label, "Storm Crushed Color", () -> cfg.crushTextRgb, rgb -> cfg.crushTextRgb = rgb, cfg::save);
+                else color(card, label, "Storm Death Color", () -> cfg.alertsTextRgb, rgb -> cfg.alertsTextRgb = rgb, cfg::save);
             }
             case 8 -> toggle(card, label, () -> ChatConfig.get().shiftClickCopy, v -> {
                     ChatConfig.get().shiftClickCopy = v;
@@ -542,7 +543,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 8 -> new String[]{"Copy Chat"};
             case 10 -> new String[]{"Position", "Color", "Center"};
             case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
-            case 22 -> new String[]{"Storm Crushed", "Storm Died", "Position / Size", "Clear BG", "Center", "Color"};
+            case 22 -> new String[]{"Storm Crushed", "Storm Died", "Position / Size", "Clear BG", "Center", "Crush Color", "Death Color"};
             case 23 -> new String[]{"Cape"};
             case 24 -> new String[]{"Nickname"};
             case 25 -> new String[]{"Hold key"};

@@ -90,10 +90,11 @@ public final class StormAlerts {
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen || MinecraftGuiAccess.hudHidden(client)) return;
         if (config.showDeath && deathAlert != null && System.nanoTime() - deathShownAt < 2_000_000_000L) {
             Component text = Component.literal(deathAlert);
-            draw(graphics, client.font, text, deathX(graphics.guiWidth(), width(client.font, text)), deathY(graphics.guiHeight()));
+            draw(graphics, client.font, text, deathX(graphics.guiWidth(), width(client.font, text)), deathY(graphics.guiHeight()),
+                config.alertsTextRgb);
         } else if (config.showCrush && crushTicks > 0) {
             draw(graphics, client.font, CRUSH_MESSAGE, hudX(graphics.guiWidth(), width(client.font, CRUSH_MESSAGE)),
-                hudY(graphics.guiHeight()));
+                hudY(graphics.guiHeight()), config.crushTextRgb);
         }
     }
 
@@ -103,8 +104,8 @@ public final class StormAlerts {
 
     public static Component deathPreview() { return DEATH_PREVIEW; }
 
-    public static void draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y) {
-        StormTimer.draw(graphics, font, text, x, y, scale(), StormConfig.get().alertsTextRgb);
+    public static void draw(GuiGraphicsExtractor graphics, Font font, Component text, int x, int y, int rgb) {
+        StormTimer.draw(graphics, font, text, x, y, scale(), rgb);
     }
 
     public static float scale() { return Math.clamp(StormConfig.get().alertsHudScale, 0.5f, 3f); }

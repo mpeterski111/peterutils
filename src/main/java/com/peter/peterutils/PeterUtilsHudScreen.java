@@ -118,11 +118,11 @@ public class PeterUtilsHudScreen extends Screen {
             graphics.outline(stormX() - 1, stormY() - 1, stormWidth() + 2, StormTimer.height() + 2, 0xFFFFFFFF);
         }
         if (shows(Preview.STORM_CRUSHED)) {
-            StormAlerts.draw(graphics, font, StormAlerts.preview(), stormAlertsX(), stormAlertsY());
+            StormAlerts.draw(graphics, font, StormAlerts.preview(), stormAlertsX(), stormAlertsY(), storm.crushTextRgb);
             graphics.outline(stormAlertsX() - 1, stormAlertsY() - 1, stormAlertsWidth() + 2, StormAlerts.height() + 2, 0xFFFFFFFF);
         }
         if (shows(Preview.STORM_DEATH)) {
-            StormAlerts.draw(graphics, font, StormAlerts.deathPreview(), stormDeathX(), stormDeathY());
+            StormAlerts.draw(graphics, font, StormAlerts.deathPreview(), stormDeathX(), stormDeathY(), storm.alertsTextRgb);
             graphics.outline(stormDeathX() - 1, stormDeathY() - 1, stormDeathWidth() + 2, StormAlerts.height() + 2, 0xFFFFFFFF);
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);

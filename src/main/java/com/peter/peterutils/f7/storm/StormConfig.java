@@ -24,6 +24,7 @@ public final class StormConfig {
     public boolean centerScreen = false;
     public int textRgb = 0xA78BFA;
     public int alertsTextRgb = 0x5555FF;
+    public int crushTextRgb = 0x5555FF;
     public int alertsHudX = DEFAULT_ALERTS_X;
     public int alertsHudY = DEFAULT_ALERTS_Y;
     public float alertsHudScale = 1f;
