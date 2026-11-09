@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import com.google.common.collect.ArrayListMultimap;
+import com.peter.peterutils.PeterUtilsClient;
 import com.peter.peterutils.PeterUtilsHudScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -52,7 +53,7 @@ public final class InvincibilityTimers {
         Minecraft client = Minecraft.getInstance();
         if (!client.isSameThread()) return;
         InvincibilityConfig config = InvincibilityConfig.get();
-        if (!config.enabled || !com.peter.peterutils.PeterUtilsClient.isInDungeon()) return;
+        if (!config.enabled) return;
         String plain = message.replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
         for (Type type : Type.values()) {
             if (type.pattern.matcher(plain).matches()) {
@@ -72,8 +73,7 @@ public final class InvincibilityTimers {
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
         var cfg = InvincibilityConfig.get();
-        if (!cfg.enabled || !com.peter.peterutils.PeterUtilsClient.isInDungeon()
-            || client.player == null || MinecraftGuiAccess.hudHidden(client)
+        if (!cfg.enabled || client.player == null || MinecraftGuiAccess.hudHidden(client)
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
 
         if (cfg.showTitle && procTitle != null && procTitleTicks > 0) {
@@ -86,6 +86,7 @@ public final class InvincibilityTimers {
             graphics.pose().popMatrix();
         }
 
+        if (!PeterUtilsClient.isInDungeon()) return;
         int visible = 0;
         for (Type type : Type.values()) {
             if (!type.enabled(cfg) || (!cfg.showReady && type.activeTicks == 0 && type.cooldownTicks == 0)) continue;
