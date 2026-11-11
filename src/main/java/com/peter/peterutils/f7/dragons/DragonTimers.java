@@ -4,10 +4,12 @@ import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsClient;
 import com.peter.peterutils.PeterUtilsHudScreen;
 import com.peter.peterutils.f7.dragons.DragonSpawnClock.Dragon;
+import com.peter.peterutils.general.autoclicker.CpsHud;
 import com.peter.peterutils.mixin.f7.dragons.DragonParticleAccessor;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
@@ -18,6 +20,7 @@ import java.util.Locale;
 
 public final class DragonTimers {
     private static final DragonSpawnClock CLOCK = new DragonSpawnClock();
+    private static final Dragon[] DRAGONS = Dragon.values();
     private static ClientLevel level;
 
     private DragonTimers() { }
@@ -64,18 +67,47 @@ public final class DragonTimers {
         if (!config.enabled || client.level != level || client.player == null || MinecraftGuiAccess.hudHidden(client)
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
 
-        int rowHeight = client.font.lineHeight + 6;
-        Dragon[] dragons = Dragon.values();
-        int width = client.font.width("Orange Dragon: 10.00s") + 6;
-        int x = Math.max(0, graphics.guiWidth() - width) * Math.clamp(config.xPercent, 0, 100) / 100;
-        int y = Math.max(0, graphics.guiHeight() - rowHeight * dragons.length) * Math.clamp(config.yPercent, 0, 100) / 100;
-        for (Dragon dragon : dragons) {
-            int remaining = CLOCK.remaining(dragon);
+        Font font = client.font;
+        draw(graphics, font, hudX(graphics.guiWidth(), font), hudY(graphics.guiHeight(), font), false);
+    }
+
+    public static float scale() { return Math.clamp(DragonTimerConfig.get().hudScale, 0.5f, 3f); }
+
+    private static int rowWidth(Font font) { return font.width("Orange Dragon: 10.00s") + 6; }
+    private static int rowHeight(Font font) { return font.lineHeight + 6; }
+
+    public static int width(Font font) { return (int) Math.ceil(rowWidth(font) * scale()); }
+    public static int height(Font font) { return (int) Math.ceil(rowHeight(font) * DRAGONS.length * scale()); }
+
+    public static int hudX(int screenWidth, Font font) {
+        DragonTimerConfig config = DragonTimerConfig.get();
+        int width = width(font);
+        if (config.hudX >= 0) return CpsHud.clampX(config.hudX, screenWidth, width);
+        return Math.max(0, screenWidth - width) * Math.clamp(config.xPercent, 0, 100) / 100;
+    }
+
+    public static int hudY(int screenHeight, Font font) {
+        DragonTimerConfig config = DragonTimerConfig.get();
+        int height = height(font);
+        if (config.hudY >= 0) return CpsHud.clampY(config.hudY, screenHeight, height);
+        return Math.max(0, screenHeight - height) * Math.clamp(config.yPercent, 0, 100) / 100;
+    }
+
+    public static void draw(GuiGraphicsExtractor graphics, Font font, int x, int y, boolean preview) {
+        int width = rowWidth(font);
+        int rowHeight = rowHeight(font);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale(), scale());
+        int rowY = 0;
+        for (Dragon dragon : DRAGONS) {
+            int remaining = preview ? 80 - 10 * dragon.ordinal() : CLOCK.remaining(dragon);
             if (remaining == 0) continue;
             String text = String.format(Locale.ROOT, "%s Dragon: %.2fs", dragon.label, remaining / 20.0);
-            graphics.fill(x, y, x + width, y + rowHeight, 0xB0101010);
-            graphics.text(client.font, text, x + 3, y + 3, dragon.color, true);
-            y += rowHeight;
+            graphics.fill(0, rowY, width, rowY + rowHeight, 0xB0101010);
+            graphics.text(font, text, 3, rowY + 3, dragon.color, true);
+            rowY += rowHeight;
         }
+        graphics.pose().popMatrix();
     }
 }

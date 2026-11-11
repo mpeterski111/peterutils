@@ -1,5 +1,8 @@
 package com.peter.peterutils;
 
+import com.peter.peterutils.f7.dragons.DragonTimerConfig;
+import com.peter.peterutils.f7.dragons.DragonTimers;
+
 import com.peter.peterutils.general.autoclicker.CpsCounterConfig;
 import com.peter.peterutils.general.autoclicker.CpsHud;
 import com.peter.peterutils.f7.storm.StormAlerts;
@@ -23,7 +26,8 @@ public class PeterUtilsHudScreen extends Screen {
         ALL("All"),
         STORM_TIMER("Storm Timer"),
         STORM_CRUSHED("Storm Crushed"),
-        STORM_DEATH("Storm Death");
+        STORM_DEATH("Storm Death"),
+        DRAGON_TIMERS("Dragon Timers");
 
         final String label;
 
@@ -31,12 +35,14 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     private final CpsCounterConfig config = CpsCounterConfig.get();
+    private final DragonTimerConfig dragonConfig = DragonTimerConfig.get();
     private Preview focus = Preview.ALL;
     private CycleButton<Preview> previewPicker;
     private boolean dragging;
     private boolean draggingStorm;
     private boolean draggingStormAlerts;
     private boolean draggingStormDeath;
+    private boolean draggingDragons;
     private boolean draggingReminder;
     private boolean resizingReminder;
     private boolean resizingStorm;
@@ -66,6 +72,8 @@ public class PeterUtilsHudScreen extends Screen {
     private int relicWidth() { return RelicTimer.width(font, relicPreview()); }
     private int relicX() { return RelicTimer.hudX(width, relicWidth()); }
     private int relicY() { return RelicTimer.hudY(height); }
+    private int dragonX() { return DragonTimers.hudX(width, font); }
+    private int dragonY() { return DragonTimers.hudY(height, font); }
     private int dragOffsetX;
     private int dragOffsetY;
     private final Screen parent;
@@ -125,12 +133,23 @@ public class PeterUtilsHudScreen extends Screen {
             StormAlerts.draw(graphics, font, StormAlerts.deathPreview(), stormDeathX(), stormDeathY(), storm.alertsTextRgb);
             graphics.outline(stormDeathX() - 1, stormDeathY() - 1, stormDeathWidth() + 2, StormAlerts.height() + 2, 0xFFFFFFFF);
         }
+        if (shows(Preview.DRAGON_TIMERS)) {
+            DragonTimers.draw(graphics, font, dragonX(), dragonY(), true);
+            graphics.outline(dragonX() - 1, dragonY() - 1, DragonTimers.width(font) + 2, DragonTimers.height(font) + 2, 0xFFFFFFFF);
+        }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
         if (previewPicker.isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
+        if (button == 0 && shows(Preview.DRAGON_TIMERS)
+            && overEvent(event, dragonX() - 1, dragonY() - 1, DragonTimers.width(font) + 2, DragonTimers.height(font) + 2)) {
+            draggingDragons = true;
+            dragOffsetX = (int) event.x() - dragonX();
+            dragOffsetY = (int) event.y() - dragonY();
+            return true;
+        }
         if (button == 0 && shows(Preview.STORM_DEATH)
             && overEvent(event, stormDeathX() - 1, stormDeathY() - 1, stormDeathWidth() + 2, StormAlerts.height() + 2)) {
             draggingStormDeath = true;
@@ -200,6 +219,11 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingDragons) {
+            dragonConfig.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, DragonTimers.width(font));
+            dragonConfig.hudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, DragonTimers.height(font));
+            return true;
+        }
         if (draggingStormDeath) {
             storm.deathHudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, stormDeathWidth());
             storm.deathHudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, StormAlerts.height());
@@ -244,6 +268,11 @@ public class PeterUtilsHudScreen extends Screen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingDragons && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
+            draggingDragons = false;
+            dragonConfig.save();
+            return true;
+        }
         if ((draggingStormAlerts || draggingStormDeath) && MinecraftVersionCompat.portableMouseButton(event.button()) == 0) {
             draggingStormAlerts = false;
             draggingStormDeath = false;
@@ -291,12 +320,19 @@ public class PeterUtilsHudScreen extends Screen {
         config.save();
         SecretTimersConfig.get().save();
         RelicConfig.get().save();
+        dragonConfig.save();
         MinecraftGuiAccess.setScreen(minecraft, parent);
     }
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0 || previewPicker.isMouseOver(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float step = (float) Math.signum(scrollY) * 0.1f;
+        if (shows(Preview.DRAGON_TIMERS)
+            && contains(mouseX, mouseY, dragonX(), dragonY(), DragonTimers.width(font), DragonTimers.height(font))) {
+            dragonConfig.hudScale = Math.clamp(DragonTimers.scale() + step, 0.5f, 3f);
+            dragonConfig.save();
+            return true;
+        }
         if ((shows(Preview.STORM_DEATH) && contains(mouseX, mouseY, stormDeathX(), stormDeathY(), stormDeathWidth(), StormAlerts.height()))
             || (shows(Preview.STORM_CRUSHED) && contains(mouseX, mouseY, stormAlertsX(), stormAlertsY(), stormAlertsWidth(), StormAlerts.height()))) {
             storm.alertsHudScale = Math.clamp(StormAlerts.scale() + step, 0.5f, 3f);
@@ -332,7 +368,13 @@ public class PeterUtilsHudScreen extends Screen {
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
-        if (shows(Preview.STORM_DEATH) && over(stormDeathX(), stormDeathY(), stormDeathWidth(), StormAlerts.height())) {
+        if (shows(Preview.DRAGON_TIMERS) && over(dragonX(), dragonY(), DragonTimers.width(font), DragonTimers.height(font))) {
+            dragonConfig.hudX = dragonConfig.hudY = -1;
+            dragonConfig.xPercent = DragonTimerConfig.DEFAULT_X_PERCENT;
+            dragonConfig.yPercent = DragonTimerConfig.DEFAULT_Y_PERCENT;
+            dragonConfig.hudScale = 1f;
+            dragonConfig.save();
+        } else if (shows(Preview.STORM_DEATH) && over(stormDeathX(), stormDeathY(), stormDeathWidth(), StormAlerts.height())) {
             storm.deathHudX = storm.deathHudY = -1;
             storm.alertsHudScale = 1f;
             storm.save();
@@ -367,6 +409,7 @@ public class PeterUtilsHudScreen extends Screen {
         } else return super.keyPressed(event);
         dragging = draggingStorm = draggingReminder = draggingSecret = draggingRelic = false;
         draggingStormAlerts = draggingStormDeath = false;
+        draggingDragons = false;
         resizingCps = resizingStorm = resizingReminder = resizingSecret = resizingRelic = false;
         return true;
     }

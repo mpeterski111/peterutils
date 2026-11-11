@@ -175,8 +175,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         switch (module) {
             case 26 -> {
                 var cfg = DragonTimerConfig.get();
-                if (setting == 0) number(card, label, 0, 100, () -> cfg.xPercent, x -> { cfg.xPercent = x; cfg.save(); }, "%");
-                else if (setting == 1) number(card, label, 0, 100, () -> cfg.yPercent, y -> { cfg.yPercent = y; cfg.save(); }, "%");
+                if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
                 else number(card, label, 1, 200, () -> cfg.spawnTicks, ticks -> { cfg.spawnTicks = ticks; cfg.save(); }, " ticks");
             }
             case 25 -> {
@@ -560,7 +559,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 23 -> new String[]{"Cape"};
             case 24 -> new String[]{"Nickname"};
             case 25 -> new String[]{"Hold key"};
-            case 26 -> new String[]{"HUD X", "HUD Y", "Spawn Delay"};
+            case 26 -> new String[]{"Position / Size", "Spawn Delay"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };
     }

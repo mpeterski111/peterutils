@@ -10,14 +10,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 public final class DragonTimerConfig {
+    public static final int DEFAULT_X_PERCENT = 97;
+    public static final int DEFAULT_Y_PERCENT = 23;
     private static final Gson GSON = new Gson();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("peterutils-dragon-timers.json");
     private static final DragonTimerConfig INSTANCE = load();
 
     public boolean enabled = true;
     public int spawnTicks = 100;
-    public int xPercent = 97;
-    public int yPercent = 23;
+    public int xPercent = DEFAULT_X_PERCENT;
+    public int yPercent = DEFAULT_Y_PERCENT;
+    public int hudX = -1;
+    public int hudY = -1;
+    public float hudScale = 1f;
 
     public static DragonTimerConfig get() { return INSTANCE; }
 
