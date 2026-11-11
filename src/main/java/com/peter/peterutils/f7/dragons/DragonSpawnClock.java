@@ -82,6 +82,19 @@ final class DragonSpawnClock {
         return (int) Math.max(0, warning.startedAt() + warning.duration() - tick);
     }
 
+    Dragon nextDragon() {
+        Dragon next = null;
+        long earliestDeadline = Long.MAX_VALUE;
+        for (var entry : warnings.entrySet()) {
+            Warning warning = entry.getValue();
+            long deadline = warning.startedAt() + warning.duration();
+            if (tick - deadline >= SPAWN_GRACE_TICKS || deadline >= earliestDeadline) continue;
+            next = entry.getKey();
+            earliestDeadline = deadline;
+        }
+        return next;
+    }
+
     int remainingMillis(Dragon dragon, long nowNanos) {
         int remainingTicks = remaining(dragon);
         if (remainingTicks == 0) return 0;

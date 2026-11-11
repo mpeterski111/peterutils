@@ -20,7 +20,6 @@ import java.util.Locale;
 
 public final class DragonTimers {
     private static final DragonSpawnClock CLOCK = new DragonSpawnClock();
-    private static final Dragon[] DRAGONS = Dragon.values();
     private static final String SPAWNING = "Spawning";
     private static ClientLevel level;
 
@@ -100,7 +99,7 @@ public final class DragonTimers {
     private static int rowHeight(Font font) { return font.lineHeight + 6; }
 
     public static int width(Font font) { return (int) Math.ceil(rowWidth(font) * scale()); }
-    public static int height(Font font) { return (int) Math.ceil(rowHeight(font) * DRAGONS.length * scale()); }
+    public static int height(Font font) { return (int) Math.ceil(rowHeight(font) * scale()); }
 
     public static int hudX(int screenWidth, Font font) {
         DragonTimerConfig config = DragonTimerConfig.get();
@@ -117,30 +116,28 @@ public final class DragonTimers {
     }
 
     public static void draw(GuiGraphicsExtractor graphics, Font font, int x, int y, boolean preview) {
-        int width = rowWidth(font);
-        int rowHeight = rowHeight(font);
+        Dragon dragon = preview ? Dragon.RED : CLOCK.nextDragon();
+        if (dragon == null) return;
+
+        DragonTimerConfig config = DragonTimerConfig.get();
+        int remaining = preview ? 80 : CLOCK.remaining(dragon);
+        String text;
+        if (remaining == 0) {
+            text = SPAWNING;
+        } else if (config.showMilliseconds) {
+            int milliseconds = preview ? remaining * 50 : CLOCK.remainingMillis(dragon, System.nanoTime());
+            text = milliseconds + "ms";
+        } else {
+            text = String.format(Locale.ROOT, "%.2fs", remaining / 20.0);
+        }
+
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale(), scale());
-        boolean showMilliseconds = DragonTimerConfig.get().showMilliseconds;
-        long nowNanos = System.nanoTime();
-        int rowY = 0;
-        for (Dragon dragon : DRAGONS) {
-            int remaining = preview ? 80 - 10 * dragon.ordinal() : CLOCK.remaining(dragon);
-            if (remaining == 0 && !CLOCK.awaitingSpawn(dragon)) continue;
-            String text;
-            if (remaining == 0) {
-                text = SPAWNING;
-            } else if (showMilliseconds) {
-                int milliseconds = preview ? remaining * 50 : CLOCK.remainingMillis(dragon, nowNanos);
-                text = milliseconds + "ms";
-            } else {
-                text = String.format(Locale.ROOT, "%.2fs", remaining / 20.0);
-            }
-            graphics.fill(0, rowY, width, rowY + rowHeight, 0xB0101010);
-            graphics.text(font, text, 3, rowY + 3, dragon.color, true);
-            rowY += rowHeight;
+        if (!config.transparentBackground) {
+            graphics.fill(0, 0, rowWidth(font), rowHeight(font), 0xB0101010);
         }
+        graphics.text(font, text, 3, 3, dragon.color, true);
         graphics.pose().popMatrix();
     }
 }

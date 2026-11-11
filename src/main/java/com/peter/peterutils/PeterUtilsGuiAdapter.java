@@ -177,7 +177,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 var cfg = DragonTimerConfig.get();
                 if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
                 else if (setting == 1) number(card, label, 1, 200, () -> cfg.spawnTicks, ticks -> { cfg.spawnTicks = ticks; cfg.save(); }, " ticks");
-                else toggle(card, label, () -> cfg.showMilliseconds, enabled -> { cfg.showMilliseconds = enabled; cfg.save(); });
+                else if (setting == 2) toggle(card, label, () -> cfg.showMilliseconds, enabled -> { cfg.showMilliseconds = enabled; cfg.save(); });
+                else toggle(card, label, () -> cfg.transparentBackground, enabled -> { cfg.transparentBackground = enabled; cfg.save(); });
             }
             case 25 -> {
                 var cfg = FreelookConfig.get();
@@ -560,7 +561,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 23 -> new String[]{"Cape"};
             case 24 -> new String[]{"Nickname"};
             case 25 -> new String[]{"Hold key"};
-            case 26 -> new String[]{"Position / Size", "Spawn Delay", "Milliseconds"};
+            case 26 -> new String[]{"Position / Size", "Spawn Delay", "Milliseconds", "Transparent BG"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };
     }
