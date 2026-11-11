@@ -33,7 +33,17 @@ public final class DragonTimers {
             if (client.level != world || !PeterUtilsClient.isMasterSeven(client)) return;
             syncLevel(client);
             Dragon dragon = Dragon.fromSpawn(entity.getX(), entity.getZ());
-            if (dragon != null) CLOCK.spawned(dragon);
+            if (dragon == null) return;
+            int observedTicks = CLOCK.spawned(dragon);
+            DragonTimerConfig config = DragonTimerConfig.get();
+            if (!config.enabled || observedTicks < 0) return;
+            PeterUtilsClient.LOGGER.info("M7 {} dragon spawned {} server ticks after its flame cue", dragon.label, observedTicks);
+            if (config.spawnTicks != DragonTimerConfig.DEFAULT_SPAWN_TICKS) return;
+            int stableTicks = CLOCK.stableDuration(dragon, observedTicks);
+            if (stableTicks > 0 && stableTicks != configuredTicks(config, dragon)) {
+                config.calibratedTicks.put(dragon.name(), stableTicks);
+                config.save();
+            }
         });
     }
 
@@ -54,7 +64,16 @@ public final class DragonTimers {
         Dragon dragon = Dragon.fromCue(particle.peterutils$x(), particle.peterutils$z());
         if (dragon == null) return;
         syncLevel(client);
-        CLOCK.cue(dragon, Math.clamp(config.spawnTicks, 1, 200));
+        CLOCK.cue(dragon, configuredTicks(config, dragon));
+    }
+
+    private static int configuredTicks(DragonTimerConfig config, Dragon dragon) {
+        int ticks = config.spawnTicks;
+        if (ticks == DragonTimerConfig.DEFAULT_SPAWN_TICKS) {
+            Integer calibrated = config.calibratedTicks.get(dragon.name());
+            if (calibrated != null) ticks = calibrated;
+        }
+        return Math.clamp(ticks, 1, 200);
     }
 
     public static void onServerTick() {
@@ -102,8 +121,9 @@ public final class DragonTimers {
         int rowY = 0;
         for (Dragon dragon : DRAGONS) {
             int remaining = preview ? 80 - 10 * dragon.ordinal() : CLOCK.remaining(dragon);
-            if (remaining == 0) continue;
-            String text = String.format(Locale.ROOT, "%s Dragon: %.2fs", dragon.label, remaining / 20.0);
+            if (remaining == 0 && !CLOCK.awaitingSpawn(dragon)) continue;
+            String text = remaining == 0 ? dragon.label + ": Spawning"
+                : String.format(Locale.ROOT, "%s Dragon: %.2fs", dragon.label, remaining / 20.0);
             graphics.fill(0, rowY, width, rowY + rowHeight, 0xB0101010);
             graphics.text(font, text, 3, rowY + 3, dragon.color, true);
             rowY += rowHeight;

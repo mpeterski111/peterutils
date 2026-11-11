@@ -8,16 +8,20 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 public final class DragonTimerConfig {
     public static final int DEFAULT_X_PERCENT = 97;
     public static final int DEFAULT_Y_PERCENT = 23;
+    static final int DEFAULT_SPAWN_TICKS = 100;
     private static final Gson GSON = new Gson();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("peterutils-dragon-timers.json");
     private static final DragonTimerConfig INSTANCE = load();
 
     public boolean enabled = true;
-    public int spawnTicks = 100;
+    public int spawnTicks = DEFAULT_SPAWN_TICKS;
+    Map<String, Integer> calibratedTicks = new HashMap<>();
     public int xPercent = DEFAULT_X_PERCENT;
     public int yPercent = DEFAULT_Y_PERCENT;
     public int hudX = -1;
@@ -30,7 +34,10 @@ public final class DragonTimerConfig {
         if (Files.isRegularFile(FILE)) {
             try (var reader = Files.newBufferedReader(FILE)) {
                 DragonTimerConfig config = GSON.fromJson(reader, DragonTimerConfig.class);
-                if (config != null) return config;
+                if (config != null) {
+                    if (config.calibratedTicks == null) config.calibratedTicks = new HashMap<>();
+                    return config;
+                }
             } catch (IOException | JsonParseException e) {
                 PeterUtilsClient.LOGGER.error("Failed to read Dragon Timers config", e);
             }

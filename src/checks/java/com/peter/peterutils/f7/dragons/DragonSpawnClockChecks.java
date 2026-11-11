@@ -14,7 +14,7 @@ public final class DragonSpawnClockChecks {
         clock.cue(RED, 100);
         clock.cue(BLUE, 100);
         check(clock.remaining(RED) == 80 && clock.remaining(BLUE) == 100, "overlapping warnings stay independent");
-        clock.spawned(RED);
+        check(clock.spawned(RED) == 20, "spawn measures from the first warning");
         clock.cue(RED, 100);
         check(clock.remaining(RED) == 0 && clock.remaining(BLUE) == 100, "entity spawn stops only its own timer");
         clock.cue(ORANGE, 100);
@@ -25,6 +25,16 @@ public final class DragonSpawnClockChecks {
         check(clock.remaining(RED) == 100, "a later wave can reuse the same dragon");
         clock.reset();
         check(clock.remaining(RED) == 0, "world changes clear old timers");
+        clock.cue(PURPLE, 100);
+        for (int i = 0; i < 110; i++) clock.tick();
+        check(clock.awaitingSpawn(PURPLE), "a late dragon remains pending for a short grace period");
+        clock.cue(PURPLE, 100);
+        check(clock.spawned(PURPLE) == 110, "a late warning does not restart the same countdown");
+        check(clock.stableDuration(PURPLE, 110) == -1, "one observation must not change the default");
+        clock.reset();
+        check(clock.stableDuration(RED, 109) == -1, "observations are independent by color");
+        check(clock.stableDuration(PURPLE, 109) == 110, "repeated late spawns can calibrate across runs");
+        check(clock.stableDuration(PURPLE, 150) == -1, "ignore implausible spawn timings");
         System.out.println("Dragon spawn timing checks passed.");
     }
 

@@ -5,6 +5,10 @@ import java.util.EnumMap;
 /** Tracks independent warning bursts for the five M7 dragon statues. */
 final class DragonSpawnClock {
     private static final int QUIET_TICKS = 20;
+    private static final int MIN_SAMPLE_TICKS = 70;
+    private static final int MAX_SAMPLE_TICKS = 130;
+    private static final int SAMPLE_TOLERANCE_TICKS = 2;
+    private static final int SPAWN_GRACE_TICKS = 20;
 
     enum Dragon {
         RED("Red", 0xFFFF5555, 24, 30, 56, 62),
@@ -43,31 +47,53 @@ final class DragonSpawnClock {
         }
     }
 
-    private final EnumMap<Dragon, Long> deadlines = new EnumMap<>(Dragon.class);
+    private record Warning(long startedAt, int duration) { }
+
+    private final EnumMap<Dragon, Warning> warnings = new EnumMap<>(Dragon.class);
     private final EnumMap<Dragon, Long> lastCues = new EnumMap<>(Dragon.class);
+    private final EnumMap<Dragon, Integer> lastObservations = new EnumMap<>(Dragon.class);
     private long tick;
 
     void cue(Dragon dragon, int delayTicks) {
         Long previousCue = lastCues.put(dragon, tick);
-        if (remaining(dragon) == 0 && (previousCue == null || tick - previousCue > QUIET_TICKS)) {
-            deadlines.put(dragon, tick + delayTicks);
+        if (remaining(dragon) == 0 && !awaitingSpawn(dragon)
+            && (previousCue == null || tick - previousCue > QUIET_TICKS)) {
+            warnings.put(dragon, new Warning(tick, delayTicks));
         }
     }
 
-    void spawned(Dragon dragon) {
-        deadlines.remove(dragon);
+    int spawned(Dragon dragon) {
+        Warning warning = warnings.remove(dragon);
         lastCues.put(dragon, tick);
+        return warning == null ? -1 : (int) (tick - warning.startedAt());
+    }
+
+    int stableDuration(Dragon dragon, int observedTicks) {
+        if (observedTicks < MIN_SAMPLE_TICKS || observedTicks > MAX_SAMPLE_TICKS) return -1;
+        Integer previous = lastObservations.put(dragon, observedTicks);
+        if (previous == null || Math.abs(previous - observedTicks) > SAMPLE_TOLERANCE_TICKS) return -1;
+        return (previous + observedTicks + 1) / 2;
     }
 
     int remaining(Dragon dragon) {
-        return (int) Math.max(0, deadlines.getOrDefault(dragon, tick) - tick);
+        Warning warning = warnings.get(dragon);
+        if (warning == null) return 0;
+        return (int) Math.max(0, warning.startedAt() + warning.duration() - tick);
+    }
+
+    boolean awaitingSpawn(Dragon dragon) {
+        Warning warning = warnings.get(dragon);
+        if (warning == null) return false;
+        long overdue = tick - warning.startedAt() - warning.duration();
+        return overdue >= 0 && overdue < SPAWN_GRACE_TICKS;
     }
 
     void tick() { tick++; }
 
     void reset() {
         tick = 0;
-        deadlines.clear();
+        warnings.clear();
         lastCues.clear();
+        // Keep observations across runs so repeated spawns can confirm a correction.
     }
 }
