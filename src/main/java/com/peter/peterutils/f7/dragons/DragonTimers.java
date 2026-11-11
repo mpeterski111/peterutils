@@ -86,24 +86,33 @@ public final class DragonTimers {
         if (!config.enabled || client.level != level || client.player == null || MinecraftGuiAccess.hudHidden(client)
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
 
+        Dragon dragon = CLOCK.nextDragon();
+        if (dragon == null) return;
+
         Font font = client.font;
-        draw(graphics, font, hudX(graphics.guiWidth(), font), hudY(graphics.guiHeight(), font), false);
+        int remaining = CLOCK.remaining(dragon);
+        String text = SPAWNING;
+        if (remaining > 0) {
+            text = config.showMilliseconds ? CLOCK.remainingMillis(dragon, System.nanoTime()) + "ms" : seconds(remaining);
+        }
+        draw(graphics, font, text, dragon.color, hudX(graphics.guiWidth(), width(font, text)), hudY(graphics.guiHeight(), font));
     }
 
     public static float scale() { return Math.clamp(DragonTimerConfig.get().hudScale, 0.5f, 3f); }
 
-    private static int rowWidth(Font font) {
-        String longestCountdown = DragonTimerConfig.get().showMilliseconds ? "10000ms" : "10.00s";
-        return Math.max(font.width(longestCountdown), font.width(SPAWNING)) + 6;
+    public static String preview() {
+        return DragonTimerConfig.get().showMilliseconds ? "4000ms" : seconds(80);
     }
+
+    private static String seconds(int ticks) { return String.format(Locale.ROOT, "%.2fs", ticks / 20.0); }
+
     private static int rowHeight(Font font) { return font.lineHeight + 6; }
 
-    public static int width(Font font) { return (int) Math.ceil(rowWidth(font) * scale()); }
+    public static int width(Font font, String text) { return (int) Math.ceil((font.width(text) + 6) * scale()); }
     public static int height(Font font) { return (int) Math.ceil(rowHeight(font) * scale()); }
 
-    public static int hudX(int screenWidth, Font font) {
+    public static int hudX(int screenWidth, int width) {
         DragonTimerConfig config = DragonTimerConfig.get();
-        int width = width(font);
         if (config.hudX >= 0) return CpsHud.clampX(config.hudX, screenWidth, width);
         return Math.max(0, screenWidth - width) * Math.clamp(config.xPercent, 0, 100) / 100;
     }
@@ -115,29 +124,18 @@ public final class DragonTimers {
         return Math.max(0, screenHeight - height) * Math.clamp(config.yPercent, 0, 100) / 100;
     }
 
-    public static void draw(GuiGraphicsExtractor graphics, Font font, int x, int y, boolean preview) {
-        Dragon dragon = preview ? Dragon.RED : CLOCK.nextDragon();
-        if (dragon == null) return;
+    public static void drawPreview(GuiGraphicsExtractor graphics, Font font, int x, int y) {
+        draw(graphics, font, preview(), Dragon.RED.color, x, y);
+    }
 
-        DragonTimerConfig config = DragonTimerConfig.get();
-        int remaining = preview ? 80 : CLOCK.remaining(dragon);
-        String text;
-        if (remaining == 0) {
-            text = SPAWNING;
-        } else if (config.showMilliseconds) {
-            int milliseconds = preview ? remaining * 50 : CLOCK.remainingMillis(dragon, System.nanoTime());
-            text = milliseconds + "ms";
-        } else {
-            text = String.format(Locale.ROOT, "%.2fs", remaining / 20.0);
-        }
-
+    private static void draw(GuiGraphicsExtractor graphics, Font font, String text, int color, int x, int y) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale(), scale());
-        if (!config.transparentBackground) {
-            graphics.fill(0, 0, rowWidth(font), rowHeight(font), 0xB0101010);
+        if (!DragonTimerConfig.get().transparentBackground) {
+            graphics.fill(0, 0, font.width(text) + 6, rowHeight(font), 0xB0101010);
         }
-        graphics.text(font, text, 3, 3, dragon.color, true);
+        graphics.text(font, text, 3, 3, color, true);
         graphics.pose().popMatrix();
     }
 }

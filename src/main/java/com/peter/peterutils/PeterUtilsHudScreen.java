@@ -72,7 +72,8 @@ public class PeterUtilsHudScreen extends Screen {
     private int relicWidth() { return RelicTimer.width(font, relicPreview()); }
     private int relicX() { return RelicTimer.hudX(width, relicWidth()); }
     private int relicY() { return RelicTimer.hudY(height); }
-    private int dragonX() { return DragonTimers.hudX(width, font); }
+    private int dragonWidth() { return DragonTimers.width(font, DragonTimers.preview()); }
+    private int dragonX() { return DragonTimers.hudX(width, dragonWidth()); }
     private int dragonY() { return DragonTimers.hudY(height, font); }
     private int dragOffsetX;
     private int dragOffsetY;
@@ -134,8 +135,8 @@ public class PeterUtilsHudScreen extends Screen {
             graphics.outline(stormDeathX() - 1, stormDeathY() - 1, stormDeathWidth() + 2, StormAlerts.height() + 2, 0xFFFFFFFF);
         }
         if (shows(Preview.DRAGON_TIMERS)) {
-            DragonTimers.draw(graphics, font, dragonX(), dragonY(), true);
-            graphics.outline(dragonX() - 1, dragonY() - 1, DragonTimers.width(font) + 2, DragonTimers.height(font) + 2, 0xFFFFFFFF);
+            DragonTimers.drawPreview(graphics, font, dragonX(), dragonY());
+            graphics.outline(dragonX() - 1, dragonY() - 1, dragonWidth() + 2, DragonTimers.height(font) + 2, 0xFFFFFFFF);
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
@@ -144,7 +145,7 @@ public class PeterUtilsHudScreen extends Screen {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
         if (previewPicker.isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
         if (button == 0 && shows(Preview.DRAGON_TIMERS)
-            && overEvent(event, dragonX() - 1, dragonY() - 1, DragonTimers.width(font) + 2, DragonTimers.height(font) + 2)) {
+            && overEvent(event, dragonX() - 1, dragonY() - 1, dragonWidth() + 2, DragonTimers.height(font) + 2)) {
             draggingDragons = true;
             dragOffsetX = (int) event.x() - dragonX();
             dragOffsetY = (int) event.y() - dragonY();
@@ -220,7 +221,7 @@ public class PeterUtilsHudScreen extends Screen {
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (draggingDragons) {
-            dragonConfig.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, DragonTimers.width(font));
+            dragonConfig.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, dragonWidth());
             dragonConfig.hudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, DragonTimers.height(font));
             return true;
         }
@@ -328,7 +329,7 @@ public class PeterUtilsHudScreen extends Screen {
         if (scrollY == 0 || previewPicker.isMouseOver(mouseX, mouseY)) return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         float step = (float) Math.signum(scrollY) * 0.1f;
         if (shows(Preview.DRAGON_TIMERS)
-            && contains(mouseX, mouseY, dragonX(), dragonY(), DragonTimers.width(font), DragonTimers.height(font))) {
+            && contains(mouseX, mouseY, dragonX(), dragonY(), dragonWidth(), DragonTimers.height(font))) {
             dragonConfig.hudScale = Math.clamp(DragonTimers.scale() + step, 0.5f, 3f);
             dragonConfig.save();
             return true;
@@ -368,7 +369,7 @@ public class PeterUtilsHudScreen extends Screen {
 
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
-        if (shows(Preview.DRAGON_TIMERS) && over(dragonX(), dragonY(), DragonTimers.width(font), DragonTimers.height(font))) {
+        if (shows(Preview.DRAGON_TIMERS) && over(dragonX(), dragonY(), dragonWidth(), DragonTimers.height(font))) {
             dragonConfig.hudX = dragonConfig.hudY = -1;
             dragonConfig.xPercent = DragonTimerConfig.DEFAULT_X_PERCENT;
             dragonConfig.yPercent = DragonTimerConfig.DEFAULT_Y_PERCENT;
