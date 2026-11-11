@@ -64,7 +64,7 @@ public final class DragonTimers {
         Dragon dragon = Dragon.fromCue(particle.peterutils$x(), particle.peterutils$z());
         if (dragon == null) return;
         syncLevel(client);
-        CLOCK.cue(dragon, configuredTicks(config, dragon));
+        CLOCK.cue(dragon, configuredTicks(config, dragon), System.nanoTime());
     }
 
     private static int configuredTicks(DragonTimerConfig config, Dragon dragon) {
@@ -78,7 +78,7 @@ public final class DragonTimers {
 
     public static void onServerTick() {
         syncLevel(Minecraft.getInstance());
-        CLOCK.tick();
+        CLOCK.tick(System.nanoTime());
     }
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
@@ -92,7 +92,9 @@ public final class DragonTimers {
 
     public static float scale() { return Math.clamp(DragonTimerConfig.get().hudScale, 0.5f, 3f); }
 
-    private static int rowWidth(Font font) { return font.width("Orange Dragon: 10.00s") + 6; }
+    private static int rowWidth(Font font) {
+        return font.width(DragonTimerConfig.get().showMilliseconds ? "Orange Dragon: 10000ms" : "Orange Dragon: 10.00s") + 6;
+    }
     private static int rowHeight(Font font) { return font.lineHeight + 6; }
 
     public static int width(Font font) { return (int) Math.ceil(rowWidth(font) * scale()); }
@@ -118,12 +120,21 @@ public final class DragonTimers {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale(), scale());
+        boolean showMilliseconds = DragonTimerConfig.get().showMilliseconds;
+        long nowNanos = System.nanoTime();
         int rowY = 0;
         for (Dragon dragon : DRAGONS) {
             int remaining = preview ? 80 - 10 * dragon.ordinal() : CLOCK.remaining(dragon);
             if (remaining == 0 && !CLOCK.awaitingSpawn(dragon)) continue;
-            String text = remaining == 0 ? dragon.label + ": Spawning"
-                : String.format(Locale.ROOT, "%s Dragon: %.2fs", dragon.label, remaining / 20.0);
+            String text;
+            if (remaining == 0) {
+                text = dragon.label + ": Spawning";
+            } else if (showMilliseconds) {
+                int milliseconds = preview ? remaining * 50 : CLOCK.remainingMillis(dragon, nowNanos);
+                text = dragon.label + " Dragon: " + milliseconds + "ms";
+            } else {
+                text = String.format(Locale.ROOT, "%s Dragon: %.2fs", dragon.label, remaining / 20.0);
+            }
             graphics.fill(0, rowY, width, rowY + rowHeight, 0xB0101010);
             graphics.text(font, text, 3, rowY + 3, dragon.color, true);
             rowY += rowHeight;

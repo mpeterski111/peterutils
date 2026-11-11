@@ -21,6 +21,7 @@ public final class DragonTimerConfig {
 
     public boolean enabled = true;
     public int spawnTicks = DEFAULT_SPAWN_TICKS;
+    public boolean showMilliseconds;
     Map<String, Integer> calibratedTicks = new HashMap<>();
     public int xPercent = DEFAULT_X_PERCENT;
     public int yPercent = DEFAULT_Y_PERCENT;

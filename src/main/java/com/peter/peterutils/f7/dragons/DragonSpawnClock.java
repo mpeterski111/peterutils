@@ -47,18 +47,19 @@ final class DragonSpawnClock {
         }
     }
 
-    private record Warning(long startedAt, int duration) { }
+    private record Warning(long startedAt, long startedAtNanos, int duration) { }
 
     private final EnumMap<Dragon, Warning> warnings = new EnumMap<>(Dragon.class);
     private final EnumMap<Dragon, Long> lastCues = new EnumMap<>(Dragon.class);
     private final EnumMap<Dragon, Integer> lastObservations = new EnumMap<>(Dragon.class);
     private long tick;
+    private long lastTickNanos;
 
-    void cue(Dragon dragon, int delayTicks) {
+    void cue(Dragon dragon, int delayTicks, long nowNanos) {
         Long previousCue = lastCues.put(dragon, tick);
         if (remaining(dragon) == 0 && !awaitingSpawn(dragon)
             && (previousCue == null || tick - previousCue > QUIET_TICKS)) {
-            warnings.put(dragon, new Warning(tick, delayTicks));
+            warnings.put(dragon, new Warning(tick, nowNanos, delayTicks));
         }
     }
 
@@ -81,6 +82,15 @@ final class DragonSpawnClock {
         return (int) Math.max(0, warning.startedAt() + warning.duration() - tick);
     }
 
+    int remainingMillis(Dragon dragon, long nowNanos) {
+        int remainingTicks = remaining(dragon);
+        if (remainingTicks == 0) return 0;
+        Warning warning = warnings.get(dragon);
+        long startNanos = tick == warning.startedAt() ? warning.startedAtNanos() : lastTickNanos;
+        int elapsedMillis = (int) Math.clamp((nowNanos - startNanos) / 1_000_000L, 0L, 49L);
+        return remainingTicks * 50 - elapsedMillis;
+    }
+
     boolean awaitingSpawn(Dragon dragon) {
         Warning warning = warnings.get(dragon);
         if (warning == null) return false;
@@ -88,7 +98,10 @@ final class DragonSpawnClock {
         return overdue >= 0 && overdue < SPAWN_GRACE_TICKS;
     }
 
-    void tick() { tick++; }
+    void tick(long nowNanos) {
+        tick++;
+        lastTickNanos = nowNanos;
+    }
 
     void reset() {
         tick = 0;
