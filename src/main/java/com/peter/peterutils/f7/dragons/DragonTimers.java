@@ -21,6 +21,7 @@ import java.util.Locale;
 public final class DragonTimers {
     private static final DragonSpawnClock CLOCK = new DragonSpawnClock();
     private static final Dragon[] DRAGONS = Dragon.values();
+    private static final String SPAWNING = "Spawning";
     private static ClientLevel level;
 
     private DragonTimers() { }
@@ -93,7 +94,8 @@ public final class DragonTimers {
     public static float scale() { return Math.clamp(DragonTimerConfig.get().hudScale, 0.5f, 3f); }
 
     private static int rowWidth(Font font) {
-        return font.width(DragonTimerConfig.get().showMilliseconds ? "Orange Dragon: 10000ms" : "Orange Dragon: 10.00s") + 6;
+        String longestCountdown = DragonTimerConfig.get().showMilliseconds ? "10000ms" : "10.00s";
+        return Math.max(font.width(longestCountdown), font.width(SPAWNING)) + 6;
     }
     private static int rowHeight(Font font) { return font.lineHeight + 6; }
 
@@ -128,12 +130,12 @@ public final class DragonTimers {
             if (remaining == 0 && !CLOCK.awaitingSpawn(dragon)) continue;
             String text;
             if (remaining == 0) {
-                text = dragon.label + ": Spawning";
+                text = SPAWNING;
             } else if (showMilliseconds) {
                 int milliseconds = preview ? remaining * 50 : CLOCK.remainingMillis(dragon, nowNanos);
-                text = dragon.label + " Dragon: " + milliseconds + "ms";
+                text = milliseconds + "ms";
             } else {
-                text = String.format(Locale.ROOT, "%s Dragon: %.2fs", dragon.label, remaining / 20.0);
+                text = String.format(Locale.ROOT, "%.2fs", remaining / 20.0);
             }
             graphics.fill(0, rowY, width, rowY + rowHeight, 0xB0101010);
             graphics.text(font, text, 3, rowY + 3, dragon.color, true);
