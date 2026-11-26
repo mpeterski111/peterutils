@@ -2,6 +2,7 @@ package com.peter.peterutils;
 
 import com.carnage.modernui.core.GuiRenderer;
 import com.carnage.modernui.core.GuiViewport;
+import com.carnage.modernui.core.CopyableText;
 import com.carnage.modernui.themes.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -14,6 +15,7 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     private final Font font;
     private final int width;
     private final int height;
+    private final CopyableText copyableText = new CopyableText();
 
     PeterUtilsGuiRenderer(GuiGraphicsExtractor graphics, Font font, int width, int height) {
         this.graphics = graphics;
@@ -27,6 +29,7 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     }
 
     @Override public void beginFrame(GuiViewport viewport) {
+        copyableText.clear();
         graphics.pose().pushMatrix().scale(viewport.designScale);
     }
 
@@ -51,6 +54,7 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     }
 
     @Override public void text(String value, float x, float y, int argb) {
+        copyableText.add(value, x, y, font.width(value), font.lineHeight);
         graphics.text(font, value, Math.round(x), Math.round(y), argb, false);
     }
 
@@ -64,10 +68,13 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     @Override public float textHeight() { return font.lineHeight; }
 
     @Override public void pushClip(float x, float y, float width, float height) {
+        copyableText.pushClip(x, y, width, height);
         // The extractor applies the pose and converts GUI coordinates to framebuffer pixels.
         graphics.enableScissor((int) Math.floor(x), (int) Math.floor(y),
             (int) Math.ceil(x + width), (int) Math.ceil(y + height));
     }
 
-    @Override public void popClip() { graphics.disableScissor(); }
+    @Override public void popClip() { copyableText.popClip(); graphics.disableScissor(); }
+
+    String copyableTextAt(float x, float y) { return copyableText.at(x, y); }
 }

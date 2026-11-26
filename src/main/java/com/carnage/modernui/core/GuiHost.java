@@ -37,4 +37,8 @@ public interface GuiHost {
    void applyTheme(Theme theme);
 
    void status(String message);
+
+   default void copyText(String text) { }
+
+   default boolean copyTextAt(float x, float y) { return false; }
 }

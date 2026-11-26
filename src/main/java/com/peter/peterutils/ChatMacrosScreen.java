@@ -11,7 +11,7 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-public final class ChatMacrosScreen extends Screen {
+public final class ChatMacrosScreen extends CopyableScreen {
     private final CommandKeybindConfig config = CommandKeybindConfig.get();
     private MacroButton keybindButton;
     private boolean rebinding;

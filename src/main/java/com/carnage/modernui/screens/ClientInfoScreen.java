@@ -75,6 +75,8 @@ public final class ClientInfoScreen extends PortableScreen {
    }
 
    public boolean mouseClicked(float mouseX, float mouseY, int button) {
+      if (button == 1) return this.host.copyTextAt(mouseX, mouseY);
+      if (button != 0) return false;
       this.layout();
       float buttonY = this.panelY + this.panelH - 26.0F;
       if (UiLayout.contains(mouseX, mouseY, this.panelX + 8.0F, buttonY, 70.0F, 16.0F)) {

@@ -12,7 +12,7 @@ import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-public final class MultiChatMacrosScreen extends Screen {
+public final class MultiChatMacrosScreen extends CopyableScreen {
     private static final int PER_PAGE = 5;
     private final CommandKeybindConfig config = CommandKeybindConfig.get();
     private int page;

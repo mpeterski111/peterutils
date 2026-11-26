@@ -8,7 +8,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Hue strip and saturation/brightness square for the CPS HUD text. */
-public class CpsColorPickerScreen extends Screen {
+public class CpsColorPickerScreen extends CopyableScreen {
     private static final int SIZE = 150;
     private static final int STRIP_W = 16;
     private final Screen parent;
@@ -73,6 +73,10 @@ public class CpsColorPickerScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (MinecraftVersionCompat.portableMouseButton(event.button()) == 1
+            && event.x() >= squareX() && event.x() <= hueX() + STRIP_W
+            && event.y() >= squareY() + SIZE + 10 && event.y() <= squareY() + SIZE + 28)
+            return copyText(String.format("#%06X", color.getAsInt() & 0xFFFFFF));
         if (MinecraftVersionCompat.portableMouseButton(event.button()) != 0) return super.mouseClicked(event, doubleClick);
         int x = squareX(), y = squareY();
         draggingSquare = event.x() >= x && event.x() < x + SIZE && event.y() >= y && event.y() < y + SIZE;

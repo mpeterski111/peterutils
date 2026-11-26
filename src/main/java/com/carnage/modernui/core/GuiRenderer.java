@@ -39,11 +39,13 @@ public interface GuiRenderer {
    /** Trims text to a pixel width using this renderer's font metrics. */
    default String trim(String text, float maxWidth) {
       String value = text == null ? "" : text;
-      if (maxWidth <= 0.0F || textWidth(value) <= maxWidth) {
+      if (maxWidth <= 0.0F) { return ""; }
+      if (textWidth(value) <= maxWidth) {
          return value;
       }
 
       String ellipsis = "...";
+      if (textWidth(ellipsis) > maxWidth) { ellipsis = ""; }
       float budget = Math.max(0.0F, maxWidth - textWidth(ellipsis));
       int end = value.length();
       while (end > 0 && textWidth(value.substring(0, end)) > budget) {

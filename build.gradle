@@ -111,6 +111,14 @@ tasks.register('checkTeleportSound', JavaExec) {
 	mainClass = 'com.peter.peterutils.general.etherwarp.TeleportSoundChecks'
 }
 
+tasks.register('checkSettingsLayout', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.carnage.modernui.SettingsLayoutChecks'
+}
+
+tasks.named('check') { dependsOn 'checkSettingsLayout' }
+
 jar {
 	// `jar` is now the final output task; the old `remapJar` task no longer exists
 	// because net.fabricmc.fabric-loom does not remap Minecraft or mods on 26.1+.

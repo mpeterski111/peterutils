@@ -21,7 +21,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /** Preview and position the PeterUtils HUD elements. */
-public class PeterUtilsHudScreen extends Screen {
+public class PeterUtilsHudScreen extends CopyableScreen {
     private enum Preview {
         ALL("All"),
         STORM_TIMER("Storm Timer"),

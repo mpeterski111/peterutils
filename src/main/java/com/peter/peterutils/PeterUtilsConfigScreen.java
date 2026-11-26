@@ -35,6 +35,7 @@ public final class PeterUtilsConfigScreen extends Screen implements GuiHost {
     private GuiRenderer renderer;
     private long lastFrame;
     private float frameSeconds;
+    private long copiedUntil;
 
     private PeterUtilsConfigScreen(Screen parent) {
         super(Component.literal("PeterUtils"));
@@ -68,6 +69,10 @@ public final class PeterUtilsConfigScreen extends Screen implements GuiHost {
         renderer = new PeterUtilsGuiRenderer(graphics, font, width, height);
         var context = new GuiRenderContext(renderer, viewport, theme(), adapter.branding(), keyNames(), frameSeconds);
         screens.getFirst().render(context, virtual(mouseX), virtual(mouseY));
+        if (nowMillis() < copiedUntil) {
+            graphics.fill(width / 2 - 30, height - 22, width / 2 + 30, height - 6, theme().header);
+            graphics.centeredText(font, "Copied", width / 2, height - 18, theme().text);
+        }
     }
 
     private float virtual(double coordinate) { return (float) (coordinate / viewport.designScale); }
@@ -124,6 +129,18 @@ public final class PeterUtilsConfigScreen extends Screen implements GuiHost {
     @Override public void save() { adapter.save(); }
     @Override public void applyTheme(Theme theme) { adapter.applyTheme(theme); }
     @Override public void status(String message) { adapter.notify(message); }
+    @Override public void copyText(String text) {
+        minecraft.keyboardHandler.setClipboard(text.replaceAll("(?i)§[0-9a-fk-or]", ""));
+        copiedUntil = nowMillis() + 1200;
+    }
+
+    @Override public boolean copyTextAt(float x, float y) {
+        if (!(renderer instanceof PeterUtilsGuiRenderer guiRenderer)) return false;
+        String text = guiRenderer.copyableTextAt(x, y);
+        if (text == null) return false;
+        copyText(text);
+        return true;
+    }
 
     @Override public void back() {
         if (screens.size() == 1) close();

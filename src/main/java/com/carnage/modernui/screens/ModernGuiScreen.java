@@ -281,6 +281,14 @@ public final class ModernGuiScreen extends PortableScreen {
    public boolean mouseClicked(float mouseX, float mouseY, int button) {
       if (button != 0 && button != 1) { return false; }
       this.layout();
+      if (button == 1) {
+         boolean moduleRow = false;
+         if (mouseY >= this.listTop && mouseY <= this.listBottom) {
+            for (float[] box : this.rowBoxes)
+               moduleRow |= UiLayout.contains(mouseX, mouseY, box[0], box[1], box[2], box[3]);
+         }
+         if (!moduleRow) return this.host.copyTextAt(mouseX, mouseY);
+      }
       if (UiLayout.contains(mouseX, mouseY, this.themeX, this.panelY + 3.0F, 38.0F, 14.0F)) {
          this.host.openThemes();
          return true;

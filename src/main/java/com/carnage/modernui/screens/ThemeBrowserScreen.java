@@ -93,6 +93,8 @@ public final class ThemeBrowserScreen extends PortableScreen {
    }
 
    public boolean mouseClicked(float mouseX, float mouseY, int button) {
+      if (button == 1) return this.host.copyTextAt(mouseX, mouseY);
+      if (button != 0) return false;
       this.layout();
       List<Theme> themes = this.host.adapter().themes();
       for (int index = 0; index < this.rowBoxes.size() && index < themes.size(); index++) {

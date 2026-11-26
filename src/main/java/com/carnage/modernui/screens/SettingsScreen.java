@@ -23,13 +23,13 @@ import java.util.List;
  * settings cycle a palette swatch.</p>
  */
 public final class SettingsScreen extends PortableScreen {
-   private static final float ROW_HEIGHT = 22.0F;
-   private static final float ROW_GAP = 3.0F;
+   private static final float ROW_HEIGHT = 26.0F;
+   private static final float ROW_GAP = 4.0F;
    private static final float HEADER_HEIGHT = 20.0F;
-   private static final float CONTROL_GAP = 6.0F;
+   private static final float CONTROL_GAP = 8.0F;
    private static final float SLIDER_WIDTH = 60.0F;
    private static final float TOGGLE_HEIGHT = 9.0F;
-   private static final float MODULE_HEADER_HEIGHT = 26.0F;
+   private static final float MODULE_HEADER_HEIGHT = 40.0F;
    private static final float MODE_ROW_HEIGHT = 14.0F;
 
    private final GuiModule module;
@@ -38,6 +38,7 @@ public final class SettingsScreen extends PortableScreen {
    private final List<GuiSetting> boxRows = new ArrayList<GuiSetting>();
    private final List<float[]> rowBoxes = new ArrayList<float[]>();
    private final HoverFade hovers = new HoverFade();
+   private final java.util.Map<GuiSetting, Float> controlLefts = new java.util.IdentityHashMap<>();
 
    private boolean advancedOpen;
    private float scroll;
@@ -91,7 +92,7 @@ public final class SettingsScreen extends PortableScreen {
       this.panelH = Math.min(vh - 16.0F, Math.max(240.0F, vh * 0.82F));
       this.panelX = (vw - this.panelW) / 2.0F;
       this.panelY = (vh - this.panelH) / 2.0F;
-      this.bodyTop = this.panelY + HEADER_HEIGHT + 44.0F;
+      this.bodyTop = this.moduleHeaderTop() + MODULE_HEADER_HEIGHT + 10.0F;
       this.bodyBottom = this.panelY + this.panelH - 14.0F;
       float content = this.rows.size() * (ROW_HEIGHT + ROW_GAP)
          + (this.hasAdvanced() ? 18.0F : 0.0F);
@@ -163,13 +164,13 @@ public final class SettingsScreen extends PortableScreen {
 
       if (this.module != null) {
          float lineHeight = renderer.textHeight();
-         float lineGap = 2.0F;
+         float lineGap = 4.0F;
          float titleY = centerY(this.moduleHeaderTop(), MODULE_HEADER_HEIGHT, lineHeight * 2.0F + lineGap);
-         float nameWidth = this.panelW - (this.module.canToggle() ? 68.0F : 42.0F);
-         Widgets.icon(renderer, this.host.adapter().iconProvider(), this.module, this.panelX + 8.0F,
-            centerY(this.moduleHeaderTop(), MODULE_HEADER_HEIGHT, 18.0F), 18.0F, this.module.accent());
-         Widgets.trimmed(renderer, this.module.name, this.panelX + 30.0F, titleY, nameWidth, theme.text);
-         Widgets.trimmed(renderer, this.module.description, this.panelX + 30.0F,
+         float nameWidth = this.panelW - (this.module.canToggle() ? 82.0F : 54.0F);
+         Widgets.icon(renderer, this.host.adapter().iconProvider(), this.module, this.panelX + 12.0F,
+            centerY(this.moduleHeaderTop(), MODULE_HEADER_HEIGHT, 22.0F), 22.0F, this.module.accent());
+         Widgets.trimmed(renderer, this.module.name, this.panelX + 42.0F, titleY, nameWidth, theme.text);
+         Widgets.trimmed(renderer, this.module.description, this.panelX + 42.0F,
             titleY + lineHeight + lineGap, nameWidth, theme.dim);
          if (this.module.canToggle()) Widgets.toggle(renderer, this.panelX + this.panelW - 32.0F,
             this.moduleToggleY(), 18.0F, TOGGLE_HEIGHT, this.module.isEnabled(),
@@ -197,6 +198,7 @@ public final class SettingsScreen extends PortableScreen {
 
    private void drawRows(GuiRenderer renderer, GuiRenderContext context,
                          float mouseX, float mouseY) {
+      this.controlLefts.clear();
       renderer.pushClip(this.panelX, this.bodyTop, this.panelW, this.bodyBottom - this.bodyTop);
       GuiSetting hoveredNow = null;
       for (int index = 0; index < this.rowBoxes.size(); index++) {
@@ -209,10 +211,11 @@ public final class SettingsScreen extends PortableScreen {
          float fade = this.hovers.update("setting:" + setting.id, hover, context.deltaSeconds);
          int fill = com.carnage.modernui.core.ColorUtil.mix(context.theme.row,
             context.theme.rowHover, fade);
-         renderer.roundedRect(box[0], y, box[2], box[3], 3.0F, fill);
+         renderer.roundedRect(box[0], y, box[2], box[3], 4.0F, fill);
          float textY = centerY(y, ROW_HEIGHT, renderer.textHeight());
          float controlLeft = this.drawControl(renderer, context, setting, y, textY);
-         float labelX = box[0] + 4.0F;
+         this.controlLefts.put(setting, controlLeft);
+         float labelX = box[0] + 8.0F;
          float labelWidth = controlLeft - CONTROL_GAP - labelX;
          if (labelWidth > 0.0F) {
             Widgets.trimmed(renderer, setting.label, labelX, textY, labelWidth, context.theme.text);
@@ -245,11 +248,12 @@ public final class SettingsScreen extends PortableScreen {
       if (setting instanceof GuiSetting.Keybind) {
          GuiSetting.Keybind bind = (GuiSetting.Keybind)setting;
          String text = bind == this.capturing ? "press key" : bind.display(context.keyNames);
-         return drawRight(renderer, text, right, textY, maxValueWidth,
-            bind == this.capturing ? theme.accent : theme.dim);
+         return this.drawValueField(renderer, theme, text, right, y, maxValueWidth,
+            bind == this.capturing ? theme.accent : theme.text, false);
       }
       if (setting instanceof GuiSetting.Mode) {
-         return drawRight(renderer, ((GuiSetting.Mode)setting).get(), right, textY, maxValueWidth, theme.dim);
+         return this.drawValueField(renderer, theme, ((GuiSetting.Mode)setting).get(), right, y,
+            maxValueWidth, theme.text, true);
       }
       if (setting instanceof GuiSetting.Number) {
          GuiSetting.Number number = (GuiSetting.Number)setting;
@@ -257,19 +261,22 @@ public final class SettingsScreen extends PortableScreen {
          float barX = this.sliderLeft(valueWidth);
          float barY = centerY(y, ROW_HEIGHT, 3.0F);
          float width = this.sliderWidth();
-         renderer.roundedRect(barX, barY, width, 3.0F, 1.5F, 0xFF2C2C38);
+         renderer.roundedRect(barX, barY, width, 3.0F, 1.5F, theme.rowHover);
          renderer.roundedRect(barX, barY, width * UiLayout.clamp(number.progress(), 0.0F, 1.0F),
             3.0F, 1.5F, theme.accent);
+         renderer.circle(barX + width * UiLayout.clamp(number.progress(), 0.0F, 1.0F),
+            y + ROW_HEIGHT / 2.0F, 3.0F, theme.accent);
          boolean editingValue = number == this.editingNumber;
+         this.valueBackground(renderer, theme, right - valueWidth, y, valueWidth);
          drawRight(renderer, editingValue ? this.textBuffer + "|" : number.display(),
-            right, textY, valueWidth, editingValue ? theme.text : theme.dim);
+            right - 6.0F, textY, valueWidth - 12.0F, editingValue ? theme.accent : theme.text);
          return barX;
       }
       if (setting instanceof GuiSetting.Text) {
          GuiSetting.Text textSetting = (GuiSetting.Text)setting;
          String text = setting == this.editing ? this.textBuffer + "|" : textSetting.get();
-         return drawRight(renderer, text, right, textY, maxValueWidth,
-            setting == this.editing ? theme.text : theme.dim);
+         return this.drawValueField(renderer, theme, text.isEmpty() ? "..." : text, right, y,
+            maxValueWidth, setting == this.editing ? theme.accent : theme.text, false);
       }
       if (setting instanceof GuiSetting.Color) {
          GuiSetting.Color color = (GuiSetting.Color)setting;
@@ -280,7 +287,24 @@ public final class SettingsScreen extends PortableScreen {
             2.0F, color.get());
          return drawRight(renderer, color.hex(), right - swatch - CONTROL_GAP, textY, maxValueWidth, theme.dim);
       }
-      return drawRight(renderer, "run", right, textY, maxValueWidth, theme.dim);
+      return this.drawValueField(renderer, theme, "Run", right, y, maxValueWidth, theme.accent, false);
+   }
+
+   private void valueBackground(GuiRenderer renderer, Theme theme, float left, float y, float width) {
+      float top = centerY(y, ROW_HEIGHT, 18.0F);
+      renderer.roundedRect(left, top, width, 18.0F, 3.0F, theme.rowHover);
+      renderer.roundedRect(left + 1.0F, top + 1.0F, width - 2.0F, 16.0F, 2.0F, theme.panel);
+   }
+
+   private float drawValueField(GuiRenderer renderer, Theme theme, String text, float right,
+                                float y, float maxWidth, int color, boolean dropdown) {
+      float arrowWidth = dropdown ? 14.0F : 0.0F;
+      float width = Math.min(maxWidth, Math.max(42.0F, renderer.textWidth(text) + 12.0F + arrowWidth));
+      this.valueBackground(renderer, theme, right - width, y, width);
+      drawRight(renderer, text, right - 6.0F - arrowWidth, centerY(y, ROW_HEIGHT, renderer.textHeight()),
+         width - 12.0F - arrowWidth, color);
+      if (dropdown) renderer.text("v", right - 10.0F, centerY(y, ROW_HEIGHT, renderer.textHeight()), theme.dim);
+      return right - width;
    }
 
    private static float centerY(float top, float height, float contentHeight) {
@@ -295,13 +319,13 @@ public final class SettingsScreen extends PortableScreen {
       return left;
    }
 
-   private float moduleHeaderTop() { return this.panelY + HEADER_HEIGHT + 4.0F; }
+   private float moduleHeaderTop() { return this.panelY + HEADER_HEIGHT + 6.0F; }
 
    private float moduleToggleY() {
       return centerY(this.moduleHeaderTop(), MODULE_HEADER_HEIGHT, TOGGLE_HEIGHT);
    }
 
-   private float controlRight() { return this.panelX + this.panelW - 14.0F; }
+   private float controlRight() { return this.panelX + this.panelW - 16.0F; }
 
    private float sliderWidth() { return Math.min(SLIDER_WIDTH, this.panelW * 0.25F); }
 
@@ -309,7 +333,7 @@ public final class SettingsScreen extends PortableScreen {
       int rangeWidth = Math.max(renderer.textWidth(number.display(number.min)),
          renderer.textWidth(number.display(number.max)));
       String value = number == this.editingNumber ? this.textBuffer + "|" : number.display();
-      return Math.min(this.panelW * 0.45F, Math.max(rangeWidth, renderer.textWidth(value)));
+      return Math.min(this.panelW * 0.30F, Math.max(36.0F, Math.max(rangeWidth, renderer.textWidth(value)) + 12.0F));
    }
 
    private float sliderLeft(float valueWidth) {
@@ -386,6 +410,29 @@ public final class SettingsScreen extends PortableScreen {
 
    @Override public boolean mouseClicked(float mouseX, float mouseY, int button, boolean doubleClick) {
       this.layout();
+      if (button == 1 && this.capturing == null) {
+         if (this.openMode != null) {
+            for (int index = 0; index < this.modeOptionBoxes.size(); index++) {
+               float[] box = this.modeOptionBoxes.get(index);
+               if (UiLayout.contains(mouseX, mouseY, box[0], box[1], box[2], box[3])) {
+                  this.host.copyText(this.modeOptions.get(this.modeOffset + index));
+                  return true;
+               }
+            }
+            return true;
+         }
+         if (mouseY >= this.bodyTop && mouseY <= this.bodyBottom) {
+            for (int index = 0; index < this.rowBoxes.size(); index++) {
+               float[] box = this.rowBoxes.get(index);
+               if (!UiLayout.contains(mouseX, mouseY, box[0], box[1], box[2], box[3])) continue;
+               GuiSetting setting = this.boxRows.get(index);
+               float valueLeft = this.controlLefts.getOrDefault(setting, this.controlRight());
+               this.host.copyText(mouseX < valueLeft ? setting.label : this.copyValue(setting));
+               return true;
+            }
+         }
+         return this.host.copyTextAt(mouseX, mouseY);
+      }
       if (this.openMode != null) {
          for (int index = 0; index < this.modeOptionBoxes.size(); index++) {
             float[] box = this.modeOptionBoxes.get(index);
@@ -499,6 +546,16 @@ public final class SettingsScreen extends PortableScreen {
    private void updateSlider(GuiSetting.Number number, float mouseX) {
       float barX = this.sliderLeft(this.numberValueWidth(this.host.renderer(), number));
       number.setProgress((mouseX - barX) / this.sliderWidth());
+   }
+
+   private String copyValue(GuiSetting setting) {
+      if (setting instanceof GuiSetting.Text text) return text == this.editing ? this.textBuffer : text.get();
+      if (setting instanceof GuiSetting.Number number) return number == this.editingNumber ? this.textBuffer : number.display();
+      if (setting instanceof GuiSetting.Mode mode) return mode.get();
+      if (setting instanceof GuiSetting.Keybind keybind) return keybind.display(this.host.keyNames());
+      if (setting instanceof GuiSetting.Color color) return color.hex();
+      if (setting instanceof GuiSetting.Toggle toggle) return toggle.get() ? "On" : "Off";
+      return setting.label;
    }
 
    private boolean overNumberValue(GuiSetting.Number number, float mouseX, float mouseY) {
