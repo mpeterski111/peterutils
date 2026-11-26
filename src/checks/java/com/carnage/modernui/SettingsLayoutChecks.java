@@ -13,6 +13,7 @@ public final class SettingsLayoutChecks {
             for (int fontHeight : new int[]{9, 12}) checkLayout(width, fontHeight);
         }
         checkScrolling();
+        checkCompactNavigation();
         CopyableText hits = new CopyableText();
         hits.pushClip(10, 10, 30, 20);
         hits.add("clipped", 0, 0, 100, 100);
@@ -48,13 +49,14 @@ public final class SettingsLayoutChecks {
         for (int i = 0; i < boxes.size(); i++) {
             float[] box = boxes.get(i);
             Renderer.Text label = host.renderer.find(module.settings.get(i).label);
-            float expectedY = i == 1 ? box[1] + 8 : box[1] + ((i == 0 ? 26 : box[3]) - fontHeight) / 2;
+            float expectedY = i == 1 ? box[1] + 6 : box[1] + (box[3] - fontHeight) / 2;
             check(Math.abs(label.y() - expectedY) < 0.01, "labels align to their control band using font height");
-            if (i > 0) check(box[1] - boxes.get(i - 1)[1] >= boxes.get(i - 1)[3] + 6, "cards and section headings never overlap");
+            if (i > 0) check(box[1] - boxes.get(i - 1)[1] >= boxes.get(i - 1)[3] + 8, "form rows never overlap");
+            check(box[0] >= screen.contentLeft() + 20, "form stays in the right column");
             screen.mouseClicked(box[0] + 13, box[1] + 13, 1);
             check(host.copied.equals(module.settings.get(i).label), "right-click label copies label");
         }
-        float right = screen.panelX() + screen.panelWidth() - 30;
+        float right = screen.panelX() + screen.panelWidth() - 22;
         screen.mouseClicked(right, boxes.get(1)[1] + 36, 1);
         check(longText.equals(host.copied), "copy full untruncated sound ID");
         screen.mouseClicked(right, boxes.get(0)[1] + 13, 1);
@@ -78,12 +80,14 @@ public final class SettingsLayoutChecks {
         Renderer.Text label = host.renderer.find("Delay");
         Renderer.Text value = host.renderer.find("40 ms");
         check(label.y() == value.y(), "slider value and label share a vertical center");
-        screen.mouseClicked(screen.panelX() + 29, boxes.get(0)[1] + 41, 0);
-        screen.mouseDragged(screen.panelX() + screen.panelWidth() - 28, boxes.get(0)[1] + 41, 0);
-        screen.mouseReleased(right, boxes.get(0)[1] + 41, 0);
-        check(number[0] == 250, "full-width slider drag reaches its maximum");
+        float sliderStart = screen.contentLeft() + screen.contentWidth() * 0.44F;
+        float sliderEnd = screen.contentLeft() + screen.contentWidth() - 20 - Math.min(68, screen.contentWidth() * 0.25F) - 12;
+        screen.mouseClicked(sliderStart + 2, boxes.get(0)[1] + 25, 0);
+        screen.mouseDragged(sliderEnd, boxes.get(0)[1] + 25, 0);
+        screen.mouseReleased(right, boxes.get(0)[1] + 25, 0);
+        check(number[0] == 250, "inline slider drag reaches its maximum");
         float originalY = screen.panelY();
-        screen.mouseClicked(right, screen.bodyTop() - 20, 0);
+        screen.mouseClicked(right, screen.panelY() + 80, 0);
         for (char ch : "sound".toCharArray()) screen.keyPressed(ch, 0);
         host.draw(screen);
         check(screen.visibleRows().size() == 2, "search finds labels across configuration controls");
@@ -91,9 +95,39 @@ public final class SettingsLayoutChecks {
         for (int i = 0; i < 5; i++) screen.keyPressed('\0', 14);
         screen.keyPressed('\0', 1);
         check(screen.visibleRows().size() == 7, "clearing search restores all controls");
+        for (String group : List.of("Keybinds", "Appearance", "Actions", "Preferences", "All settings")) {
+            int navIndex = screen.navigationGroups().indexOf(group);
+            float[] nav = screen.navigationHitboxes().get(navIndex);
+            String before = screen.selectedGroup();
+            screen.mouseClicked(nav[0] + 8, nav[1] + nav[3] / 2, 1);
+            check(screen.selectedGroup().equals(before), "right-clicking navigation cannot change sections");
+            screen.mouseClicked(nav[0] + 8, nav[1] + nav[3] / 2, 0);
+            host.draw(screen);
+            check(screen.selectedGroup().equals(group), "navigation opens the chosen section");
+            int expected = group.equals("All settings") ? 7 : group.equals("Preferences") ? 4 : 1;
+            check(screen.visibleRows().size() == expected, "section filters the correct setting types");
+            check(screen.panelY() == originalY, "section navigation keeps the workspace stationary");
+            check(actions[0] == 0, "navigation cannot activate action buttons or color pickers");
+        }
     }
 
     static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+
+    private static void checkCompactNavigation() {
+        Host host = new Host(640, 240, new Renderer(12));
+        GuiModule module = new GuiModule("small", "Compact module", "", "General", false, () -> true, value -> {});
+        module.add(new GuiSetting.Toggle("toggle", "Toggle", () -> false, value -> {}));
+        module.add(new GuiSetting.Color("color", "Color", () -> 0xFFFFFFFF, value -> {}));
+        module.add(new GuiSetting.Keybind("bind", "Bind", () -> -1, value -> {}));
+        module.add(new GuiSetting.Action("run", "Run", () -> {}));
+        SettingsScreen screen = new SettingsScreen(host, module);
+        screen.init(); host.draw(screen);
+        check(screen.navigationHitboxes().size() == 5, "all sections remain available on a short window");
+        for (float[] nav : screen.navigationHitboxes()) {
+            check(nav[1] >= screen.panelY() + 84, "compact navigation clears the module icon");
+            check(nav[1] + nav[3] <= screen.panelY() + screen.panelHeight() - 44, "navigation clears the module switch");
+        }
+    }
 
     private static void checkScrolling() {
         Host host = new Host(320, 240, new Renderer(9));
@@ -109,7 +143,7 @@ public final class SettingsLayoutChecks {
         host.draw(screen);
         float[] last = screen.rowHitboxes().getLast();
         check(last[1] + last[3] <= screen.bodyBottom(), "last card is reachable at the bottom");
-        screen.mouseClicked(screen.panelX() + screen.panelWidth() - 30, last[1] + 13, 1);
+        screen.mouseClicked(screen.panelX() + screen.panelWidth() - 22, last[1] + 25, 1);
         check("39 ms".equals(host.copied), "copying uses the scrolled row");
     }
 
@@ -118,7 +152,7 @@ public final class SettingsLayoutChecks {
         final int fontHeight;
         final List<Text> texts = new ArrayList<>();
         Renderer(int fontHeight) { this.fontHeight = fontHeight; }
-        Text find(String value) { return texts.stream().filter(t -> t.value.equals(value)).findFirst().orElseThrow(); }
+        Text find(String value) { return texts.stream().filter(t -> t.value.equals(value)).reduce((first, second) -> second).orElseThrow(); }
         public void background(Theme theme) { texts.clear(); }
         public void beginFrame(GuiViewport viewport) { }
         public void endFrame() { }
