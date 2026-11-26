@@ -64,6 +64,13 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
             0, 0, Math.round(width), Math.round(height), 1, 1, 1, 1, tint);
     }
 
+    @Override public void scaledText(String text, float x, float y, float scale, int argb) {
+        copyableText.add(text, x, y, font.width(text) * scale, font.lineHeight * scale);
+        graphics.pose().pushMatrix().translate(x, y).scale(scale);
+        graphics.text(font, text, 0, 0, argb, false);
+        graphics.pose().popMatrix();
+    }
+
     @Override public int textWidth(String value) { return font.width(value); }
     @Override public float textHeight() { return font.lineHeight; }
 

@@ -23,6 +23,10 @@ public interface GuiRenderer {
 
    void text(String text, float x, float y, int argb);
 
+   default void scaledText(String text, float x, float y, float scale, int argb) {
+      text(text, x, y, argb);
+   }
+
    int textWidth(String text);
 
    float textHeight();

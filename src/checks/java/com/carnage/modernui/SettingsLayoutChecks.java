@@ -12,6 +12,7 @@ public final class SettingsLayoutChecks {
         for (int width : new int[]{320, 640, 960}) {
             for (int fontHeight : new int[]{9, 12}) checkLayout(width, fontHeight);
         }
+        checkScrolling();
         CopyableText hits = new CopyableText();
         hits.pushClip(10, 10, 30, 20);
         hits.add("clipped", 0, 0, 100, 100);
@@ -47,13 +48,14 @@ public final class SettingsLayoutChecks {
         for (int i = 0; i < boxes.size(); i++) {
             float[] box = boxes.get(i);
             Renderer.Text label = host.renderer.find(module.settings.get(i).label);
-            check(Math.abs(label.y() - (box[1] + (box[3] - fontHeight) / 2)) < 0.01, "label centered using font height");
-            if (i > 0) check(box[1] - boxes.get(i - 1)[1] == 30, "consistent row spacing");
-            screen.mouseClicked(box[0] + 9, box[1] + 13, 1);
+            float expectedY = i == 1 ? box[1] + 8 : box[1] + ((i == 0 ? 26 : box[3]) - fontHeight) / 2;
+            check(Math.abs(label.y() - expectedY) < 0.01, "labels align to their control band using font height");
+            if (i > 0) check(box[1] - boxes.get(i - 1)[1] >= boxes.get(i - 1)[3] + 6, "cards and section headings never overlap");
+            screen.mouseClicked(box[0] + 13, box[1] + 13, 1);
             check(host.copied.equals(module.settings.get(i).label), "right-click label copies label");
         }
-        float right = screen.panelX() + screen.panelWidth() - 18;
-        screen.mouseClicked(right, boxes.get(1)[1] + 13, 1);
+        float right = screen.panelX() + screen.panelWidth() - 30;
+        screen.mouseClicked(right, boxes.get(1)[1] + 36, 1);
         check(longText.equals(host.copied), "copy full untruncated sound ID");
         screen.mouseClicked(right, boxes.get(0)[1] + 13, 1);
         check("40 ms".equals(host.copied) && number[0] == 40, "copying a number cannot drag it");
@@ -76,9 +78,40 @@ public final class SettingsLayoutChecks {
         Renderer.Text label = host.renderer.find("Delay");
         Renderer.Text value = host.renderer.find("40 ms");
         check(label.y() == value.y(), "slider value and label share a vertical center");
+        screen.mouseClicked(screen.panelX() + 29, boxes.get(0)[1] + 41, 0);
+        screen.mouseDragged(screen.panelX() + screen.panelWidth() - 28, boxes.get(0)[1] + 41, 0);
+        screen.mouseReleased(right, boxes.get(0)[1] + 41, 0);
+        check(number[0] == 250, "full-width slider drag reaches its maximum");
+        float originalY = screen.panelY();
+        screen.mouseClicked(right, screen.bodyTop() - 20, 0);
+        for (char ch : "sound".toCharArray()) screen.keyPressed(ch, 0);
+        host.draw(screen);
+        check(screen.visibleRows().size() == 2, "search finds labels across configuration controls");
+        check(screen.panelY() == originalY, "search does not move the window");
+        for (int i = 0; i < 5; i++) screen.keyPressed('\0', 14);
+        screen.keyPressed('\0', 1);
+        check(screen.visibleRows().size() == 7, "clearing search restores all controls");
     }
 
     static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+
+    private static void checkScrolling() {
+        Host host = new Host(320, 240, new Renderer(9));
+        GuiModule module = new GuiModule("long", "Long settings", "", "General", false, () -> true, value -> {});
+        for (int i = 0; i < 40; i++) {
+            int value = i;
+            module.add(new GuiSetting.Number("value" + i, "Value " + i, 0, 100, true, " ms", () -> value, ignored -> {}));
+        }
+        SettingsScreen screen = new SettingsScreen(host, module);
+        screen.init(); host.draw(screen);
+        check(screen.rowHitboxes().size() < 40, "long pages clip off-screen cards");
+        screen.mouseScrolled(-120000);
+        host.draw(screen);
+        float[] last = screen.rowHitboxes().getLast();
+        check(last[1] + last[3] <= screen.bodyBottom(), "last card is reachable at the bottom");
+        screen.mouseClicked(screen.panelX() + screen.panelWidth() - 30, last[1] + 13, 1);
+        check("39 ms".equals(host.copied), "copying uses the scrolled row");
+    }
 
     static class Renderer implements GuiRenderer {
         record Text(String value, float x, float y) { }

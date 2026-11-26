@@ -44,6 +44,12 @@ final class SettingsPreview extends SettingsLayoutChecks.Renderer {
         graphics.fill(new RoundRectangle2D.Float(x, y, w, h, radius * 2, radius * 2));
     }
     @Override public void circle(float x, float y, float r, int color) { roundedRect(x - r, y - r, r * 2, r * 2, r, color); }
+    @Override public void scaledText(String text, float x, float y, float scale, int color) {
+        var transform = graphics.getTransform();
+        graphics.translate(x, y); graphics.scale(scale, scale);
+        text(text, 0, 0, color);
+        graphics.setTransform(transform);
+    }
     private int glyphWidth(char ch) {
         if (ch == ' ') return 3;
         int cell = atlas.getWidth() / 16;
