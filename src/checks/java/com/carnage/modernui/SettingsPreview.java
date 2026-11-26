@@ -11,7 +11,7 @@ import javax.imageio.ImageIO;
 
 /** Renders the real portable settings screen with the Minecraft bitmap atlas, without launching the game. */
 final class SettingsPreview extends SettingsLayoutChecks.Renderer {
-    private final BufferedImage image = new BufferedImage(1440, 1080, BufferedImage.TYPE_INT_ARGB);
+    private final BufferedImage image = new BufferedImage(960, 480, BufferedImage.TYPE_INT_ARGB);
     private final BufferedImage atlas;
     private final Graphics2D graphics = image.createGraphics();
     private final java.util.Deque<Shape> clips = new java.util.LinkedList<>();
@@ -24,7 +24,7 @@ final class SettingsPreview extends SettingsLayoutChecks.Renderer {
 
     static void write(String atlasPath, String destination) throws Exception {
         SettingsPreview renderer = new SettingsPreview(atlasPath);
-        var host = new SettingsLayoutChecks.Host(720, 540, renderer);
+        var host = new SettingsLayoutChecks.Host(480, 240, renderer);
         GuiModule module = new GuiModule("etherwarp", "Etherwarp Helper", "Customize the normal AOTV teleport sound.", "General", "EH", 0xFF4FA8E8, false, () -> true, value -> {}, null);
         module.add(new GuiSetting.Text("sound", "Sound ID", false, 128, () -> "minecraft:block.note_block.pling", value -> {}));
         module.add(new GuiSetting.Number("volume", "Volume", 0, 200, true, "%", () -> 100, value -> {}));
@@ -37,7 +37,7 @@ final class SettingsPreview extends SettingsLayoutChecks.Renderer {
     }
 
     @Override public void background(Theme theme) {
-        graphics.setColor(new Color(0xFF0A0A0E, true)); graphics.fillRect(0, 0, 720, 540);
+        graphics.setColor(new Color(0xFF0A0A0E, true)); graphics.fillRect(0, 0, 480, 240);
     }
     @Override public void roundedRect(float x, float y, float w, float h, float radius, int color) {
         graphics.setColor(new Color(color, true));
