@@ -102,7 +102,13 @@ tasks.register('checkRelicSpawnTiming', JavaExec) {
 	mainClass = 'com.peter.peterutils.dungeons.relic.RelicSpawnClockChecks'
 }
 tasks.named('check') {
-	dependsOn 'checkSimonSequence', 'checkPartyKick', 'checkTerminalSplitTiming', 'checkDragonSpawnTiming', 'checkRelicSpawnTiming'
+	dependsOn 'checkSimonSequence', 'checkPartyKick', 'checkTerminalSplitTiming', 'checkDragonSpawnTiming', 'checkRelicSpawnTiming', 'checkTeleportSound'
+}
+
+tasks.register('checkTeleportSound', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.general.etherwarp.TeleportSoundChecks'
 }
 
 jar {

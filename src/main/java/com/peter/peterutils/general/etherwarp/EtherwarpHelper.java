@@ -1,6 +1,7 @@
 package com.peter.peterutils.general.etherwarp;
 
 import com.peter.peterutils.ChatMessages;
+import com.peter.peterutils.PeterUtilsClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -9,6 +10,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.CustomData;
 import java.util.Locale;
 
 public final class EtherwarpHelper {
@@ -16,6 +19,7 @@ public final class EtherwarpHelper {
     private static Vec3 origin;
     private static long usedAt;
     private static boolean playingCustomSound;
+    private static int diagnosticSounds;
 
     private EtherwarpHelper() { }
 
@@ -30,6 +34,13 @@ public final class EtherwarpHelper {
     }
 
     private static boolean holdingAotv(LocalPlayer player) {
+        CustomData data = player.getMainHandItem().get(DataComponents.CUSTOM_DATA);
+        if (data != null) {
+            var tag = data.copyTag();
+            String id = tag.getString("id").orElseGet(() -> tag.getCompound("ExtraAttributes")
+                .flatMap(attributes -> attributes.getString("id")).orElse(""));
+            if (id.equals("ASPECT_OF_THE_VOID")) return true;
+        }
         String name = player.getMainHandItem().getHoverName().getString()
             .replaceAll("(?i)§[0-9a-fk-or]", "").toLowerCase(Locale.ROOT);
         return name.contains("aspect of the void");
@@ -37,15 +48,21 @@ public final class EtherwarpHelper {
 
     public static boolean replaceSound(SoundInstance sound) {
         Minecraft client = Minecraft.getInstance();
-        if (playingCustomSound || !EtherwarpConfig.get().enabled || client.player == null
-            || client.player.isShiftKeyDown()
-            || !sound.getIdentifier().toString().equals("minecraft:entity.enderman.teleport")) return false;
+        if (playingCustomSound || !EtherwarpConfig.get().enabled || client.player == null) return false;
         boolean recentUse = client.level == level && origin != null && System.nanoTime() - usedAt <= 1_000_000_000L;
-        if (!recentUse && !holdingAotv(client.player)) return false;
         Vec3 position = new Vec3(sound.getX(), sound.getY(), sound.getZ());
-        boolean nearby = position.distanceToSqr(client.player.position()) <= 16
+        double distance = position.distanceToSqr(client.player.position());
+        // The server can send the cue at the departure point after the player has already moved.
+        boolean nearby = distance <= 16 * 16
             || recentUse && position.distanceToSqr(origin) <= 16;
-        if (!nearby && !(recentUse && sound.isRelative())) return false;
+        String id = sound.getIdentifier().toString();
+        if (diagnosticSounds < 20 && (recentUse || holdingAotv(client.player) && nearby)) {
+            diagnosticSounds++;
+            PeterUtilsClient.LOGGER.info("[AOTV sound] id={} distance={} sneaking={} recentUse={}",
+                id, Math.sqrt(distance), client.player.isShiftKeyDown(), recentUse);
+        }
+        if (!TeleportSoundPolicy.shouldReplace(id, client.player.isShiftKeyDown(), recentUse,
+            holdingAotv(client.player), nearby, sound.isRelative())) return false;
         return playSound(false);
     }
 

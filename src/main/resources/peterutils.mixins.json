@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "general.etherwarp.EtherwarpUseMixin",
+    "general.etherwarp.EtherwarpSoundMixin",
     "f7.autoss.MinecraftUseAccessor",
     "f7.autoss.AutoSSInteractionMixin",
     "f7.autoss.AutoSSSwingMixin",
