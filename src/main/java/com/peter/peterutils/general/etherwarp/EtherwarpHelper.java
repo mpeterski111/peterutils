@@ -19,11 +19,12 @@ public final class EtherwarpHelper {
     private EtherwarpHelper() { }
 
     public static void onUse() {
+        origin = null;
         Minecraft client = Minecraft.getInstance();
-        if (!EtherwarpConfig.get().enabled || client.player == null) return;
+        if (!EtherwarpConfig.get().enabled || client.player == null || client.player.isShiftKeyDown()) return;
         String name = client.player.getMainHandItem().getHoverName().getString()
             .replaceAll("(?i)§[0-9a-fk-or]", "").toLowerCase(Locale.ROOT);
-        if (!name.contains("aspect of the end") && !name.contains("aspect of the void") && !name.contains("etherwarp")) return;
+        if (!name.contains("aspect of the void")) return;
         level = client.level;
         origin = client.player.position();
         usedAt = System.nanoTime();
