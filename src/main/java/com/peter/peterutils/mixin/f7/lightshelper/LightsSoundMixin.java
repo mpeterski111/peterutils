@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LightsSoundMixin {
     @Inject(method = "play", at = @At("HEAD"), cancellable = true)
     private void muteDeviceClick(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
-        if (LightsHelper.muteSound(sound)) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
+        if (com.peter.peterutils.general.etherwarp.EtherwarpHelper.replaceSound(sound)
+            || LightsHelper.muteSound(sound)) cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
     }
 }

@@ -4,6 +4,7 @@
   "package": "com.peter.peterutils.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "general.etherwarp.EtherwarpUseMixin",
     "f7.autoss.MinecraftUseAccessor",
     "f7.autoss.AutoSSInteractionMixin",
     "f7.autoss.AutoSSSwingMixin",

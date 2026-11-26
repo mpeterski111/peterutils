@@ -47,13 +47,13 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18, 25}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {21}, {23, 24}};
+    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18, 25, 27}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {21}, {23, 24}};
     private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "GUI Style", "Cosmetics"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
-        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider", "Freelook", "Dragon Timers"
+        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider", "Freelook", "Dragon Timers", "Etherwarp Helper"
     };
 
     private static final String[] DESCRIPTIONS = {
@@ -83,7 +83,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Displays your selected Minecraft cape locally.",
         "Replaces your visible name with a nickname.",
         "Hold a key to look around without turning.",
-        "Counts down each M7 dragon spawn from its flame cue."
+        "Counts down each M7 dragon spawn from its flame cue.",
+        "Replaces Instant Transmission with your chosen sound."
     };
     private static final List<Theme> THEMES = ThemeCatalog.defaults().stream()
         .map(theme -> theme.name.equals("Carnage Default") ? theme.withName("Classic") : theme)
@@ -173,6 +174,13 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
 
     private void addSetting(GuiModule card, int module, int setting, String label) {
         switch (module) {
+            case 27 -> {
+                var cfg = com.peter.peterutils.general.etherwarp.EtherwarpConfig.get();
+                if (setting == 0) input(card, label, () -> cfg.soundId, v -> { cfg.soundId = v; cfg.save(); }, 256, false);
+                else if (setting == 1) number(card, label, 0, 200, () -> cfg.volumePercent, v -> { cfg.volumePercent = v; cfg.save(); }, "%");
+                else if (setting == 2) number(card, label, 50, 200, () -> cfg.pitchPercent, v -> { cfg.pitchPercent = v; cfg.save(); }, "%");
+                else action(card, label, com.peter.peterutils.general.etherwarp.EtherwarpHelper::previewSound);
+            }
             case 26 -> {
                 var cfg = DragonTimerConfig.get();
                 if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
@@ -462,6 +470,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 24 -> CosmeticsConfig.get().nickHiderEnabled;
             case 25 -> FreelookConfig.get().enabled;
             case 26 -> DragonTimerConfig.get().enabled;
+            case 27 -> com.peter.peterutils.general.etherwarp.EtherwarpConfig.get().enabled;
             case 10 -> com.peter.peterutils.f7.termreminder.TermReminderConfig.get().enabled;
             default -> false;
         };
@@ -523,6 +532,11 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 24 -> { CosmeticsConfig.get().nickHiderEnabled = enabled; CosmeticsConfig.get().save(); }
             case 25 -> { FreelookConfig.get().enabled = enabled; FreelookConfig.get().save(); }
             case 26 -> { DragonTimerConfig.get().enabled = enabled; DragonTimerConfig.get().save(); }
+            case 27 -> {
+                var cfg = com.peter.peterutils.general.etherwarp.EtherwarpConfig.get();
+                cfg.enabled = enabled;
+                cfg.save();
+            }
             case 10 -> {
                 var cfg = com.peter.peterutils.f7.termreminder.TermReminderConfig.get();
                 cfg.enabled = enabled;
@@ -562,6 +576,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 24 -> new String[]{"Nickname"};
             case 25 -> new String[]{"Hold key"};
             case 26 -> new String[]{"Position / Size", "Spawn Delay", "Milliseconds", "Transparent BG"};
+            case 27 -> new String[]{"Sound ID", "Volume", "Pitch", "Preview"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };
     }
