@@ -4,32 +4,59 @@ import com.carnage.modernui.core.*;
 import com.carnage.modernui.screens.SettingsScreen;
 import com.carnage.modernui.themes.Theme;
 import java.awt.*;
+import java.awt.font.FontRenderContext;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
-/** Renders the real portable settings screen with the Minecraft bitmap atlas, without launching the game. */
+/** Runs the shared settings renderer offscreen using its bundled smooth font. */
 final class SettingsPreview extends SettingsLayoutChecks.Renderer {
-    private final BufferedImage image = new BufferedImage(960, 480, BufferedImage.TYPE_INT_ARGB);
-    private final BufferedImage atlas;
+    private final BufferedImage image = new BufferedImage(640, 480, BufferedImage.TYPE_INT_ARGB);
     private final Graphics2D graphics = image.createGraphics();
     private final java.util.Deque<Shape> clips = new java.util.LinkedList<>();
+    private final Font typeface;
+    private final FontRenderContext metrics = new FontRenderContext(null, true, true);
+    private final int baseline;
+    private final int height;
 
-    private SettingsPreview(String atlasPath) throws Exception {
-        super(9);
-        atlas = ImageIO.read(Path.of(atlasPath).toFile());
+    private SettingsPreview(String fontPath) throws Exception {
+        super(13);
+        typeface = Font.createFont(Font.TRUETYPE_FONT, Path.of(fontPath).toFile()).deriveFont(13f);
+        var bounds = typeface.createGlyphVector(metrics, "Ag").getPixelBounds(metrics, 0, 0);
+        baseline = -bounds.y; height = bounds.height;
         graphics.scale(2, 2);
+        graphics.setFont(typeface);
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        graphics.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
     }
 
-    static void write(String atlasPath, String destination) throws Exception {
-        SettingsPreview renderer = new SettingsPreview(atlasPath);
-        var host = new SettingsLayoutChecks.Host(480, 240, renderer);
-        GuiModule module = new GuiModule("etherwarp", "Etherwarp Helper", "Customize the normal AOTV teleport sound.", "General", "EH", 0xFF4FA8E8, false, () -> true, value -> {}, null);
-        module.add(new GuiSetting.Text("sound", "Sound ID", false, 128, () -> "minecraft:block.note_block.pling", value -> {}));
-        module.add(new GuiSetting.Number("volume", "Volume", 0, 200, true, "%", () -> 100, value -> {}));
-        module.add(new GuiSetting.Number("pitch", "Pitch", 50, 200, true, "%", () -> 100, value -> {}));
-        module.add(new GuiSetting.Action("preview", "Preview Sound", () -> {}));
+    static void write(String fontPath, String destination) throws Exception {
+        SettingsPreview renderer = new SettingsPreview(fontPath);
+        var host = new SettingsLayoutChecks.Host(320, 240, renderer);
+        GuiModule module = new GuiModule("autoclicker", "Autoclicker", "", "General", false, () -> true, value -> {});
+        module.add(new GuiSetting.Mode("mode", "Mode", java.util.List.of("Normal", "Extra", "Extra+"), () -> "Normal", value -> {}));
+        module.add(new GuiSetting.Number("min", "Min CPS", 1, 20, true, " CPS", () -> 17, value -> {}));
+        module.add(new GuiSetting.Number("max", "Max CPS", 1, 20, true, " CPS", () -> 18, value -> {}));
+        module.add(new GuiSetting.Keybind("bind", "Keybind", () -> com.carnage.modernui.input.Keybinds.NONE, value -> {}));
+        SettingsScreen screen = new SettingsScreen(host, module);
+        screen.init(); host.draw(screen);
+        ImageIO.write(renderer.image, "png", Path.of(destination).toFile());
+        renderer.graphics.dispose();
+        writeToggles(fontPath, destination.replace(".png", "-toggles.png"));
+    }
+
+    private static void writeToggles(String fontPath, String destination) throws Exception {
+        SettingsPreview renderer = new SettingsPreview(fontPath);
+        var host = new SettingsLayoutChecks.Host(320, 240, renderer);
+        GuiModule module = new GuiModule("terminal-times", "Terminal Times", "", "Floor 7", false, () -> true, value -> {});
+        module.add(new GuiSetting.Toggle("solve", "Solve time", () -> true, value -> {}));
+        module.add(new GuiSetting.Toggle("splits", "Splits", () -> true, value -> {}));
+        module.add(new GuiSetting.Toggle("players", "Players", () -> false, value -> {}));
+        module.add(new GuiSetting.Toggle("label", "Show Total label", () -> true, value -> {}));
+        module.add(new GuiSetting.Color("color", "Split Color", () -> 0xFFFFAA00, value -> {}));
+        module.add(new GuiSetting.Action("reset", "Reset PBs", () -> {}));
         SettingsScreen screen = new SettingsScreen(host, module);
         screen.init(); host.draw(screen);
         ImageIO.write(renderer.image, "png", Path.of(destination).toFile());
@@ -37,43 +64,23 @@ final class SettingsPreview extends SettingsLayoutChecks.Renderer {
     }
 
     @Override public void background(Theme theme) {
-        graphics.setColor(new Color(0xFF0A0A0E, true)); graphics.fillRect(0, 0, 480, 240);
+        graphics.setColor(new Color(0xFF0A0A0E, true)); graphics.fillRect(0, 0, 320, 240);
     }
     @Override public void roundedRect(float x, float y, float w, float h, float radius, int color) {
         graphics.setColor(new Color(color, true));
         graphics.fill(new RoundRectangle2D.Float(x, y, w, h, radius * 2, radius * 2));
     }
-    @Override public void circle(float x, float y, float r, int color) { roundedRect(x - r, y - r, r * 2, r * 2, r, color); }
+    @Override public void circle(float x, float y, float radius, int color) { roundedRect(x - radius, y - radius, radius * 2, radius * 2, radius, color); }
     @Override public void scaledText(String text, float x, float y, float scale, int color) {
         var transform = graphics.getTransform();
         graphics.translate(x, y); graphics.scale(scale, scale);
         text(text, 0, 0, color);
         graphics.setTransform(transform);
     }
-    private int glyphWidth(char ch) {
-        if (ch == ' ') return 3;
-        int cell = atlas.getWidth() / 16;
-        int startX = (ch % 16) * cell, startY = (ch / 16) * cell;
-        for (int x = cell - 1; x >= 0; x--) for (int y = 0; y < cell; y++)
-            if ((atlas.getRGB(startX + x, startY + y) >>> 24) > 0) return Math.round((x + 1) * 8f / cell);
-        return 0;
-    }
-    @Override public int textWidth(String text) {
-        int width = 0; for (char ch : text.toCharArray()) if (ch < 256) width += glyphWidth(ch) + 1;
-        return width;
-    }
+    @Override public int textWidth(String text) { return (int)Math.ceil(typeface.getStringBounds(text, metrics).getWidth()); }
+    @Override public float textHeight() { return height; }
     @Override public void text(String text, float x, float y, int argb) {
-        int cell = atlas.getWidth() / 16;
-        for (char ch : text.toCharArray()) {
-            if (ch >= 256) continue;
-            BufferedImage glyph = new BufferedImage(cell, cell, BufferedImage.TYPE_INT_ARGB);
-            for (int gx = 0; gx < cell; gx++) for (int gy = 0; gy < cell; gy++) {
-                int alpha = atlas.getRGB(ch % 16 * cell + gx, ch / 16 * cell + gy) >>> 24;
-                glyph.setRGB(gx, gy, (alpha * (argb >>> 24) / 255 << 24) | argb & 0xFFFFFF);
-            }
-            graphics.drawImage(glyph, Math.round(x), Math.round(y), 8, 8, null);
-            x += glyphWidth(ch) + 1;
-        }
+        graphics.setColor(new Color(argb, true)); graphics.drawString(text, x, y + baseline);
     }
     @Override public void pushClip(float x, float y, float w, float h) {
         clips.push(graphics.getClip()); graphics.clip(new Rectangle.Float(x, y, w, h));

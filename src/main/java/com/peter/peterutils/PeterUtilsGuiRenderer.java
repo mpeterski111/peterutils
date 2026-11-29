@@ -3,11 +3,14 @@ package com.peter.peterutils;
 import com.carnage.modernui.core.GuiRenderer;
 import com.carnage.modernui.core.GuiViewport;
 import com.carnage.modernui.core.CopyableText;
+import com.carnage.modernui.core.SettingsTypeface;
 import com.carnage.modernui.themes.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 
 /** Draws virtual GUI coordinates through Minecraft's GUI extractor. */
 final class PeterUtilsGuiRenderer implements GuiRenderer {
@@ -16,6 +19,8 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     private final int width;
     private final int height;
     private final CopyableText copyableText = new CopyableText();
+    private boolean settingsFont;
+    private static final FontDescription SETTINGS_FONT = new FontDescription.Resource(Identifier.parse("peterutils:module_settings"));
 
     PeterUtilsGuiRenderer(GuiGraphicsExtractor graphics, Font font, int width, int height) {
         this.graphics = graphics;
@@ -36,10 +41,12 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     @Override public void endFrame() { graphics.pose().popMatrix(); }
 
     @Override public void roundedRect(float x, float y, float width, float height, float radius, int argb) {
-        int left = Math.round(x), top = Math.round(y);
-        int right = Math.round(x + width), bottom = Math.round(y + height);
-        int corner = Math.min(Math.round(radius), Math.min(right - left, bottom - top) / 2);
+        int factor = settingsFont ? 2 : 1;
+        int left = Math.round(x * factor), top = Math.round(y * factor);
+        int right = Math.round((x + width) * factor), bottom = Math.round((y + height) * factor);
+        int corner = Math.min(Math.round(radius * factor), Math.min(right - left, bottom - top) / 2);
         if (right <= left || bottom <= top) return;
+        if (settingsFont) graphics.pose().pushMatrix().scale(0.5f);
         graphics.fill(left, top + corner, right, bottom - corner, argb);
         for (int row = 0; row < corner; row++) {
             double offset = corner - row - 0.5;
@@ -47,6 +54,7 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
             graphics.fill(left + inset, top + row, right - inset, top + row + 1, argb);
             graphics.fill(left + inset, bottom - row - 1, right - inset, bottom - row, argb);
         }
+        if (settingsFont) graphics.pose().popMatrix();
     }
 
     @Override public void circle(float centerX, float centerY, float radius, int argb) {
@@ -54,9 +62,15 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     }
 
     @Override public void text(String value, float x, float y, int argb) {
-        copyableText.add(value, x, y, font.width(value), font.lineHeight);
-        graphics.text(font, value, Math.round(x), Math.round(y), argb, false);
+        copyableText.add(value, x, y, textWidth(value), textHeight());
+        // GlyphBitmap uses a baseline of seven; align the custom font from its measured ink bounds.
+        if (settingsFont) graphics.text(font, styled(value), Math.round(x), Math.round(y + SettingsTypeface.BASELINE - 7), argb, false);
+        else graphics.text(font, value, Math.round(x), Math.round(y), argb, false);
     }
+
+    @Override public void settingsFont() { settingsFont = true; }
+
+    private Component styled(String value) { return Component.literal(value).withStyle(style -> style.withFont(SETTINGS_FONT)); }
 
     @Override public void texture(String key, float x, float y, float width, float height, int tint) {
         // Sample the full texture using a normalized 1-by-1 source region.
@@ -65,14 +79,15 @@ final class PeterUtilsGuiRenderer implements GuiRenderer {
     }
 
     @Override public void scaledText(String text, float x, float y, float scale, int argb) {
-        copyableText.add(text, x, y, font.width(text) * scale, font.lineHeight * scale);
+        copyableText.add(text, x, y, textWidth(text) * scale, textHeight() * scale);
         graphics.pose().pushMatrix().translate(x, y).scale(scale);
-        graphics.text(font, text, 0, 0, argb, false);
+        if (settingsFont) graphics.text(font, styled(text), 0, SettingsTypeface.BASELINE - 7, argb, false);
+        else graphics.text(font, text, 0, 0, argb, false);
         graphics.pose().popMatrix();
     }
 
-    @Override public int textWidth(String value) { return font.width(value); }
-    @Override public float textHeight() { return font.lineHeight; }
+    @Override public int textWidth(String value) { return settingsFont ? font.width(styled(value)) : font.width(value); }
+    @Override public float textHeight() { return settingsFont ? SettingsTypeface.HEIGHT : font.lineHeight; }
 
     @Override public void pushClip(float x, float y, float width, float height) {
         copyableText.pushClip(x, y, width, height);

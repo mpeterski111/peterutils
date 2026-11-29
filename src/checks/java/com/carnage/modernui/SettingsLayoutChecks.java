@@ -10,10 +10,14 @@ import java.util.*;
 public final class SettingsLayoutChecks {
     public static void main(String[] args) throws Exception {
         for (int width : new int[]{320, 640, 960}) {
-            for (int fontHeight : new int[]{9, 12}) checkLayout(width, fontHeight);
+            for (int fontHeight : new int[]{9, 13}) checkLayout(width, fontHeight);
         }
         checkScrolling();
         checkCompactLayout();
+        checkRanges();
+        checkHeaderControls();
+        check(SettingsTypeface.HEIGHT >= 10 && SettingsTypeface.BASELINE > 0,
+            "the bundled settings font loads and supplies usable ink metrics");
         CopyableText hits = new CopyableText();
         hits.pushClip(10, 10, 30, 20);
         hits.add("clipped", 0, 0, 100, 100);
@@ -48,16 +52,16 @@ public final class SettingsLayoutChecks {
         check(boxes.size() == 7, "all control types fit in this fixture");
         for (int i = 0; i < boxes.size(); i++) {
             float[] box = boxes.get(i);
-            Renderer.Text label = host.renderer.find(module.settings.get(i).label);
-            float expectedY = box[1] + (box[3] - fontHeight) / 2;
+            Renderer.Text label = host.renderer.find(i == 3 ? "Style - Compact" : module.settings.get(i).label);
+            float expectedY = i == 0 ? box[1] + 13 : i == 1 ? box[1] + 6 : box[1] + (box[3] - fontHeight) / 2;
             check(Math.abs(label.y() - expectedY) < 0.01, "labels align to their control band using font height");
             if (i > 0) check(box[1] - boxes.get(i - 1)[1] >= boxes.get(i - 1)[3], "form rows never overlap");
-            check(box[0] >= screen.contentLeft() + 8, "rows stay inside the panel");
+            check(box[0] >= screen.contentLeft(), "rows stay inside the panel");
             screen.mouseClicked(box[0] + 13, box[1] + 13, 1);
             check(host.copied.equals(module.settings.get(i).label), "right-click label copies label");
         }
         float right = screen.panelX() + screen.panelWidth() - 22;
-        screen.mouseClicked(right, boxes.get(1)[1] + 12, 1);
+        screen.mouseClicked(right, boxes.get(1)[1] + 36, 1);
         check(longText.equals(host.copied), "copy full untruncated sound ID");
         screen.mouseClicked(right, boxes.get(0)[1] + 13, 1);
         check("40 ms".equals(host.copied) && number[0] == 40, "copying a number cannot drag it");
@@ -80,16 +84,16 @@ public final class SettingsLayoutChecks {
         Renderer.Text label = host.renderer.find("Delay");
         Renderer.Text value = host.renderer.find("40 ms");
         check(label.y() == value.y(), "slider value and label share a vertical center");
-        float sliderStart = screen.contentLeft() + screen.contentWidth() * 0.48F;
-        float sliderEnd = screen.contentLeft() + screen.contentWidth() - 12 - Math.min(60, screen.contentWidth() * 0.20F) - 10;
-        screen.mouseClicked(sliderStart + 2, boxes.get(0)[1] + 12, 0);
-        screen.mouseDragged(sliderEnd, boxes.get(0)[1] + 12, 0);
-        screen.mouseReleased(right, boxes.get(0)[1] + 12, 0);
+        float sliderStart = screen.panelX() + 12;
+        float sliderEnd = screen.panelX() + screen.panelWidth() - 12;
+        screen.mouseClicked(sliderStart + 2, boxes.get(0)[1] + 39, 0);
+        screen.mouseDragged(sliderEnd, boxes.get(0)[1] + 39, 0);
+        screen.mouseReleased(right, boxes.get(0)[1] + 39, 0);
         check(number[0] == 250, "inline slider drag reaches its maximum");
-        screen.mouseClicked(right, boxes.get(1)[1] + 12, 0);
+        screen.mouseClicked(right, boxes.get(1)[1] + 36, 0);
         screen.keyPressed('X', 0); host.draw(screen);
         check(host.renderer.texts.stream().anyMatch(text -> text.value().endsWith("|")), "long text edits keep the cursor visible");
-        screen.mouseClicked(right, boxes.get(1)[1] + 12, 1);
+        screen.mouseClicked(right, boxes.get(1)[1] + 36, 1);
         check((longText + "X").equals(host.copied), "copying an active edit uses its full buffer");
         screen.keyPressed('\0', 1);
         screen.mouseClicked(right, boxes.get(3)[1] + 12, 0); host.draw(screen);
@@ -100,6 +104,77 @@ public final class SettingsLayoutChecks {
         check(actions[0] == 1, "left-click dropdown selection still works");
     }
     static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+
+    private static void checkRanges() {
+        Host host = new Host(640, 600, new Renderer(13));
+        double[] values = {8, 14}; boolean[] visible = {true};
+        GuiModule module = new GuiModule("range", "Range", "", "General", false, () -> true, value -> {});
+        module.add(new GuiSetting.Toggle("show", "Show minimum", () -> visible[0], value -> visible[0] = value));
+        module.add(new GuiSetting.Number("min", "Min CPS", 1, 20, false, " CPS", () -> values[0], value -> values[0] = value)
+            .visibleWhen(() -> visible[0]));
+        module.add(new GuiSetting.Number("max", "Max CPS", 1, 20, false, " CPS", () -> values[1], value -> values[1] = value));
+        SettingsScreen screen = new SettingsScreen(host, module);
+        screen.init(); host.draw(screen);
+        check(screen.visibleRows().size() == 2 && screen.visibleRows().get(1) instanceof GuiSetting.Range,
+            "matching visible min/max settings form one range");
+        GuiSetting.Range range = (GuiSetting.Range)screen.visibleRows().get(1);
+        check(range.label.equals("CPS") && range.display(range.lower).equals("8.0"), "range labels retain the original units");
+        float[] row = screen.rowHitboxes().get(1);
+        float left = screen.panelX() + 12, width = screen.panelWidth() - 24;
+        float y = row[1] + 39;
+        screen.mouseClicked(left + width * 7 / 19, y, 0);
+        screen.mouseDragged(left + width, y, 0); screen.mouseReleased(left + width, y, 0);
+        check(values[0] == 14 && values[1] == 14, "lower handle cannot cross the upper value");
+        host.draw(screen);
+        screen.mouseClicked(left + width, y, 0);
+        screen.mouseDragged(left, y, 0); screen.mouseReleased(left, y, 0);
+        check(values[0] == 14 && values[1] == 14, "upper handle cannot cross the lower value");
+        host.draw(screen);
+        float right = screen.panelX() + screen.panelWidth() - 8;
+        screen.mouseClicked(right - 85, row[1] + 12, 0, true);
+        for (char ch : "9.5".toCharArray()) screen.keyPressed(ch, 0);
+        screen.keyPressed('\0', 28);
+        check(values[0] == 9.5 && values[1] == 14, "manual editing targets the lower setting only");
+        host.draw(screen);
+        screen.mouseClicked(right - 23, row[1] + 12, 0, true);
+        for (char ch : "18.2".toCharArray()) screen.keyPressed(ch, 0);
+        screen.keyPressed('\0', 28);
+        check(values[0] == 9.5 && values[1] == 18.2, "manual editing targets the upper setting only");
+        host.draw(screen);
+        screen.mouseClicked(right - 85, row[1] + 12, 1);
+        check(host.copied.equals("9.5 CPS"), "each range value can be copied independently");
+        screen.mouseClicked(screen.panelX() + 12, screen.rowHitboxes().getFirst()[1] + 15, 0);
+        host.draw(screen);
+        check(screen.visibleRows().size() == 2 && screen.visibleRows().get(1) instanceof GuiSetting.Number,
+            "a visible bound remains accessible when its paired setting is hidden");
+        check(values[0] == 9.5 && values[1] == 18.2, "changing visibility does not alter numeric values");
+    }
+
+    private static void checkHeaderControls() {
+        Host host = new Host(640, 400, new Renderer(13));
+        boolean[] enabled = {true}; int[] bind = {Keybinds.NONE};
+        GuiModule module = new GuiModule("header", "Header", "", "General", false, () -> enabled[0], value -> enabled[0] = value);
+        module.add(new GuiSetting.Keybind("bind", "Keybind", () -> bind[0], value -> bind[0] = value));
+        SettingsScreen screen = new SettingsScreen(host, module);
+        screen.init(); host.draw(screen);
+        float right = screen.panelX() + screen.panelWidth();
+        screen.mouseClicked(right - 46, screen.panelY() + 15, 0);
+        screen.keyPressed('\0', 0, 42);
+        check(bind[0] == 42 && enabled[0], "header bind button starts capture without toggling the module");
+        screen.mouseClicked(right - 19, screen.panelY() + 16, 0); host.draw(screen);
+        screen.mouseClicked(right - 100, screen.panelY() + 46, 1);
+        check(host.copied.equals("Enabled") && enabled[0], "copying a menu entry does not activate it");
+        screen.mouseClicked(right - 100, screen.panelY() + 46, 0);
+        check(!enabled[0], "header menu controls the module state");
+        screen.mouseClicked(right - 19, screen.panelY() + 16, 0); host.draw(screen);
+        screen.mouseClicked(right - 100, screen.panelY() + 94, 0);
+        check(host.backs == 1, "header menu can return to the module browser");
+        GuiModule noBind = new GuiModule("plain", "No binding", "", "General", false, () -> enabled[0], value -> enabled[0] = value);
+        SettingsScreen plain = new SettingsScreen(host, noBind);
+        plain.init(); host.draw(plain);
+        plain.mouseClicked(plain.panelX() + plain.panelWidth() - 46, plain.panelY() + 15, 0);
+        check(!enabled[0], "modules without a binding must not toggle when the binding icon is clicked");
+    }
 
     private static void checkCompactLayout() {
         Host host = new Host(640, 240, new Renderer(12));
@@ -154,6 +229,7 @@ public final class SettingsLayoutChecks {
         final GuiViewport viewport;
         final Renderer renderer;
         String copied = "";
+        int backs;
         Host(int w, int h, Renderer renderer) { this.viewport = GuiViewport.of(w, h); this.renderer = renderer; }
         void draw(SettingsScreen screen) {
             screen.render(new GuiRenderContext(renderer, viewport, theme(), Branding.of("PeterUtils", ""), keyNames(), 0), -1, -1);
@@ -168,7 +244,7 @@ public final class SettingsLayoutChecks {
         public void openSettings(GuiModule module) { }
         public void openThemes() { }
         public void openClientInfo() { }
-        public void back() { }
+        public void back() { backs++; }
         public void close() { }
         public void save() { }
         public void applyTheme(Theme theme) { }

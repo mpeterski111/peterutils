@@ -23,6 +23,9 @@ public interface GuiRenderer {
 
    void text(String text, float x, float y, int argb);
 
+   /** Selects the smooth typeface used only inside module settings. */
+   default void settingsFont() { }
+
    default void scaledText(String text, float x, float y, float scale, int argb) {
       text(text, x, y, argb);
    }

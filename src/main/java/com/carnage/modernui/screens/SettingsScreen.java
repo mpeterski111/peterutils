@@ -17,13 +17,18 @@ import java.util.List;
 /**
  * Portable module settings screen.
  *
- * <p>A compact settings list with Minecraft-sized text and controls.</p>
+ * <p>Compact dark module settings with a pink header, smooth text and paired sliders.</p>
  */
 public final class SettingsScreen extends PortableScreen {
-   private static final float ROW_HEIGHT = 24.0F;
+   private static final float ROW_HEIGHT = 30.0F;
    private static final float ROW_GAP = 0.0F;
    private static final float CONTROL_GAP = 8.0F;
-   private static final float MODE_ROW_HEIGHT = 14.0F;
+   private static final float MODE_ROW_HEIGHT = 24.0F;
+   private static final int PINK = 0xFFE86098;
+   private static final int BODY = 0xFF141414;
+   private static final int TEXT = 0xFF909090;
+   private static final int LINE = 0xFF282828;
+   private static final int DARK = 0xFF202020;
 
    private final GuiModule module;
    private final List<GuiSetting> settings = new ArrayList<GuiSetting>();
@@ -32,6 +37,8 @@ public final class SettingsScreen extends PortableScreen {
    private final List<float[]> rowBoxes = new ArrayList<float[]>();
    private final HoverFade hovers = new HoverFade();
    private final java.util.Map<GuiSetting, Float> controlLefts = new java.util.IdentityHashMap<>();
+   private final java.util.Map<GuiSetting.Number, float[]> numberBoxes = new java.util.IdentityHashMap<>();
+   private final java.util.Map<GuiSetting.Number, GuiSetting.Range> ranges = new java.util.IdentityHashMap<>();
 
    private boolean advancedOpen;
    private float scroll;
@@ -46,6 +53,7 @@ public final class SettingsScreen extends PortableScreen {
    private float contentX;
    private float contentW;
    private GuiSetting.Number dragging;
+   private GuiSetting.Range draggingRange;
    private GuiSetting.Keybind capturing;
    private GuiSetting.Text editing;
    private GuiSetting.Number editingNumber;
@@ -58,6 +66,8 @@ public final class SettingsScreen extends PortableScreen {
    private int modeOffset;
    private GuiSetting hovered;
    private long hoveredSince;
+   private boolean headerMenu;
+   private final List<float[]> headerMenuBoxes = new ArrayList<>();
 
    public SettingsScreen(GuiHost host, GuiModule module) {
       super(host);
@@ -74,13 +84,39 @@ public final class SettingsScreen extends PortableScreen {
 
    private void rebuildRows() {
       this.rows.clear();
-      for (GuiSetting setting : this.settings) {
+      for (int i = 0; i < this.settings.size(); i++) {
+         GuiSetting setting = this.settings.get(i);
+         if (setting instanceof GuiSetting.Number lower && i + 1 < this.settings.size()
+            && this.settings.get(i + 1) instanceof GuiSetting.Number upper && lower.isVisible() && upper.isVisible()) {
+            String label = rangeLabel(lower, upper);
+            if (label != null) {
+               setting = this.ranges.computeIfAbsent(lower, key -> new GuiSetting.Range(label, lower, upper));
+               i++;
+            }
+         }
          if (setting.isVisible() && (!setting.isAdvanced() || this.advancedOpen)) this.rows.add(setting);
       }
       this.rows.sort(java.util.Comparator.comparing(GuiSetting::isAdvanced));
    }
 
-   private float rowHeight(GuiSetting setting) { return ROW_HEIGHT; }
+   private static String rangeLabel(GuiSetting.Number lower, GuiSetting.Number upper) {
+      if (lower.min != upper.min || lower.max != upper.max || lower.integer != upper.integer
+         || !lower.suffix.equals(upper.suffix) || lower.isAdvanced() != upper.isAdvanced()) return null;
+      for (String[] prefix : new String[][]{{"Min ", "Max "}, {"Minimum ", "Maximum "}}) {
+         if (lower.label.startsWith(prefix[0]) && upper.label.startsWith(prefix[1])) {
+            String label = lower.label.substring(prefix[0].length());
+            if (label.equals(upper.label.substring(prefix[1].length()))) return label;
+         }
+      }
+      return null;
+   }
+
+   private float rowHeight(GuiSetting setting) {
+      if (setting instanceof GuiSetting.Number || setting instanceof GuiSetting.Range) return 52;
+      if (setting instanceof GuiSetting.Text) return 54;
+      if (setting instanceof GuiSetting.Mode) return 36;
+      return ROW_HEIGHT;
+   }
 
    private float regularContentHeight() {
       float height = 0;
@@ -94,16 +130,16 @@ public final class SettingsScreen extends PortableScreen {
    private void layout() {
       float vw = this.host.viewport().virtualWidth;
       float vh = this.host.viewport().virtualHeight;
-      this.panelW = Math.min(vw - 24, 380);
+      this.panelW = Math.min(vw - 16, 217);
       float content = this.regularContentHeight() + (this.advancedCount() > 0 ? 20 : 0);
-      for (GuiSetting setting : this.rows) if (setting.isAdvanced()) content += ROW_HEIGHT;
-      this.panelH = Math.min(vh - 24, Math.max(76, content + 38));
+      for (GuiSetting setting : this.rows) if (setting.isAdvanced()) content += this.rowHeight(setting);
+      this.panelH = Math.min(vh - 16, Math.max(66, content + 40));
       this.panelX = (vw - this.panelW) / 2;
       this.panelY = (vh - this.panelH) / 2;
       this.contentX = this.panelX;
       this.contentW = this.panelW;
-      this.bodyTop = this.panelY + 32;
-      this.bodyBottom = this.panelY + this.panelH - 6;
+      this.bodyTop = this.panelY + 35;
+      this.bodyBottom = this.panelY + this.panelH - 4;
       this.maxScroll = Math.max(0, content - Math.max(1, this.bodyBottom - this.bodyTop));
       this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll));
       this.layoutRows();
@@ -131,7 +167,7 @@ public final class SettingsScreen extends PortableScreen {
          if (setting.isAdvanced()) y = Math.max(y, advancedTop);
          float height = this.rowHeight(setting);
          if (y + height >= this.bodyTop - 2.0F && y <= this.bodyBottom + 2.0F) {
-            this.rowBoxes.add(new float[]{this.contentX + 8, y, this.contentW - 16, height});
+            this.rowBoxes.add(new float[]{this.contentX, y, this.contentW, height});
             this.boxRows.add(setting);
          }
 
@@ -143,21 +179,23 @@ public final class SettingsScreen extends PortableScreen {
       this.layout();
       Theme theme = context.theme;
       GuiRenderer renderer = context.renderer;
+      renderer.settingsFont();
       renderer.background(theme);
       renderer.beginFrame(context.viewport);
-      renderer.roundedRect(this.panelX, this.panelY, this.panelW, this.panelH, 0, theme.rowHover);
-      renderer.roundedRect(this.panelX + 1, this.panelY + 1, this.panelW - 2, this.panelH - 2, 0, theme.panel);
-      renderer.roundedRect(this.panelX + 1, this.panelY + 1, this.panelW - 2, 26, 0, theme.header);
-      float textY = centerY(this.panelY + 1, 26, renderer.textHeight());
-      renderer.text("<", this.panelX + 10, textY, theme.dim);
-      Widgets.trimmed(renderer, this.module == null ? "Settings" : this.module.name,
-         this.panelX + 24, textY, this.panelW - 72, theme.text);
-      if (this.module != null && this.module.canToggle())
-         Widgets.toggle(renderer, this.panelX + this.panelW - 30, centerY(this.panelY + 1, 26, 9),
-            18, 9, this.module.isEnabled(), theme.accent, theme.rowHover);
+      renderer.roundedRect(this.panelX, this.panelY, this.panelW, this.panelH, 0, BODY);
+      renderer.roundedRect(this.panelX, this.panelY, this.panelW, 35, 0, PINK);
+      Widgets.trimmed(renderer, this.capturing != null ? "Press a key..." : this.module == null ? "Settings" : this.module.name,
+         this.panelX + 9, centerY(this.panelY, 35, renderer.textHeight()), this.panelW - 69, 0xFF30232B);
+      float iconX = this.panelX + this.panelW - 56;
+      renderer.roundedRect(iconX, this.panelY + 5, 20, 20, 3, this.firstBind() == null ? 0x22FFFFFF : 0x44FFFFFF);
+      renderer.roundedRect(iconX + 6, this.panelY + 9, 8, 11, 2, 0xFF4D293B);
+      renderer.roundedRect(iconX + 7, this.panelY + 10, 6, 9, 1, PINK);
+      renderer.roundedRect(iconX + 9, this.panelY + 10, 2, 4, 0, 0xFF4D293B);
+      for (int dot = 0; dot < 3; dot++) renderer.circle(this.panelX + this.panelW - 19, this.panelY + 10 + dot * 6, 1.4F, 0xFF4D293B);
       this.drawRows(renderer, context, mouseX, mouseY);
       this.drawAdvanced(renderer, context, mouseX, mouseY);
       this.drawModePopup(renderer, context, mouseX, mouseY);
+      this.drawHeaderMenu(renderer, mouseX, mouseY);
       if (this.hovered != null && !this.hovered.description().isEmpty()
          && this.openMode == null && this.capturing == null && this.host.nowMillis() - this.hoveredSince > 350)
          Widgets.tooltip(renderer, this.hovered.description(), mouseX, mouseY,
@@ -168,9 +206,10 @@ public final class SettingsScreen extends PortableScreen {
    private void drawRows(GuiRenderer renderer, GuiRenderContext context,
                          float mouseX, float mouseY) {
       this.controlLefts.clear();
+      this.numberBoxes.clear();
       renderer.pushClip(this.contentX, this.bodyTop, this.contentW, this.bodyBottom - this.bodyTop);
       if (this.rows.isEmpty()) renderer.text("No settings",
-         this.contentX + 20, this.bodyTop + 14, context.theme.dim);
+         this.contentX + 8, this.bodyTop + 14, TEXT);
       GuiSetting hoveredNow = null;
       for (int index = 0; index < this.rowBoxes.size(); index++) {
          GuiSetting setting = this.boxRows.get(index);
@@ -180,19 +219,18 @@ public final class SettingsScreen extends PortableScreen {
             && UiLayout.contains(mouseX, mouseY, box[0], y, box[2], box[3]);
          if (hover) { hoveredNow = setting; }
          float fade = this.hovers.update("setting:" + setting.id, hover, context.deltaSeconds);
-         int fill = com.carnage.modernui.core.ColorUtil.mix(context.theme.panel, context.theme.header, fade);
+         int fill = com.carnage.modernui.core.ColorUtil.mix(BODY, 0xFF191919, fade);
          if (hover) renderer.roundedRect(box[0], y, box[2], box[3], 0, fill);
-         renderer.roundedRect(box[0] + 4, y + box[3] - 1, box[2] - 8, 1, 0,
-            com.carnage.modernui.core.ColorUtil.mix(context.theme.panel, context.theme.rowHover, 0.45F));
-
-         float textY = centerY(y, box[3], renderer.textHeight());
+         boolean numeric = setting instanceof GuiSetting.Number || setting instanceof GuiSetting.Range;
+         if (numeric) renderer.roundedRect(box[0] + 8, y, box[2] - 20, 1, 0, LINE);
+         float textY = numeric ? y + 13 : setting instanceof GuiSetting.Text ? y + 6 : centerY(y, box[3], renderer.textHeight());
          float controlLeft = this.drawControl(renderer, context, setting, y, textY);
          this.controlLefts.put(setting, controlLeft);
-         float labelX = box[0] + 4;
-         float labelWidth = controlLeft - CONTROL_GAP - labelX;
-         if (labelWidth > 0.0F) {
-            Widgets.trimmed(renderer, setting.label, labelX, textY, labelWidth,
-               context.theme.text);
+         float labelX = box[0] + 8;
+         float labelWidth = (setting instanceof GuiSetting.Text ? this.controlRight() : controlLeft - CONTROL_GAP) - labelX;
+         if (labelWidth > 0 && !(setting instanceof GuiSetting.Mode) && !(setting instanceof GuiSetting.Action)) {
+            if (numeric) renderer.scaledText(renderer.trim(setting.label, labelWidth / 0.85F), labelX, textY, 0.85F, TEXT);
+            else Widgets.trimmed(renderer, setting.label, labelX, textY, labelWidth, TEXT);
          }
       }
 
@@ -203,87 +241,145 @@ public final class SettingsScreen extends PortableScreen {
 
       renderer.popClip();
       if (this.maxScroll > 0.0F) {
-         Widgets.scrollbar(renderer, this.panelX + this.panelW - 5.0F, this.bodyTop, 2.0F,
-            this.bodyBottom - this.bodyTop, this.scroll, this.maxScroll, context.theme);
+         drawScrollbar(renderer, this.panelX + this.panelW - 3, this.bodyTop,
+            this.bodyBottom - this.bodyTop, this.scroll, this.maxScroll);
       }
    }
 
-   private float drawControl(GuiRenderer renderer, GuiRenderContext context, GuiSetting setting,
-                             float y, float textY) {
+   private float drawControl(GuiRenderer renderer, GuiRenderContext context, GuiSetting setting, float y, float textY) {
       float right = this.controlRight();
-      float maxValueWidth = this.contentW * 0.58F;
-      Theme theme = context.theme;
-      if (setting instanceof GuiSetting.Toggle) {
-         boolean value = ((GuiSetting.Toggle)setting).get();
-         Widgets.toggle(renderer, right - 18, centerY(y, ROW_HEIGHT, 9),
-            18, 9, value, theme.accent, theme.rowHover);
-         return right - 18;
+      if (setting instanceof GuiSetting.Toggle toggle) {
+         drawToggle(renderer, right - 23, centerY(y, 30, 12), toggle.get());
+         return right - 23;
       }
-      if (setting instanceof GuiSetting.Keybind) {
-         GuiSetting.Keybind bind = (GuiSetting.Keybind)setting;
-         String text = bind == this.capturing ? "press key" : bind.display(context.keyNames);
-         return this.drawValueField(renderer, theme, text, right, y, maxValueWidth,
-            bind == this.capturing ? theme.accent : theme.text, false);
+      if (setting instanceof GuiSetting.Keybind bind) {
+         return drawRight(renderer, bind == this.capturing ? "press key" : bind.display(context.keyNames),
+            right, textY, this.panelW * 0.5F, TEXT);
       }
-      if (setting instanceof GuiSetting.Mode) {
-         return this.drawValueField(renderer, theme, ((GuiSetting.Mode)setting).get(), right, y,
-            maxValueWidth, theme.text, true);
+      if (setting instanceof GuiSetting.Mode mode) {
+         float left = this.panelX + 8;
+         outline(renderer, left, y + 4, this.panelW - 20, 28, 4);
+         String prefix = setting.label + " - ";
+         Widgets.trimmed(renderer, prefix + mode.get(), left + 9, centerY(y + 4, 28, renderer.textHeight()),
+            this.panelW - 48, TEXT);
+         chevron(renderer, right - 17, y + 18);
+         return Math.min(right - 20, left + 9 + renderer.textWidth(prefix));
       }
-      if (setting instanceof GuiSetting.Number) {
-         GuiSetting.Number number = (GuiSetting.Number)setting;
-         float valueWidth = this.numberValueWidth(renderer, number);
-         float barX = this.sliderLeft(valueWidth);
-         float barY = centerY(y, ROW_HEIGHT, 2);
-         float width = this.sliderWidth();
-         renderer.roundedRect(barX, barY, width, 2, 0, theme.rowHover);
-         renderer.roundedRect(barX, barY, width * UiLayout.clamp(number.progress(), 0.0F, 1.0F),
-            2, 0, theme.accent);
-         float thumbX = barX + width * UiLayout.clamp(number.progress(), 0, 1);
-         renderer.roundedRect(thumbX - 1, centerY(y, ROW_HEIGHT, 7), 3, 7, 0, theme.text);
-
-         boolean editingValue = number == this.editingNumber;
-         drawRight(renderer, editingValue ? this.textBuffer + "|" : number.display(),
-            right, textY, valueWidth - 4, theme.accent);
-         return barX;
+      if (setting instanceof GuiSetting.Number number) {
+         drawNumberValue(renderer, number, number.display(), right - 64, y, 64);
+         float valueX = sliderLeft(0) + this.sliderWidth() * UiLayout.clamp(number.progress(), 0, 1);
+         renderer.roundedRect(sliderLeft(0), y + 38, sliderWidth(), 2, 0, LINE);
+         renderer.roundedRect(sliderLeft(0), y + 38, valueX - sliderLeft(0), 2, 0, PINK);
+         triangle(renderer, valueX, y + 39, true);
+         return right - 64;
       }
-      if (setting instanceof GuiSetting.Text) {
-         GuiSetting.Text textSetting = (GuiSetting.Text)setting;
-         String text = setting == this.editing ? this.textBuffer + "|" : textSetting.get();
-         if (setting == this.editing) {
-            while (text.length() > 1 && renderer.textWidth(text) > maxValueWidth - 12) text = text.substring(1);
-         }
-         return this.drawValueField(renderer, theme, text, right, y, maxValueWidth,
-            setting == this.editing ? theme.accent : theme.dim, false);
+      if (setting instanceof GuiSetting.Range range) {
+         drawNumberValue(renderer, range.lower, range.display(range.lower), right - 108, y, 46);
+         drawNumberValue(renderer, range.upper, range.display(range.upper), right - 46, y, 46);
+         renderer.scaledText("↔", right - 58, y + 13, 0.85F, 0xFF505050);
+         float[] positions = rangePositions(range);
+         renderer.roundedRect(sliderLeft(0), y + 38, sliderWidth(), 2, 0, LINE);
+         renderer.roundedRect(positions[0], y + 38, positions[1] - positions[0], 2, 0, PINK);
+         triangle(renderer, positions[0], y + 39, true);
+         triangle(renderer, positions[1], y + 39, false);
+         return right - 108;
       }
-
-      if (setting instanceof GuiSetting.Color) {
-         GuiSetting.Color color = (GuiSetting.Color)setting;
-         float swatch = 12.0F;
-         float swatchY = centerY(y, ROW_HEIGHT, 12.0F);
-         renderer.roundedRect(right - swatch, swatchY, swatch, 12.0F, 0, theme.rowHover);
-         renderer.roundedRect(right - swatch + 1.0F, swatchY + 1.0F, swatch - 2.0F, 10.0F,
-            0, color.get());
-         return drawRight(renderer, color.hex(), right - swatch - CONTROL_GAP, textY, maxValueWidth, theme.dim);
+      if (setting instanceof GuiSetting.Text input) {
+         float left = this.panelX + 8;
+         outline(renderer, left, y + 25, this.panelW - 20, 24, 3);
+         String value = input == this.editing ? this.textBuffer + "|" : input.get();
+         if (input == this.editing) while (value.length() > 1 && renderer.textWidth(value) > this.panelW - 38) value = value.substring(1);
+         Widgets.trimmed(renderer, value, left + 8, centerY(y + 25, 24, renderer.textHeight()), this.panelW - 38, TEXT);
+         return left;
       }
-      return drawRight(renderer, "[ Run ]", right, textY, maxValueWidth, theme.accent);
+      if (setting instanceof GuiSetting.Color color) {
+         renderer.roundedRect(right - 23, centerY(y, 30, 12), 23, 12, 3, color.get());
+         return drawRight(renderer, color.hex(), right - 30, textY, this.panelW * 0.5F, TEXT);
+      }
+      float left = this.panelX + 8;
+      outline(renderer, left, y + 3, this.panelW - 20, 24, 3);
+      Widgets.trimmed(renderer, setting.label, left + 8, textY, this.panelW - 48, TEXT);
+      chevron(renderer, right - 17, y + 15);
+      return right - 24;
    }
 
-   private void valueBackground(GuiRenderer renderer, Theme theme, float left, float y, float width) {
-      float top = centerY(y, ROW_HEIGHT, 16);
-      renderer.roundedRect(left, top, width, 16, 0, theme.header);
+   private void drawNumberValue(GuiRenderer renderer, GuiSetting.Number number, String display, float x, float y, float width) {
+      this.numberBoxes.put(number, new float[]{x, y + 2, width, 25});
+      String text = number == this.editingNumber ? this.textBuffer + "|" : display;
+      while (number == this.editingNumber && text.length() > 1 && renderer.textWidth(text) * 0.85F > width) text = text.substring(1);
+      text = renderer.trim(text, width / 0.85F);
+      renderer.scaledText(text, x + width - renderer.textWidth(text) * 0.85F, y + 13, 0.85F, TEXT);
    }
 
-   private float drawValueField(GuiRenderer renderer, Theme theme, String text, float right,
-                                float y, float maxWidth, int color, boolean dropdown) {
-      float arrowWidth = dropdown ? 14.0F : 0.0F;
-      float width = Math.min(maxWidth, Math.max(42.0F, renderer.textWidth(text) + 12.0F + arrowWidth));
-      this.valueBackground(renderer, theme, right - width, y, width);
-      drawRight(renderer, text, right - 6.0F - arrowWidth, centerY(y, ROW_HEIGHT, renderer.textHeight()),
-         width - 12.0F - arrowWidth, color);
-      if (dropdown) renderer.text("v", right - 10.0F, centerY(y, ROW_HEIGHT, renderer.textHeight()), theme.dim);
-      return right - width;
+   private float[] rangePositions(GuiSetting.Range range) {
+      float lower = sliderLeft(0) + sliderWidth() * UiLayout.clamp(range.lower.progress(), 0, 1);
+      float upper = sliderLeft(0) + sliderWidth() * UiLayout.clamp(range.upper.progress(), 0, 1);
+      if (upper - lower < 18) {
+         float middle = (lower + upper) / 2;
+         lower = Math.max(sliderLeft(0), Math.min(sliderLeft(0) + sliderWidth() - 18, middle - 9));
+         upper = lower + 18;
+      }
+      return new float[]{lower, upper};
    }
 
+   private static void outline(GuiRenderer renderer, float x, float y, float width, float height, float radius) {
+      renderer.roundedRect(x, y, width, height, radius, LINE);
+      renderer.roundedRect(x + 1, y + 1, width - 2, height - 2, Math.max(0, radius - 1), 0xFF181818);
+   }
+
+   private static void drawToggle(GuiRenderer renderer, float x, float y, boolean enabled) {
+      renderer.roundedRect(x, y, 23, 12, 6, enabled ? PINK : 0xFF343434);
+      renderer.circle(x + (enabled ? 17 : 6), y + 6, 4, BODY);
+   }
+
+   private static void chevron(GuiRenderer renderer, float x, float y) {
+      for (int i = 0; i < 4; i++) {
+         renderer.roundedRect(x - 3 + i, y - 1 + i * 0.5F, 1, 1, 0, TEXT);
+         renderer.roundedRect(x + 3 - i, y - 1 + i * 0.5F, 1, 1, 0, TEXT);
+      }
+   }
+
+   private static void drawScrollbar(GuiRenderer renderer, float x, float y, float height, float scroll, float maximum) {
+      float thumb = Math.min(height, Math.max(12, height * height / (height + maximum)));
+      renderer.roundedRect(x, y, 2, height, 0, LINE);
+      renderer.roundedRect(x, y + (height - thumb) * scroll / maximum, 2, thumb, 0, PINK);
+   }
+
+   private static void triangle(GuiRenderer renderer, float point, float center, boolean right) {
+      for (int row = 0; row < 16; row++) {
+         float width = Math.max(1, 8 * (1 - Math.abs(row - 7.5F) / 8));
+         renderer.roundedRect(right ? point - 8 : point + 8 - width, center - 8 + row, width, 1, 0, PINK);
+      }
+   }
+
+   private void drawHeaderMenu(GuiRenderer renderer, float mouseX, float mouseY) {
+      this.headerMenuBoxes.clear();
+      if (!this.headerMenu) return;
+      float x = this.panelX + this.panelW - 114, y = this.panelY + 32;
+      renderer.roundedRect(x, y, 110, 76, 3, LINE);
+      renderer.roundedRect(x + 1, y + 1, 108, 74, 2, BODY);
+      String[] labels = {this.module != null && this.module.isEnabled() ? "Disable module" : "Enable module", "Bind", "Back"};
+      for (int i = 0; i < labels.length; i++) {
+         float top = y + 2 + i * 24;
+         float[] box = new float[]{x + 2, top, 106, 24};
+         this.headerMenuBoxes.add(box);
+         if (UiLayout.contains(mouseX, mouseY, box[0], top, box[2], box[3])) renderer.roundedRect(box[0], top, box[2], box[3], 0, DARK);
+         renderer.text(labels[i], x + 9, centerY(top, 24, renderer.textHeight()), i == 1 && this.firstBind() == null ? 0xFF505050 : TEXT);
+      }
+   }
+
+   private GuiSetting.Keybind firstBind() {
+      for (GuiSetting setting : this.settings) if (setting instanceof GuiSetting.Keybind bind && bind.isVisible()) return bind;
+      return null;
+   }
+
+   private GuiSetting.Number numberAt(float x, float y) {
+      for (var entry : this.numberBoxes.entrySet()) {
+         float[] box = entry.getValue();
+         if (UiLayout.contains(x, y, box[0], box[1], box[2], box[3])) return entry.getKey();
+      }
+      return null;
+   }
    private static float centerY(float top, float height, float contentHeight) {
       return top + (height - contentHeight) / 2.0F;
    }
@@ -296,9 +392,9 @@ public final class SettingsScreen extends PortableScreen {
       return left;
    }
 
-   private float controlRight() { return this.contentX + this.contentW - 12; }
+   private float controlRight() { return this.contentX + this.contentW - 8; }
 
-   private float sliderWidth() { return this.controlRight() - this.numberColumnWidth() - 10 - this.sliderLeft(0); }
+   private float sliderWidth() { return this.panelW - 24; }
 
    private float numberColumnWidth() { return Math.min(60, this.contentW * 0.20F); }
 
@@ -307,7 +403,7 @@ public final class SettingsScreen extends PortableScreen {
    }
 
    private float sliderLeft(float valueWidth) {
-      return this.contentX + this.contentW * 0.48F;
+      return this.panelX + 12;
    }
 
    private void drawAdvanced(GuiRenderer renderer, GuiRenderContext context,
@@ -320,7 +416,7 @@ public final class SettingsScreen extends PortableScreen {
       String label = (this.advancedOpen ? "v Advanced (" : "> Advanced (") + this.advancedCount() + ")";
       renderer.pushClip(this.contentX, this.bodyTop, this.contentW, this.bodyBottom - this.bodyTop);
       renderer.text(label, this.contentX + 20, centerY(y, 14.0F, renderer.textHeight()),
-         hover ? context.theme.text : context.theme.dim);
+         hover ? TEXT : TEXT);
       renderer.popClip();
    }
 
@@ -345,7 +441,7 @@ public final class SettingsScreen extends PortableScreen {
       }
       y = Math.max(this.panelY + 4.0F, y);
 
-      renderer.roundedRect(x, y, width, height, 3.0F, context.theme.panel);
+      renderer.roundedRect(x, y, width, height, 3.0F, BODY);
       renderer.roundedRect(x, y, width, height, 3.0F, 0x33000000);
       this.modeOptionBoxes.clear();
       String selected = this.openMode.get();
@@ -354,18 +450,18 @@ public final class SettingsScreen extends PortableScreen {
          float optionY = y + 3.0F + index * MODE_ROW_HEIGHT;
          boolean hover = UiLayout.contains(mouseX, mouseY, x, optionY, width, MODE_ROW_HEIGHT);
          if (hover) {
-            renderer.roundedRect(x + 2.0F, optionY, width - 4.0F, 14.0F, 2.0F, context.theme.rowHover);
+            renderer.roundedRect(x + 2.0F, optionY, width - 4.0F, MODE_ROW_HEIGHT, 2.0F, DARK);
          }
          if (option.equals(selected)) {
-            renderer.roundedRect(x + 2.0F, optionY, 2.0F, 14.0F, 1.0F, context.theme.accent);
+            renderer.roundedRect(x + 2.0F, optionY, 2.0F, MODE_ROW_HEIGHT, 1.0F, PINK);
          }
-         Widgets.trimmed(renderer, option, x + 8.0F, centerY(optionY, 14.0F, renderer.textHeight()), width - 16.0F,
-            option.equals(selected) ? context.theme.text : context.theme.dim);
+         Widgets.trimmed(renderer, option, x + 8.0F, centerY(optionY, MODE_ROW_HEIGHT, renderer.textHeight()), width - 16.0F,
+            option.equals(selected) ? PINK : TEXT);
          this.modeOptionBoxes.add(new float[]{x, optionY, width, MODE_ROW_HEIGHT});
       }
       if (maxOffset > 0) {
-         Widgets.scrollbar(renderer, x + width - 4.0F, y + 3.0F, 2.0F,
-            visibleRows * MODE_ROW_HEIGHT, this.modeOffset, maxOffset, context.theme);
+         drawScrollbar(renderer, x + width - 4, y + 3,
+            visibleRows * MODE_ROW_HEIGHT, this.modeOffset, maxOffset);
       }
    }
 
@@ -380,6 +476,21 @@ public final class SettingsScreen extends PortableScreen {
 
    @Override public boolean mouseClicked(float mouseX, float mouseY, int button, boolean doubleClick) {
       this.layout();
+      if (this.headerMenu) {
+         for (int index = 0; index < this.headerMenuBoxes.size(); index++) {
+            float[] box = this.headerMenuBoxes.get(index);
+            if (!UiLayout.contains(mouseX, mouseY, box[0], box[1], box[2], box[3])) continue;
+            if (button == 1) { this.host.copyText(index == 0 ? "Enabled" : index == 1 ? "Bind" : "Back"); return true; }
+            if (button != 0) return true;
+            this.headerMenu = false;
+            if (index == 0 && this.module != null && this.module.canToggle()) { this.module.toggle(); this.host.save(); }
+            if (index == 1) this.capturing = this.firstBind();
+            if (index == 2) this.host.back();
+            return true;
+         }
+         this.headerMenu = false;
+         return true;
+      }
       if (button == 1 && this.capturing == null) {
          if (this.openMode != null) {
             for (int index = 0; index < this.modeOptionBoxes.size(); index++) {
@@ -396,8 +507,10 @@ public final class SettingsScreen extends PortableScreen {
                float[] box = this.rowBoxes.get(index);
                if (!UiLayout.contains(mouseX, mouseY, box[0], box[1], box[2], box[3])) continue;
                GuiSetting setting = this.boxRows.get(index);
+               GuiSetting.Number number = this.numberAt(mouseX, mouseY);
+               if (number != null) { this.host.copyText(number == this.editingNumber ? this.textBuffer : number.display()); return true; }
                float valueLeft = this.controlLefts.getOrDefault(setting, this.controlRight());
-               boolean label = mouseX < valueLeft;
+               boolean label = setting instanceof GuiSetting.Text ? mouseY < box[1] + 25 : mouseX < valueLeft;
                this.host.copyText(label ? setting.label : this.copyValue(setting));
                return true;
             }
@@ -441,13 +554,14 @@ public final class SettingsScreen extends PortableScreen {
          this.commitText();
       }
 
-      if (UiLayout.contains(mouseX, mouseY, this.panelX + 4, this.panelY + 3, 18, 22)) {
-         this.host.back();
+      if (UiLayout.contains(mouseX, mouseY, this.panelX + this.panelW - 31, this.panelY + 3, 27, 30)) {
+         this.headerMenu = true;
          return true;
       }
-      if (this.module != null && this.module.canToggle() && UiLayout.contains(mouseX, mouseY,
-         this.panelX + this.panelW - 34, this.panelY + 3, 28, 22)) {
-         this.module.toggle(); this.host.save(); return true;
+      if (UiLayout.contains(mouseX, mouseY, this.panelX + this.panelW - 56, this.panelY + 5, 20, 20)) {
+         this.capturing = this.firstBind();
+         if (this.capturing == null) this.headerMenu = true;
+         return true;
       }
 
       if (mouseY < this.bodyTop || mouseY > this.bodyBottom) { return true; }
@@ -469,17 +583,20 @@ public final class SettingsScreen extends PortableScreen {
             this.host.save();
             this.rebuildRows();
             this.layout();
-         } else if (setting instanceof GuiSetting.Number) {
-            GuiSetting.Number number = (GuiSetting.Number)setting;
-            float valueWidth = this.numberValueWidth(this.host.renderer(), number);
-            float barX = this.sliderLeft(valueWidth);
-            if (doubleClick && mouseX >= this.controlRight() - valueWidth && mouseX <= this.controlRight()) {
+         } else if (setting instanceof GuiSetting.Number || setting instanceof GuiSetting.Range) {
+            GuiSetting.Number number = this.numberAt(mouseX, mouseY);
+            if (doubleClick && number != null) {
                this.editingNumber = number;
                this.textBuffer = number.integer ? Long.toString((long)number.get()) : Double.toString(number.get());
                this.replaceNumberOnType = true;
-            } else if (mouseX >= barX && mouseX <= barX + this.sliderWidth()) {
-               this.dragging = number;
-               this.updateSlider(number, mouseX);
+            } else if (mouseY >= box[1] + 26 && mouseX >= this.sliderLeft(0) - 8 && mouseX <= this.sliderLeft(0) + this.sliderWidth() + 8) {
+               this.draggingRange = setting instanceof GuiSetting.Range range ? range : null;
+               if (this.draggingRange != null) {
+                  float[] positions = this.rangePositions(this.draggingRange);
+                  this.dragging = Math.abs(mouseX - positions[0]) < Math.abs(mouseX - positions[1])
+                     ? this.draggingRange.lower : this.draggingRange.upper;
+               } else this.dragging = (GuiSetting.Number)setting;
+               this.updateSlider(this.dragging, mouseX);
             }
          } else if (setting instanceof GuiSetting.Mode) {
             this.openMode = (GuiSetting.Mode)setting;
@@ -513,12 +630,19 @@ public final class SettingsScreen extends PortableScreen {
 
    private void updateSlider(GuiSetting.Number number, float mouseX) {
       float barX = this.sliderLeft(this.numberValueWidth(this.host.renderer(), number));
-      number.setProgress((mouseX - barX) / this.sliderWidth());
+      float progress = UiLayout.clamp((mouseX - barX) / this.sliderWidth(), 0, 1);
+      if (this.draggingRange == null) number.setProgress(progress);
+      else {
+         double value = number.min + (number.max - number.min) * progress;
+         number.set(number == this.draggingRange.lower ? Math.min(value, this.draggingRange.upper.get())
+            : Math.max(value, this.draggingRange.lower.get()));
+      }
    }
 
    private String copyValue(GuiSetting setting) {
       if (setting instanceof GuiSetting.Text text) return text == this.editing ? this.textBuffer : text.get();
       if (setting instanceof GuiSetting.Number number) return number == this.editingNumber ? this.textBuffer : number.display();
+      if (setting instanceof GuiSetting.Range range) return range.display(range.lower) + " - " + range.display(range.upper);
       if (setting instanceof GuiSetting.Mode mode) return mode.get();
       if (setting instanceof GuiSetting.Keybind keybind) return keybind.display(this.host.keyNames());
       if (setting instanceof GuiSetting.Color color) return color.hex();
@@ -528,11 +652,7 @@ public final class SettingsScreen extends PortableScreen {
 
    private boolean overNumberValue(GuiSetting.Number number, float mouseX, float mouseY) {
       if (mouseY < this.bodyTop || mouseY > this.bodyBottom) { return false; }
-      int index = this.boxRows.indexOf(number);
-      if (index < 0) { return false; }
-      float width = this.numberValueWidth(this.host.renderer(), number);
-      return UiLayout.contains(mouseX, mouseY, this.controlRight() - width,
-         this.rowBoxes.get(index)[1], width, this.rowHeight(number));
+      return this.numberAt(mouseX, mouseY) == number;
    }
 
    public void mouseDragged(float mouseX, float mouseY, int button) {
@@ -542,6 +662,7 @@ public final class SettingsScreen extends PortableScreen {
    public void mouseReleased(float mouseX, float mouseY, int button) {
       if (this.dragging != null) {
          this.dragging = null;
+         this.draggingRange = null;
          this.host.save();
       }
    }
@@ -551,6 +672,7 @@ public final class SettingsScreen extends PortableScreen {
    }
 
    @Override public boolean keyPressed(char typedChar, int keyCode, int bindingKey) {
+      if (this.headerMenu && keyCode == 1) { this.headerMenu = false; return true; }
 
       if (this.openMode != null && keyCode == 1) {
          this.openMode = null;

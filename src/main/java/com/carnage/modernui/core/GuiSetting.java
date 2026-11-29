@@ -122,6 +122,26 @@ public abstract class GuiSetting {
       }
    }
 
+   /** A presentation-only pair; both original setters and visibility rules remain in charge. */
+   public static final class Range extends GuiSetting {
+      public final Number lower;
+      public final Number upper;
+
+      public Range(String label, Number lower, Number upper) {
+         super(lower.id + ":" + upper.id, label);
+         this.lower = lower;
+         this.upper = upper;
+         if (lower.isAdvanced()) advanced();
+         description(lower.description());
+      }
+
+      public String display(Number number) {
+         String value = number.display();
+         return label.equalsIgnoreCase(number.suffix.strip()) && !number.suffix.isEmpty()
+            ? value.substring(0, value.length() - number.suffix.length()) : value;
+      }
+   }
+
    public static final class Mode extends GuiSetting {
       private final List<String> options;
       private final Supplier<String> getter;
