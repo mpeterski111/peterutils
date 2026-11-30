@@ -24,7 +24,7 @@ public final class SettingsScreen extends PortableScreen {
    private static final float ROW_GAP = 0.0F;
    private static final float CONTROL_GAP = 8.0F;
    private static final float MODE_ROW_HEIGHT = 24.0F;
-   private static final int PINK = 0xFFE86098;
+   private int accent = 0xFFE86098;
    private static final int BODY = 0xFF141414;
    private static final int TEXT = 0xFF909090;
    private static final int LINE = 0xFF282828;
@@ -177,21 +177,22 @@ public final class SettingsScreen extends PortableScreen {
 
    public void render(GuiRenderContext context, float mouseX, float mouseY) {
       this.layout();
+      this.accent = 0xFF000000 | this.host.settingsAccent() & 0xFFFFFF;
       Theme theme = context.theme;
       GuiRenderer renderer = context.renderer;
       renderer.settingsFont();
       renderer.background(theme);
       renderer.beginFrame(context.viewport);
       renderer.roundedRect(this.panelX, this.panelY, this.panelW, this.panelH, 0, BODY);
-      renderer.roundedRect(this.panelX, this.panelY, this.panelW, 35, 0, PINK);
+      renderer.roundedRect(this.panelX, this.panelY, this.panelW, 35, 0, this.accent);
       Widgets.trimmed(renderer, this.capturing != null ? "Press a key..." : this.module == null ? "Settings" : this.module.name,
-         this.panelX + 9, centerY(this.panelY, 35, renderer.textHeight()), this.panelW - 69, 0xFF30232B);
+         this.panelX + 9, centerY(this.panelY, 35, renderer.textHeight()), this.panelW - 69, com.carnage.modernui.core.ColorUtil.headerInk(this.accent, 0xFF30232B));
       float iconX = this.panelX + this.panelW - 56;
       renderer.roundedRect(iconX, this.panelY + 5, 20, 20, 3, this.firstBind() == null ? 0x22FFFFFF : 0x44FFFFFF);
-      renderer.roundedRect(iconX + 6, this.panelY + 9, 8, 11, 2, 0xFF4D293B);
-      renderer.roundedRect(iconX + 7, this.panelY + 10, 6, 9, 1, PINK);
-      renderer.roundedRect(iconX + 9, this.panelY + 10, 2, 4, 0, 0xFF4D293B);
-      for (int dot = 0; dot < 3; dot++) renderer.circle(this.panelX + this.panelW - 19, this.panelY + 10 + dot * 6, 1.4F, 0xFF4D293B);
+      renderer.roundedRect(iconX + 6, this.panelY + 9, 8, 11, 2, com.carnage.modernui.core.ColorUtil.headerInk(this.accent, 0xFF4D293B));
+      renderer.roundedRect(iconX + 7, this.panelY + 10, 6, 9, 1, this.accent);
+      renderer.roundedRect(iconX + 9, this.panelY + 10, 2, 4, 0, com.carnage.modernui.core.ColorUtil.headerInk(this.accent, 0xFF4D293B));
+      for (int dot = 0; dot < 3; dot++) renderer.circle(this.panelX + this.panelW - 19, this.panelY + 10 + dot * 6, 1.4F, com.carnage.modernui.core.ColorUtil.headerInk(this.accent, 0xFF4D293B));
       this.drawRows(renderer, context, mouseX, mouseY);
       this.drawAdvanced(renderer, context, mouseX, mouseY);
       this.drawModePopup(renderer, context, mouseX, mouseY);
@@ -269,7 +270,7 @@ public final class SettingsScreen extends PortableScreen {
          drawNumberValue(renderer, number, number.display(), right - 64, y, 64);
          float valueX = sliderLeft(0) + this.sliderWidth() * UiLayout.clamp(number.progress(), 0, 1);
          renderer.roundedRect(sliderLeft(0), y + 38, sliderWidth(), 2, 0, LINE);
-         renderer.roundedRect(sliderLeft(0), y + 38, valueX - sliderLeft(0), 2, 0, PINK);
+         renderer.roundedRect(sliderLeft(0), y + 38, valueX - sliderLeft(0), 2, 0, this.accent);
          triangle(renderer, valueX, y + 39, true);
          return right - 64;
       }
@@ -279,7 +280,7 @@ public final class SettingsScreen extends PortableScreen {
          renderer.scaledText("↔", right - 58, y + 13, 0.85F, 0xFF505050);
          float[] positions = rangePositions(range);
          renderer.roundedRect(sliderLeft(0), y + 38, sliderWidth(), 2, 0, LINE);
-         renderer.roundedRect(positions[0], y + 38, positions[1] - positions[0], 2, 0, PINK);
+         renderer.roundedRect(positions[0], y + 38, positions[1] - positions[0], 2, 0, this.accent);
          triangle(renderer, positions[0], y + 39, true);
          triangle(renderer, positions[1], y + 39, false);
          return right - 108;
@@ -327,8 +328,8 @@ public final class SettingsScreen extends PortableScreen {
       renderer.roundedRect(x + 1, y + 1, width - 2, height - 2, Math.max(0, radius - 1), 0xFF181818);
    }
 
-   private static void drawToggle(GuiRenderer renderer, float x, float y, boolean enabled) {
-      renderer.roundedRect(x, y, 23, 12, 6, enabled ? PINK : 0xFF343434);
+   private void drawToggle(GuiRenderer renderer, float x, float y, boolean enabled) {
+      renderer.roundedRect(x, y, 23, 12, 6, enabled ? this.accent : 0xFF343434);
       renderer.circle(x + (enabled ? 17 : 6), y + 6, 4, BODY);
    }
 
@@ -339,16 +340,16 @@ public final class SettingsScreen extends PortableScreen {
       }
    }
 
-   private static void drawScrollbar(GuiRenderer renderer, float x, float y, float height, float scroll, float maximum) {
+   private void drawScrollbar(GuiRenderer renderer, float x, float y, float height, float scroll, float maximum) {
       float thumb = Math.min(height, Math.max(12, height * height / (height + maximum)));
       renderer.roundedRect(x, y, 2, height, 0, LINE);
-      renderer.roundedRect(x, y + (height - thumb) * scroll / maximum, 2, thumb, 0, PINK);
+      renderer.roundedRect(x, y + (height - thumb) * scroll / maximum, 2, thumb, 0, this.accent);
    }
 
-   private static void triangle(GuiRenderer renderer, float point, float center, boolean right) {
+   private void triangle(GuiRenderer renderer, float point, float center, boolean right) {
       for (int row = 0; row < 16; row++) {
          float width = Math.max(1, 8 * (1 - Math.abs(row - 7.5F) / 8));
-         renderer.roundedRect(right ? point - 8 : point + 8 - width, center - 8 + row, width, 1, 0, PINK);
+         renderer.roundedRect(right ? point - 8 : point + 8 - width, center - 8 + row, width, 1, 0, this.accent);
       }
    }
 
@@ -453,10 +454,10 @@ public final class SettingsScreen extends PortableScreen {
             renderer.roundedRect(x + 2.0F, optionY, width - 4.0F, MODE_ROW_HEIGHT, 2.0F, DARK);
          }
          if (option.equals(selected)) {
-            renderer.roundedRect(x + 2.0F, optionY, 2.0F, MODE_ROW_HEIGHT, 1.0F, PINK);
+            renderer.roundedRect(x + 2.0F, optionY, 2.0F, MODE_ROW_HEIGHT, 1.0F, this.accent);
          }
          Widgets.trimmed(renderer, option, x + 8.0F, centerY(optionY, MODE_ROW_HEIGHT, renderer.textHeight()), width - 16.0F,
-            option.equals(selected) ? PINK : TEXT);
+            option.equals(selected) ? this.accent : TEXT);
          this.modeOptionBoxes.add(new float[]{x, optionY, width, MODE_ROW_HEIGHT});
       }
       if (maxOffset > 0) {

@@ -22,4 +22,16 @@ public final class ColorUtil {
    public static String hex(int argb) {
       return String.format("#%08X", argb);
    }
+
+   /** Chooses readable header text from relative sRGB luminance. */
+   public static int headerInk(int background, int darkInk) {
+      double luminance = 0.2126 * linear(background >> 16 & 255)
+         + 0.7152 * linear(background >> 8 & 255) + 0.0722 * linear(background & 255);
+      return luminance > 0.179 ? darkInk : 0xFFF4F4F4;
+   }
+
+   private static double linear(int channel) {
+      double value = channel / 255.0;
+      return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+   }
 }

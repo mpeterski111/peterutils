@@ -16,6 +16,7 @@ public final class SettingsLayoutChecks {
         checkCompactLayout();
         checkRanges();
         checkHeaderControls();
+        checkAccentColors();
         check(SettingsTypeface.HEIGHT >= 10 && SettingsTypeface.BASELINE > 0,
             "the bundled settings font loads and supplies usable ink metrics");
         CopyableText hits = new CopyableText();
@@ -104,6 +105,30 @@ public final class SettingsLayoutChecks {
         check(actions[0] == 1, "left-click dropdown selection still works");
     }
     static void check(boolean condition, String message) { if (!condition) throw new AssertionError(message); }
+
+    private static void checkAccentColors() {
+        Host host = new Host(640, 600, new Renderer(13));
+        GuiModule module = new GuiModule("accent", "Accent", "", "General", false, () -> true, value -> {});
+        module.add(new GuiSetting.Toggle("toggle", "Toggle", () -> true, value -> {}));
+        module.add(new GuiSetting.Number("number", "Number", 0, 100, true, "", () -> 50, value -> {}));
+        module.add(new GuiSetting.Mode("mode", "Mode", List.of("One", "Two"), () -> "One", value -> {}));
+        SettingsScreen screen = new SettingsScreen(host, module);
+        screen.init();
+        for (int color : new int[]{0x1565C0, 0x000000, 0xFFFFFF, 0x1935D0C0}) {
+            host.accent = color;
+            host.draw(screen);
+            int opaque = 0xFF000000 | color & 0xFFFFFF;
+            check(host.renderer.paints.stream().filter(paint -> paint == opaque).count() > 4,
+                "the selected accent reaches the header, toggle and slider controls");
+            check(!host.renderer.paints.contains(0xFFE86098), "custom accents replace every fixed pink highlight");
+            float[] mode = screen.rowHitboxes().get(2);
+            screen.mouseClicked(mode[0] + 15, mode[1] + 15, 0); host.draw(screen);
+            check(!host.renderer.paints.contains(0xFFE86098), "dropdown highlights use the selected accent");
+            screen.keyPressed('\0', 1);
+        }
+        check(ColorUtil.headerInk(0xFF000000, 0xFF30232B) == 0xFFF4F4F4, "dark accents receive light header text");
+        check(ColorUtil.headerInk(0xFFFFFFFF, 0xFF30232B) == 0xFF30232B, "light accents receive dark header text");
+    }
 
     private static void checkRanges() {
         Host host = new Host(640, 600, new Renderer(13));
@@ -211,14 +236,15 @@ public final class SettingsLayoutChecks {
         record Text(String value, float x, float y) { }
         final int fontHeight;
         final List<Text> texts = new ArrayList<>();
+        final List<Integer> paints = new ArrayList<>();
         Renderer(int fontHeight) { this.fontHeight = fontHeight; }
         Text find(String value) { return texts.stream().filter(t -> t.value.equals(value)).reduce((first, second) -> second).orElseThrow(); }
-        public void background(Theme theme) { texts.clear(); }
+        public void background(Theme theme) { texts.clear(); paints.clear(); }
         public void beginFrame(GuiViewport viewport) { }
         public void endFrame() { }
-        public void roundedRect(float x, float y, float w, float h, float r, int color) { }
-        public void circle(float x, float y, float r, int color) { }
-        public void text(String text, float x, float y, int color) { texts.add(new Text(text, x, y)); }
+        public void roundedRect(float x, float y, float w, float h, float r, int color) { paints.add(color); }
+        public void circle(float x, float y, float r, int color) { paints.add(color); }
+        public void text(String text, float x, float y, int color) { texts.add(new Text(text, x, y)); paints.add(color); }
         public int textWidth(String text) { return text.length() * 6; }
         public float textHeight() { return fontHeight; }
         public void pushClip(float x, float y, float w, float h) { }
@@ -230,6 +256,7 @@ public final class SettingsLayoutChecks {
         final Renderer renderer;
         String copied = "";
         int backs;
+        int accent = 0xFFE86098;
         Host(int w, int h, Renderer renderer) { this.viewport = GuiViewport.of(w, h); this.renderer = renderer; }
         void draw(SettingsScreen screen) {
             screen.render(new GuiRenderContext(renderer, viewport, theme(), Branding.of("PeterUtils", ""), keyNames(), 0), -1, -1);
@@ -238,6 +265,7 @@ public final class SettingsLayoutChecks {
         public GuiViewport viewport() { return viewport; }
         public ClientGuiAdapter adapter() { return ADAPTER; }
         public Theme theme() { return ThemeCatalog.defaults().get(1); }
+        public int settingsAccent() { return accent; }
         public KeyNames keyNames() { return key -> "Unbound"; }
         public float deltaSeconds() { return 0; }
         public long nowMillis() { return 0; }

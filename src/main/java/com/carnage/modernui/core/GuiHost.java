@@ -16,6 +16,8 @@ public interface GuiHost {
 
    Theme theme();
 
+   default int settingsAccent() { return 0xFFE86098; }
+
    KeyNames keyNames();
 
    float deltaSeconds();

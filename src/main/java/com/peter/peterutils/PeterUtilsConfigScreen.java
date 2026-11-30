@@ -120,6 +120,11 @@ public final class PeterUtilsConfigScreen extends Screen implements GuiHost {
     @Override public GuiViewport viewport() { return viewport; }
     @Override public ClientGuiAdapter adapter() { return adapter; }
     @Override public Theme theme() { return adapter.currentTheme(); }
+    @Override public int settingsAccent() {
+        var style = GuiStyleConfig.get();
+        boolean custom = style.customAccent == null ? style.accentRgb != GuiStyleConfig.DEFAULT_ACCENT : style.customAccent;
+        return custom ? 0xFF000000 | style.accentRgb & 0xFFFFFF : GuiHost.super.settingsAccent();
+    }
     @Override public KeyNames keyNames() { return adapter.keyNames(); }
     @Override public float deltaSeconds() { return frameSeconds; }
     @Override public long nowMillis() { return System.nanoTime() / 1_000_000; }
