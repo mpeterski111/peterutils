@@ -2,6 +2,17 @@
 
 This file records the changes made during development and the reason for each change.
 
+## 2026-12-06
+
+- Reviewed the tracked-file inventory and all 73 original main-branch commits.
+- Made historical messages lowercase while preserving authorship, dates and file trees.
+- Fixed a teammate's device completion clearing the local Simon Says start time.
+- Fixed M4 Macro and Hide Tooltip toggling after closing chat with their keys held.
+- Added a kick-list save fallback for file systems without atomic moves.
+- Repaired the version baseline after the history rewrite and stopped tracking local build output/backups.
+- Added bytecode checks for every registered mixin, packaged resource checks and toggle-key regression checks.
+- See audit/review-2026-12-06.txt for coverage and limitations.
+
 ## 2026-12-05
 
 - Added persistent room highlights and outline-only dungeon waypoints with `/highlight` and `/dhighlight`, including boss rooms and hiding highlights around the camera.

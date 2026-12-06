@@ -1,0 +1,57 @@
+peterutils repository review - 2026-12-06
+
+scope
+- inventoried every one of the 446 tracked files in the starting checkout,
+  including generated output, backups, resources, scripts and unrelated extras.
+- read every main-branch commit's message and changed-file list.
+- rewrote all 73 original commits with lowercase messages. three broad titles
+  were clarified. authors, dates, parent order and each commit's tree were kept.
+- used compiler checks across all source variants and targeted manual review of
+  initialization, configuration storage, input, chat filtering, timers,
+  rendering and room-marker lifecycle code. this is not a claim that every
+  line received a manual review or that the repository has no remaining bugs.
+
+fixes
+- another player's device completion no longer clears the local simon says
+  timer's start time.
+- m4 macro and hide tooltip track bound keys while chat/settings are open.
+  closing a screen while holding the key no longer creates a fresh toggle.
+- kick-list saving falls back to a normal replacement when the file system
+  reports that atomic moves are unsupported. other save failures still fail.
+- git-based versioning points to the rewritten baseline commit, so the build
+  does not depend on history that exists only in an old backup branch.
+- removed tracked build caches, compiled output, local backups and an empty
+  stray file from the current tree. local copies were retained. historical
+  snapshots were preserved, rather than deleting these files from old commits.
+
+verification
+- checkMixinTargets reads every registered mixin's annotations and the actual
+  minecraft bytecode. it checks target classes, shadow/accessor fields,
+  invokers, injection selectors and required invocation hooks.
+- checkResources decodes all 50 packaged pngs, parses four json resources and
+  loads the bundled ttf. cape aspect ratios are checked as well.
+- checkToggleKeys covers held keys across chat/settings close, key release,
+  new presses and repeat prevention using the shared state used by both mods.
+- the other existing checks cover simon says, party kick, terminal timing,
+  dragon packets/spawns, relic timing, sound replacement, settings layout,
+  warp cooldown, star mobs, chat cursor hooks, room highlights and etherwarp.
+- see the validation record in WORKLOG.md for the three-version build result.
+
+limits
+- minecraft was not launched. actual server cues, rendering in a running
+  client and compatibility with third-party mods require in-game verification.
+- bytecode hook checks do not perform a full mixin transformation or simulate
+  all the effects of other mods transforming those same classes.
+- historical snapshots were reviewed for scope and messages, not built one
+  by one. all supported versions are built from the final reviewed source.
+- unrelated browser-extension extras were inventoried and structurally read;
+  their browser behavior was not tested or changed.
+
+reproducibility
+- tools/review-repository.ps1 reads every committed blob with git cat-file,
+  validates text/json/powershell/png/archive structure where applicable,
+  records every commit and verifies lowercase messages without executing
+  scripts or code found in those blobs.
+- audit/repository-review.json records the starting snapshot and per-file,
+  per-commit coverage. hashes in the history map are before/after identifiers;
+  history rewriting itself did not change source or release contents.
