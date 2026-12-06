@@ -1,27 +1,34 @@
 package com.peter.peterutils.mixin.general.chatcopy;
 
-import com.peter.peterutils.MinecraftGuiAccess;
-import net.minecraft.client.Minecraft;
+import com.peter.peterutils.general.chat.ChatCursorState;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.TextCursorUtils;
-import net.minecraft.client.gui.screens.ChatScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
-@Mixin(TextCursorUtils.class)
+/** Hide the chat input's caret without changing its keyboard focus or selection. */
+@Mixin(EditBox.class)
 public abstract class ChatInputCursorMixin {
-    @Inject(method = "extractInsertCursor", at = @At("HEAD"), cancellable = true)
-    private static void peterutils$hideInsertCursor(GuiGraphicsExtractor graphics, int x, int y,
-                                                    int color, int height, CallbackInfo ci) {
-        if (MinecraftGuiAccess.screen(Minecraft.getInstance()) instanceof ChatScreen) ci.cancel();
+    @Redirect(
+        method = "extractWidgetRenderState",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/TextCursorUtils;isCursorVisible(J)Z")
+    )
+    private boolean peterutils$chatCursorVisible(long elapsed) {
+        return !ChatCursorState.isChatInput(this) && TextCursorUtils.isCursorVisible(elapsed);
     }
 
-    @Inject(method = "extractAppendCursor", at = @At("HEAD"), cancellable = true)
-    private static void peterutils$hideAppendCursor(GuiGraphicsExtractor graphics, Font font,
-                                                    int x, int y, int color, boolean shadow, CallbackInfo ci) {
-        if (MinecraftGuiAccess.screen(Minecraft.getInstance()) instanceof ChatScreen) ci.cancel();
+    @Redirect(method = "extractWidgetRenderState", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/gui/components/TextCursorUtils;extractInsertCursor(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V"))
+    private void peterutils$hideRenderedInsertCursor(GuiGraphicsExtractor graphics, int x, int y, int color, int height) {
+        if (!ChatCursorState.isChatInput(this)) TextCursorUtils.extractInsertCursor(graphics, x, y, color, height);
+    }
+
+    @Redirect(method = "extractWidgetRenderState", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/gui/components/TextCursorUtils;extractAppendCursor(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIIZ)V"))
+    private void peterutils$hideRenderedAppendCursor(GuiGraphicsExtractor graphics, Font font, int x, int y, int color, boolean shadow) {
+        if (!ChatCursorState.isChatInput(this)) TextCursorUtils.extractAppendCursor(graphics, font, x, y, color, shadow);
     }
 }
