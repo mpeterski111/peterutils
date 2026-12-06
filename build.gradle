@@ -6,7 +6,7 @@ def baseVersion = project.mod_version.toString()
 version = baseVersion
 if (file('.git').exists() && !gradle.startParameter.projectProperties.containsKey('mod_version')) {
 	// This commit was the last release built with the fixed 1.0.0 version.
-	def versionBaseline = 'c3b88d3a7fbdc35c290e119501c9b2e3753b3da9'
+	def versionBaseline = '029a982fce8ec53d493611ca96c40de649f6e6b8'
 	def gitVersion = providers.exec {
 		commandLine 'git', 'rev-list', '--first-parent', '--count', "${versionBaseline}..HEAD"
 		ignoreExitValue = true
@@ -177,3 +177,29 @@ tasks.register('checkEtherwarpFix', JavaExec) {
 }
 
 tasks.named('check') { dependsOn 'checkEtherwarpFix' }
+
+tasks.register('checkMixinTargets', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.MixinTargetChecks'
+}
+
+tasks.named('check') { dependsOn 'checkMixinTargets' }
+
+tasks.register('checkResources', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.ResourceChecks'
+	args file('src/main/resources').absolutePath
+	systemProperty 'java.awt.headless', 'true'
+}
+
+tasks.named('check') { dependsOn 'checkResources' }
+
+tasks.register('checkToggleKeys', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.general.input.ToggleKeyChecks'
+}
+
+tasks.named('check') { dependsOn 'checkToggleKeys' }
