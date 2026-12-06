@@ -11,112 +11,171 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.decoration.ArmorStand;
 
 import java.util.Locale;
-import java.util.regex.Pattern;
 
+// Spawn-timer logic adapted from NoammAddons M7Relics/F7Listener.
+// Original author: Noamm9 and contributors. License: CC0-1.0.
 public final class RelicTimer {
-    private static final RelicSpawnClock CLOCK = new RelicSpawnClock();
-    private static final Pattern PICKUP = Pattern.compile(
-        ".+ picked the Corrupted (?:Red|Blue|Green|Orange|Purple) Relic!"
-    );
+	private static final int SPAWN_TICKS = 61;
 
-    private static boolean necronPhase;
-    private static ClientLevel level;
+	private static ClientLevel trackedLevel;
+	private static long serverTicks;
+	private static long spawnAtTick = -1;
 
-    private RelicTimer() { }
+	private static boolean necronStarted;
+	private static boolean necronDead;
 
-    public static void register() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            syncLevel(client);
-            if (!CLOCK.visible() || client.level == null) return;
-            for (var entity : client.level.entitiesForRendering()) {
-                if (!(entity instanceof ArmorStand stand) || !stand.isAlive()) continue;
-                String name = stand.getItemBySlot(EquipmentSlot.HEAD).getHoverName().getString();
-                if (name.contains("Corrupted ") && name.endsWith(" Relic")) {
-                    CLOCK.spawned();
-                    return;
-                }
-            }
-        });
-    }
+	private RelicTimer() {}
 
-    private static void syncLevel(Minecraft client) {
-        if (client.level == level) return;
-        level = client.level;
-        necronPhase = false;
-        CLOCK.reset();
-    }
+	public static void register() {
+		ClientTickEvents.END_CLIENT_TICK.register(RelicTimer::syncWorld);
+	}
 
-    public static void onChat(Minecraft client, String message) {
-        if (!message.contains("Necron") && !message.contains("Relic")) return;
-        syncLevel(client);
-        String text = message.replaceAll("\u00a7[0-9a-fk-orA-FK-OR]", "").trim();
-        if (text.startsWith("[BOSS] Necron:")) {
-            necronPhase = true;
-        } else if (PICKUP.matcher(text).matches()) {
-            CLOCK.spawned();
-        }
-    }
+	private static void syncWorld(Minecraft client) {
+		if (trackedLevel == client.level) return;
 
-    public static void onSound(Minecraft client, ClientboundSoundPacket sound) {
-        if (sound.getVolume() != 15f || sound.getPitch() != 1f
-            || !SoundEvents.WITHER_HURT.location().equals(sound.getSound().value().location())) return;
-        syncLevel(client);
-        if (!RelicConfig.get().timerEnabled || !necronPhase || !PeterUtilsClient.isMasterSeven(client)) return;
-        // The death cue is earlier than the old dialogue trigger.
-        CLOCK.start(Math.clamp(RelicConfig.get().spawnTicks, 1, 200), System.nanoTime());
-    }
+		trackedLevel = client.level;
+		serverTicks = 0;
+		spawnAtTick = -1;
+		necronStarted = false;
+		necronDead = false;
+	}
 
-    public static void onServerTick() {
-        CLOCK.tick(System.nanoTime());
-    }
+	public static void onChat(Minecraft client, String message) {
+		syncWorld(client);
 
-    public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
-        if (!RelicConfig.get().timerEnabled || !CLOCK.visible() || level != client.level || client.player == null || MinecraftGuiAccess.hudHidden(client)
-            || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
+		if (!PeterUtilsClient.isMasterSeven(client)
+				|| !PeterUtilsClient.isBossStarted()) {
+			return;
+		}
 
-        int remaining = CLOCK.remaining();
-        String text;
-        if (remaining <= 0) {
-            text = "Waiting for relics";
-        } else if (RelicConfig.get().showMilliseconds) {
-            text = CLOCK.remainingMillis(System.nanoTime()) + "ms";
-        } else {
-            text = String.format(Locale.ROOT, "Relics in: %.2fs", remaining / 20.0);
-        }
-        Font font = client.font;
-        draw(graphics, font, text, hudX(client.getWindow().getGuiScaledWidth(), width(font, text)),
-            hudY(client.getWindow().getGuiScaledHeight()));
-    }
+		String plain = message
+				.replaceAll("(?i)§[0-9A-FK-OR]", "")
+				.trim();
 
-    public static String preview() {
-        return RelicConfig.get().showMilliseconds ? "253ms" : "Relics in: 3.5s";
-    }
+		if (plain.equals("[BOSS] Necron: ARGH!")) {
+			necronStarted = true;
+		}
+	}
 
-    public static void draw(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(x, y);
-        graphics.pose().scale(scale(), scale());
-        int rawWidth = font.width(text);
-        if (!RelicConfig.get().timerTransparentBackground) {
-            graphics.fill(0, 0, rawWidth + 6, font.lineHeight + 6, 0xB0101010);
-        }
-        graphics.text(font, text, 3, 3, 0xFF000000 | (RelicConfig.get().timerTextRgb & 0xFFFFFF), true);
-        graphics.pose().popMatrix();
-    }
+	public static void onSound(
+			Minecraft client,
+			ClientboundSoundPacket packet
+	) {
+		syncWorld(client);
 
-    public static float scale() { return Math.max(0.5f, Math.min(3f, RelicConfig.get().timerScale)); }
-    public static int width(Font font, String text) { return (int) Math.ceil((font.width(text) + 6) * scale()); }
-    public static int height(Font font) { return (int) Math.ceil((font.lineHeight + 6) * scale()); }
-    public static int hudX(int screenWidth, int width) {
-        int configured = RelicConfig.get().timerX;
-        return CpsHud.clampX(configured < 0 ? (screenWidth - width) / 2 : configured, screenWidth, width);
-    }
-    public static int hudY(int screenHeight) {
-        return CpsHud.clampY(RelicConfig.get().timerY, screenHeight, height(Minecraft.getInstance().font));
-    }
+		if (!necronStarted || necronDead) return;
 
+		if (!SoundEvents.WITHER_HURT.location().equals(
+				packet.getSound().value().location()
+		)) {
+			return;
+		}
+
+		if (packet.getVolume() != 15f) return;
+		if (packet.getPitch() != 1f) return;
+
+		necronDead = true;
+
+		if (RelicConfig.get().timerEnabled
+				&& PeterUtilsClient.isMasterSeven(client)) {
+			spawnAtTick = serverTicks + SPAWN_TICKS;
+		}
+	}
+
+	// Called by the existing server-tick hook.
+	public static void onServerTick() {
+		syncWorld(Minecraft.getInstance());
+		serverTicks++;
+	}
+
+	public static void render(
+			GuiGraphicsExtractor graphics,
+			Minecraft client
+	) {
+		syncWorld(client);
+
+		if (!RelicConfig.get().timerEnabled) return;
+		if (client.player == null) return;
+		if (MinecraftGuiAccess.hudHidden(client)) return;
+		if (MinecraftGuiAccess.screen(client)
+				instanceof PeterUtilsHudScreen) return;
+
+		long remaining = spawnAtTick - serverTicks;
+		if (remaining <= 0) return;
+
+		String text = String.format(
+				Locale.ROOT,
+				"%.2f",
+				remaining / 20.0
+		);
+
+		draw(
+				graphics,
+				client.font,
+				text,
+				hudX(graphics.guiWidth(), width(client.font, text)),
+				hudY(graphics.guiHeight())
+		);
+	}
+
+	// Methods below preserve compatibility with your HUD editor.
+
+	public static String preview() {
+		return "1.25";
+	}
+
+	public static float scale() {
+		return Math.clamp(
+				RelicConfig.get().timerScale,
+				0.5f,
+				3f
+		);
+	}
+
+	public static int width(Font font, String text) {
+		return (int) Math.ceil(font.width(text) * scale());
+	}
+
+	public static int height(Font font) {
+		return (int) Math.ceil(font.lineHeight * scale());
+	}
+
+	public static int hudX(int screenWidth, int textWidth) {
+		int configured = RelicConfig.get().timerX;
+
+		int x = configured < 0
+				? (screenWidth - textWidth) / 2
+				: configured;
+
+		return CpsHud.clampX(x, screenWidth, textWidth);
+	}
+
+	public static int hudY(int screenHeight) {
+		return CpsHud.clampY(
+				RelicConfig.get().timerY,
+				screenHeight,
+				height(Minecraft.getInstance().font)
+		);
+	}
+
+	public static void draw(
+			GuiGraphicsExtractor graphics,
+			Font font,
+			String text,
+			int x,
+			int y
+	) {
+		int color = 0xFF000000
+				| (RelicConfig.get().timerTextRgb & 0xFFFFFF);
+
+		graphics.pose().pushMatrix();
+		graphics.pose().translate(x, y);
+		graphics.pose().scale(scale(), scale());
+
+		graphics.text(font, text, 0, 0, color, true);
+
+		graphics.pose().popMatrix();
+	}
 }
