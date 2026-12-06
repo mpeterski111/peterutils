@@ -6,6 +6,7 @@ This file records the changes made during development and the reason for each ch
 
 - Scoped historical commit messages by feature and split the old combined timing commit into FastLeap, dragon, relic and shared-hook changes.
 - Changed version counting to use the original 22-commit baseline count instead of a commit hash, with a guard against shallow history.
+- Rebuilt 1.0.63 after the scoped-history update. All 16 checks passed for each of 26.1.2, 26.2 and 26.3, and release metadata was verified without launching Minecraft.
 - Reviewed the tracked-file inventory and all 73 original main-branch commits.
 - Made historical messages lowercase while preserving authorship, dates and file trees.
 - Fixed a teammate's device completion clearing the local Simon Says start time.

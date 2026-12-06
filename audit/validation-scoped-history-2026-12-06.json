@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-06",
+  "minecraftLaunched": false,
+  "runtimeSourceUnchanged": true,
+  "versions": [
+    {
+      "minecraft": "26.1.2",
+      "version": "1.0.63",
+      "build": "passed",
+      "checks": [
+        "checkChatCursor",
+        "checkDragonPackets",
+        "checkDragonSpawnTiming",
+        "checkEtherwarpFix",
+        "checkMixinTargets",
+        "checkPartyKick",
+        "checkRelicSpawnTiming",
+        "checkResources",
+        "checkRoomHighlights",
+        "checkSettingsLayout",
+        "checkSimonSequence",
+        "checkStarMobs",
+        "checkTeleportSound",
+        "checkTerminalSplitTiming",
+        "checkToggleKeys",
+        "checkWarpCooldown"
+      ],
+      "sha256": "a9b1db71d047f7f3339f524d82ffcc9eb4aecba2e28440a9bace6966fb3fc55f"
+    },
+    {
+      "minecraft": "26.2",
+      "version": "1.0.63",
+      "build": "passed",
+      "checks": [
+        "checkChatCursor",
+        "checkDragonPackets",
+        "checkDragonSpawnTiming",
+        "checkEtherwarpFix",
+        "checkMixinTargets",
+        "checkPartyKick",
+        "checkRelicSpawnTiming",
+        "checkResources",
+        "checkRoomHighlights",
+        "checkSettingsLayout",
+        "checkSimonSequence",
+        "checkStarMobs",
+        "checkTeleportSound",
+        "checkTerminalSplitTiming",
+        "checkToggleKeys",
+        "checkWarpCooldown"
+      ],
+      "sha256": "ebdd37e727b85b2ada01345e9aebacf8337190181c3d1b92b31597863934d83a"
+    },
+    {
+      "minecraft": "26.3",
+      "version": "1.0.63",
+      "build": "passed",
+      "checks": [
+        "checkChatCursor",
+        "checkDragonPackets",
+        "checkDragonSpawnTiming",
+        "checkEtherwarpFix",
+        "checkMixinTargets",
+        "checkPartyKick",
+        "checkRelicSpawnTiming",
+        "checkResources",
+        "checkRoomHighlights",
+        "checkSettingsLayout",
+        "checkSimonSequence",
+        "checkStarMobs",
+        "checkTeleportSound",
+        "checkTerminalSplitTiming",
+        "checkToggleKeys",
+        "checkWarpCooldown"
+      ],
+      "sha256": "fa91b66ed11017a02eec14a598024e746feda75faeebadbb0f32df15344eaaa0"
+    }
+  ]
+}
