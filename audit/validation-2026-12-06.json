@@ -1,0 +1,84 @@
+{
+  "date": "2026-12-06",
+  "rewrittenHistoricalCommits": 73,
+  "originalTrackedFilesRead": 446,
+  "historicalTreesAuthorsAndDatesVerified": true,
+  "minecraftLaunched": false,
+  "versions": [
+    {
+      "minecraft": "26.1.2",
+      "version": "1.0.58",
+      "build": "passed",
+      "checks": [
+        "checkChatCursor",
+        "checkDragonPackets",
+        "checkDragonSpawnTiming",
+        "checkEtherwarpFix",
+        "checkMixinTargets",
+        "checkPartyKick",
+        "checkRelicSpawnTiming",
+        "checkResources",
+        "checkRoomHighlights",
+        "checkSettingsLayout",
+        "checkSimonSequence",
+        "checkStarMobs",
+        "checkTeleportSound",
+        "checkTerminalSplitTiming",
+        "checkToggleKeys",
+        "checkWarpCooldown"
+      ],
+      "jar": "peterutils-mc26.1.2-1.0.58.jar",
+      "sha256": "e841b802d9aa7c97064612387a82505acc953d4f472016592cba08ab95f328dc"
+    },
+    {
+      "minecraft": "26.2",
+      "version": "1.0.58",
+      "build": "passed",
+      "checks": [
+        "checkChatCursor",
+        "checkDragonPackets",
+        "checkDragonSpawnTiming",
+        "checkEtherwarpFix",
+        "checkMixinTargets",
+        "checkPartyKick",
+        "checkRelicSpawnTiming",
+        "checkResources",
+        "checkRoomHighlights",
+        "checkSettingsLayout",
+        "checkSimonSequence",
+        "checkStarMobs",
+        "checkTeleportSound",
+        "checkTerminalSplitTiming",
+        "checkToggleKeys",
+        "checkWarpCooldown"
+      ],
+      "jar": "peterutils-mc26.2-1.0.58.jar",
+      "sha256": "e2cb927695d990fd0b13437a678456f2facba2b541bc00e06c390992e279f53c"
+    },
+    {
+      "minecraft": "26.3",
+      "version": "1.0.58",
+      "build": "passed",
+      "checks": [
+        "checkChatCursor",
+        "checkDragonPackets",
+        "checkDragonSpawnTiming",
+        "checkEtherwarpFix",
+        "checkMixinTargets",
+        "checkPartyKick",
+        "checkRelicSpawnTiming",
+        "checkResources",
+        "checkRoomHighlights",
+        "checkSettingsLayout",
+        "checkSimonSequence",
+        "checkStarMobs",
+        "checkTeleportSound",
+        "checkTerminalSplitTiming",
+        "checkToggleKeys",
+        "checkWarpCooldown"
+      ],
+      "jar": "peterutils-mc26.3-1.0.58.jar",
+      "sha256": "fa85d3138ab518227bdf2ae09ae4dbbf4710a9e71356ace370f480ced83bb6f9"
+    }
+  ]
+}

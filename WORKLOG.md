@@ -12,6 +12,8 @@ This file records the changes made during development and the reason for each ch
 - Repaired the version baseline after the history rewrite and stopped tracking local build output/backups.
 - Added bytecode checks for every registered mixin, packaged resource checks and toggle-key regression checks.
 - See audit/review-2026-12-06.txt for coverage and limitations.
+- Built 1.0.58 for Minecraft 26.1.2, 26.2 and 26.3. All 16 check tasks passed on each version, including all 36 mixin targets and packaged assets. Minecraft was not launched.
+- Verified each release JAR's embedded version and Minecraft dependency. Kept only the newest JAR per version in releases; previous JARs remain in local backups.
 
 ## 2026-12-05
 
