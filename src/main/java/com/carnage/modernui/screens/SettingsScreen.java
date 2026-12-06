@@ -185,8 +185,11 @@ public final class SettingsScreen extends PortableScreen {
       renderer.beginFrame(context.viewport);
       renderer.roundedRect(this.panelX, this.panelY, this.panelW, this.panelH, 0, BODY);
       renderer.roundedRect(this.panelX, this.panelY, this.panelW, 35, 0, this.accent);
+      int titleInk = com.carnage.modernui.core.ColorUtil.headerInk(this.accent, 0xFF30232B);
+      if (this.module != null && this.module.canToggle() && !this.module.isEnabled())
+         titleInk = (titleInk & 0xFFFFFF) | 0x99000000;
       Widgets.trimmed(renderer, this.capturing != null ? "Press a key..." : this.module == null ? "Settings" : this.module.name,
-         this.panelX + 9, centerY(this.panelY, 35, renderer.textHeight()), this.panelW - 69, com.carnage.modernui.core.ColorUtil.headerInk(this.accent, 0xFF30232B));
+         this.panelX + 9, centerY(this.panelY, 35, renderer.textHeight()), this.panelW - 69, titleInk);
       float iconX = this.panelX + this.panelW - 56;
       renderer.roundedRect(iconX, this.panelY + 5, 20, 20, 3, this.firstBind() == null ? 0x22FFFFFF : 0x44FFFFFF);
       renderer.roundedRect(iconX + 6, this.panelY + 9, 8, 11, 2, com.carnage.modernui.core.ColorUtil.headerInk(this.accent, 0xFF4D293B));
@@ -197,7 +200,11 @@ public final class SettingsScreen extends PortableScreen {
       this.drawAdvanced(renderer, context, mouseX, mouseY);
       this.drawModePopup(renderer, context, mouseX, mouseY);
       this.drawHeaderMenu(renderer, mouseX, mouseY);
-      if (this.hovered != null && !this.hovered.description().isEmpty()
+      if (this.module != null && this.module.canToggle() && this.overModuleName(mouseX, mouseY)
+         && !this.headerMenu && this.openMode == null && this.capturing == null)
+         Widgets.tooltip(renderer, "Click to " + (this.module.isEnabled() ? "disable " : "enable ") + this.module.name,
+            mouseX, mouseY, context.viewport.virtualWidth, context.viewport.virtualHeight, theme);
+      else if (this.hovered != null && !this.hovered.description().isEmpty()
          && this.openMode == null && this.capturing == null && this.host.nowMillis() - this.hoveredSince > 350)
          Widgets.tooltip(renderer, this.hovered.description(), mouseX, mouseY,
             context.viewport.virtualWidth, context.viewport.virtualHeight, theme);
@@ -475,6 +482,10 @@ public final class SettingsScreen extends PortableScreen {
       return mouseClicked(mouseX, mouseY, button, false);
    }
 
+   private boolean overModuleName(float mouseX, float mouseY) {
+      return UiLayout.contains(mouseX, mouseY, this.panelX + 4, this.panelY + 3, this.panelW - 64, 29);
+   }
+
    @Override public boolean mouseClicked(float mouseX, float mouseY, int button, boolean doubleClick) {
       this.layout();
       if (this.headerMenu) {
@@ -565,6 +576,11 @@ public final class SettingsScreen extends PortableScreen {
          return true;
       }
 
+      if (this.module != null && this.module.canToggle() && this.overModuleName(mouseX, mouseY)) {
+         this.module.toggle();
+         this.host.save();
+         return true;
+      }
       if (mouseY < this.bodyTop || mouseY > this.bodyBottom) { return true; }
       if (this.advancedCount() > 0 && UiLayout.contains(mouseX, mouseY, this.contentX + 20,
          this.advancedHeaderTop(), this.contentW - 40, 14.0F)) {

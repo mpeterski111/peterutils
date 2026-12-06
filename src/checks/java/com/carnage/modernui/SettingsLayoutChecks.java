@@ -183,6 +183,10 @@ public final class SettingsLayoutChecks {
         SettingsScreen screen = new SettingsScreen(host, module);
         screen.init(); host.draw(screen);
         float right = screen.panelX() + screen.panelWidth();
+        screen.mouseClicked(screen.panelX() + 20, screen.panelY() + 15, 0);
+        check(!enabled[0], "clicking the module name disables it");
+        screen.mouseClicked(screen.panelX() + 20, screen.panelY() + 15, 0);
+        check(enabled[0], "clicking the module name again enables it");
         screen.mouseClicked(right - 46, screen.panelY() + 15, 0);
         screen.keyPressed('\0', 0, 42);
         check(bind[0] == 42 && enabled[0], "header bind button starts capture without toggling the module");
