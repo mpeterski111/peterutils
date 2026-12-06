@@ -29,14 +29,14 @@ public final class InvincibilityTimers {
     private static Object level;
     private static String procTitle;
     private static int procTitleTicks;
-    private static int procCount;
+    private static final InvincibilityProcSequence PROC_SEQUENCE = new InvincibilityProcSequence();
 
     private InvincibilityTimers() { }
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             syncLevel(client);
-            if (client.player != null && client.player.isDeadOrDying()) procCount = 0;
+            if (client.player != null && client.player.isDeadOrDying()) PROC_SEQUENCE.reset();
             if (procTitleTicks > 0 && --procTitleTicks == 0) procTitle = null;
         });
     }
@@ -47,12 +47,16 @@ public final class InvincibilityTimers {
         for (Type type : Type.values()) type.reset();
         procTitle = null;
         procTitleTicks = 0;
-        procCount = 0;
+        PROC_SEQUENCE.reset();
     }
 
     public static void onServerTick() {
         if (!InvincibilityConfig.get().enabled) return;
-        for (Type type : Type.values()) type.tick();
+        for (Type type : Type.values()) {
+            boolean coolingDown = type.cooldownTicks > 0;
+            type.tick();
+            if (coolingDown && type.cooldownTicks == 0) PROC_SEQUENCE.ready(type.name());
+        }
     }
 
     public static void onChat(String message) {
@@ -63,13 +67,13 @@ public final class InvincibilityTimers {
         if (!config.enabled) return;
         String plain = message.replaceAll("§[0-9a-fk-orA-FK-OR]", "").trim();
         if (plain.startsWith("☠ You ")) {
-            procCount = 0;
+            PROC_SEQUENCE.reset();
             return;
         }
         for (Type type : Type.values()) {
             if (type.pattern.matcher(plain).matches()) {
                 type.proc();
-                procCount = Math.min(procCount + 1, 3);
+                int procCount = PROC_SEQUENCE.proc(type.name());
                 if (config.showTitle) {
                     procTitle = type.title;
                     procTitleTicks = 40;
