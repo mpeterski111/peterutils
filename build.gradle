@@ -5,17 +5,29 @@ plugins {
 def baseVersion = project.mod_version.toString()
 version = baseVersion
 if (file('.git').exists() && !gradle.startParameter.projectProperties.containsKey('mod_version')) {
-	// This commit was the last release built with the fixed 1.0.0 version.
-	def versionBaseline = '029a982fce8ec53d493611ca96c40de649f6e6b8'
+	// The first 22 commits used the fixed 1.0.0 version. Count later commits
+	// without depending on hashes, which change when messages are rewritten.
+	def versionBaselineCount = 22
+	def shallow = providers.exec {
+		commandLine 'git', 'rev-parse', '--is-shallow-repository'
+		ignoreExitValue = true
+	}
+	if (shallow.result.get().exitValue != 0 || shallow.standardOutput.asText.get().trim() != 'false') {
+		throw new GradleException('Full Git history is required for versioning. Fetch full history or pass -Pmod_version=<version>.')
+	}
 	def gitVersion = providers.exec {
-		commandLine 'git', 'rev-list', '--first-parent', '--count', "${versionBaseline}..HEAD"
+		commandLine 'git', 'rev-list', '--first-parent', '--count', 'HEAD'
 		ignoreExitValue = true
 	}
 	if (gitVersion.result.get().exitValue != 0) {
 		throw new GradleException('Version history is unavailable. Fetch full Git history or pass -Pmod_version=<version>.')
 	}
+	def releaseCommits = gitVersion.standardOutput.asText.get().trim().toInteger() - versionBaselineCount
+	if (releaseCommits < 0) {
+		throw new GradleException('Version baseline is unavailable. Pass -Pmod_version=<version> for historical builds.')
+	}
 	def (major, minor, patch) = baseVersion.tokenize('.')
-	version = "${major}.${minor}.${patch.toInteger() + gitVersion.standardOutput.asText.get().trim().toInteger()}"
+	version = "${major}.${minor}.${patch.toInteger() + releaseCommits}"
 }
 group = project.maven_group
 
