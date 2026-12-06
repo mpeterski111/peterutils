@@ -47,13 +47,13 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 1, 5, 6, 8, 11, 16, 17, 18, 25, 27}, {3, 4, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {21}, {23, 24}};
+    private static final int[][] CATEGORY_MODULES = {{0, 1, 6, 8, 16, 17, 18, 25, 27}, {3, 4, 5, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {21}, {11, 23, 24}};
     private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "GUI Style", "Cosmetics"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
         "Invincibility Timers", "Relic Aura", "Relic Triggerbot", "Bind Slot", "Lock Item", "Chat Macros",
-        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider", "Freelook", "Dragon Timers", "Etherwarp Helper"
+        "Secret Timers", "Relic Timer", "GUI Style", "Storm Alerts", "Capes", "Nick Hider", "Freelook", "M7 Dragons", "Etherwarp Helper"
     };
 
     private static final String[] DESCRIPTIONS = {
@@ -83,7 +83,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Displays your selected Minecraft cape locally.",
         "Replaces your visible name with a nickname.",
         "Hold a key to look around without turning.",
-        "Counts down each M7 dragon spawn from its flame cue.",
+        "Shows M7 dragon spawn timers and health.",
         "Replaces Instant Transmission with your chosen sound."
     };
     private static final List<Theme> THEMES = ThemeCatalog.defaults().stream()
@@ -169,6 +169,83 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 modules.add(card);
             }
         }
+        modules.add(
+            com.peter.peterutils.dungeons.warpcooldown.WarpCooldown.module(screen)
+        );
+        var starMobs = new GuiModule("star-mob-esp", "Star Mob ESP",
+            "Highlights starred dungeon mobs through walls without glowing.", "Dungeon", false,
+            () -> com.peter.peterutils.dungeons.starmob.StarMobConfig.get().enabled,
+            com.peter.peterutils.dungeons.starmob.StarMobEsp::setEnabled);
+        var starConfig = com.peter.peterutils.dungeons.starmob.StarMobConfig.get();
+        mode(starMobs, "Style", () -> starConfig.style, List.of("Outline", "Filled", "Both"),
+            value -> { starConfig.style = List.of("Outline", "Filled", "Both").get(value); starConfig.save(); });
+        number(starMobs, "Outline width", 1, 6, () -> starConfig.lineWidth,
+            value -> { starConfig.lineWidth = value; starConfig.save(); }, "");
+        number(starMobs, "Fill opacity", 5, 100, () -> starConfig.fillOpacity,
+            value -> { starConfig.fillOpacity = value; starConfig.save(); }, "%");
+        toggle(starMobs, "Hide invisible mobs", () -> starConfig.hideInvisible,
+            value -> { starConfig.hideInvisible = value; starConfig.save(); });
+        color(starMobs, "Starred mobs", "Starred Mob Color", () -> starConfig.starRgb,
+            value -> starConfig.starRgb = value, starConfig::save);
+        color(starMobs, "Tank mobs", "Tank Mob Color", () -> starConfig.tankRgb,
+            value -> starConfig.tankRgb = value, starConfig::save);
+        color(starMobs, "Minibosses", "Miniboss Color", () -> starConfig.miniRgb,
+            value -> starConfig.miniRgb = value, starConfig::save);
+        color(starMobs, "Fels", "Fel Color", () -> starConfig.felRgb,
+            value -> starConfig.felRgb = value, starConfig::save);
+        modules.add(starMobs);
+        var highlights = new GuiModule("room-highlights", "Room Highlights",
+            "Saves block highlights per dungeon room and boss floor. Use /highlight.", "Dungeon", false,
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().enabled,
+            value -> com.peter.peterutils.dungeons.highlight.RoomHighlights.configure(cfg -> cfg.enabled = value));
+        action(highlights, "Toggle targeted block", com.peter.peterutils.dungeons.highlight.RoomHighlights::toggleTarget);
+        toggle(highlights, "Edit mode", com.peter.peterutils.dungeons.highlight.RoomHighlights::editing,
+            com.peter.peterutils.dungeons.highlight.RoomHighlights::setEditing);
+        color(highlights, "New highlight color", "New Highlight Color",
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().colorRgb,
+            value -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().colorRgb = value,
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.configure(cfg -> {}));
+        number(highlights, "Fill opacity", 0, 100,
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().opacity,
+            value -> com.peter.peterutils.dungeons.highlight.RoomHighlights.configure(cfg -> cfg.opacity = value), "%");
+        toggle(highlights, "New highlights through walls",
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().throughWalls,
+            value -> com.peter.peterutils.dungeons.highlight.RoomHighlights.configure(cfg -> cfg.throughWalls = value));
+        toggle(highlights, "Hide while inside",
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().hideInside,
+            value -> com.peter.peterutils.dungeons.highlight.RoomHighlights.configure(cfg -> cfg.hideInside = value));
+        mode(highlights, "Style",
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().style,
+            List.of("Outline", "Filled", "Both"), value -> com.peter.peterutils.dungeons.highlight.RoomHighlights.configure(
+                cfg -> cfg.style = List.of("Outline", "Filled", "Both").get(value)));
+        number(highlights, "Outline width", 1, 6,
+            () -> com.peter.peterutils.dungeons.highlight.RoomHighlights.settings().lineWidth,
+            value -> com.peter.peterutils.dungeons.highlight.RoomHighlights.configure(cfg -> cfg.lineWidth = value), "");
+        action(highlights, "Clear current room", com.peter.peterutils.dungeons.highlight.RoomHighlights::clearRoom);
+        modules.add(highlights);
+        var dungeonHighlights = new GuiModule("dungeon-highlights", "Dungeon Highlights",
+            "Saves outline-only etherwarp waypoints per room. Use /dhighlight.", "Dungeon", false,
+            () -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.settings().enabled,
+            value -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.configure(cfg -> cfg.enabled = value));
+        action(dungeonHighlights, "Toggle targeted block", com.peter.peterutils.dungeons.highlight.DungeonHighlights::toggleTarget);
+        toggle(dungeonHighlights, "Edit mode", com.peter.peterutils.dungeons.highlight.DungeonHighlights::editing,
+            com.peter.peterutils.dungeons.highlight.DungeonHighlights::setEditing);
+        color(dungeonHighlights, "Color", "Dungeon Highlight Color",
+            () -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.settings().colorRgb,
+            value -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.settings().colorRgb = value,
+            () -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.configure(cfg -> {}));
+        number(dungeonHighlights, "Outline width", 1, 6,
+            () -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.settings().lineWidth,
+            value -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.configure(cfg -> cfg.lineWidth = value), "");
+        toggle(dungeonHighlights, "New highlights through walls",
+            () -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.settings().throughWalls,
+            value -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.configure(cfg -> cfg.throughWalls = value));
+        toggle(dungeonHighlights, "Hide while inside",
+            () -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.settings().hideInside,
+            value -> com.peter.peterutils.dungeons.highlight.DungeonHighlights.configure(cfg -> cfg.hideInside = value));
+        action(dungeonHighlights, "Clear current room", com.peter.peterutils.dungeons.highlight.DungeonHighlights::clearRoom);
+        modules.add(dungeonHighlights);
+        modules.add(com.peter.peterutils.dungeons.etherwarpfix.EtherwarpFix.module());
         return modules;
     }
 
@@ -183,10 +260,18 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             }
             case 26 -> {
                 var cfg = DragonTimerConfig.get();
-                if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
-                else if (setting == 1) number(card, label, 1, 200, () -> cfg.spawnTicks, ticks -> { cfg.spawnTicks = ticks; cfg.save(); }, " ticks");
-                else if (setting == 2) toggle(card, label, () -> cfg.showMilliseconds, enabled -> { cfg.showMilliseconds = enabled; cfg.save(); });
-                else toggle(card, label, () -> cfg.transparentBackground, enabled -> { cfg.transparentBackground = enabled; cfg.save(); });
+                if (setting == 0) toggle(card, label, () -> cfg.dragonTimer, enabled -> { cfg.dragonTimer = enabled; cfg.save(); });
+                else if (setting == 1) card.add(new GuiSetting.Mode(id(label), label,
+                    Arrays.stream(com.peter.peterutils.f7.dragons.DragonTimerStyle.values()).map(value -> value.label).toList(),
+                    () -> cfg.timerStyle.label,
+                    value -> { cfg.timerStyle = Arrays.stream(com.peter.peterutils.f7.dragons.DragonTimerStyle.values())
+                        .filter(style -> style.label.equals(value)).findFirst().orElseThrow(); cfg.save(); })
+                    .visibleWhen(() -> cfg.dragonTimer));
+                else if (setting == 2) card.add(new GuiSetting.Toggle(id(label), label, () -> cfg.timerSymbol,
+                    enabled -> { cfg.timerSymbol = enabled; cfg.save(); }).visibleWhen(() -> cfg.dragonTimer));
+                else if (setting == 3) toggle(card, label, () -> cfg.dragonHealth,
+                    enabled -> { cfg.dragonHealth = enabled; cfg.save(); });
+                else action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
             }
             case 25 -> {
                 var cfg = FreelookConfig.get();
@@ -575,7 +660,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 23 -> new String[]{"Cape"};
             case 24 -> new String[]{"Nickname"};
             case 25 -> new String[]{"Hold key"};
-            case 26 -> new String[]{"Position / Size", "Spawn Delay", "Milliseconds", "Transparent BG"};
+            case 26 -> new String[]{"Dragon Timer", "Timer Style", "Timer Symbol", "Dragon Health", "Position / Size"};
             case 27 -> new String[]{"Sound ID", "Volume", "Pitch", "Preview"};
             default -> new String[]{"Sound ID", "Volume", "Pitch"};
         };

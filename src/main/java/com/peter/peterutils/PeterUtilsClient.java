@@ -77,7 +77,12 @@ public class PeterUtilsClient implements ClientModInitializer {
         com.peter.peterutils.dungeons.relic.RelicPickup.register();
         com.peter.peterutils.dungeons.relic.RelicTimer.register();
         com.peter.peterutils.f7.dragons.DragonTimers.register();
+        com.peter.peterutils.f7.dragons.DragonHealth.register();
         com.peter.peterutils.dungeons.secrettimers.SecretTimers.register();
+        com.peter.peterutils.dungeons.warpcooldown.WarpCooldown.register();
+        com.peter.peterutils.dungeons.starmob.StarMobEsp.register();
+        com.peter.peterutils.dungeons.highlight.RoomHighlights.register();
+        com.peter.peterutils.dungeons.highlight.DungeonHighlights.register();
 
         fastLeapConfig = FastLeapConfig.load();
         partyRoleTracker = new PartyRoleTracker(fastLeapConfig);

@@ -69,11 +69,14 @@ java {
 sourceSets {
 	main {
 		java.srcDir(project.minecraft_version == '26.1.2' ? 'src/minecraft2612/java' : 'src/minecraftModern/java')
+		java.srcDir(project.minecraft_version == '26.3' ? 'src/render263/java' : 'src/renderLegacy/java')
 	}
 	checks {
 		java.srcDir 'src/checks/java'
 		compileClasspath += sourceSets.main.output
+		compileClasspath += sourceSets.main.compileClasspath
 		runtimeClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.runtimeClasspath
 	}
 }
 tasks.register('checkSimonSequence', JavaExec) {
@@ -96,6 +99,14 @@ tasks.register('checkDragonSpawnTiming', JavaExec) {
 	classpath = sourceSets.checks.runtimeClasspath
 	mainClass = 'com.peter.peterutils.f7.dragons.DragonSpawnClockChecks'
 }
+
+tasks.register('checkDragonPackets', JavaExec) {
+	dependsOn checksClasses
+	classpath = sourceSets.checks.runtimeClasspath
+	mainClass = 'com.peter.peterutils.f7.dragons.DragonPacketChecks'
+}
+
+tasks.named('check') { dependsOn 'checkDragonPackets' }
 tasks.register('checkRelicSpawnTiming', JavaExec) {
 	dependsOn checksClasses
 	classpath = sourceSets.checks.runtimeClasspath
@@ -126,3 +137,43 @@ jar {
 		rename { "${it}_${project.base.archivesName.get()}" }
 	}
 }
+
+tasks.register('checkWarpCooldown', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'com.peter.peterutils.dungeons.warpcooldown.WarpCooldownChecks'
+}
+
+tasks.named('check') { dependsOn 'checkWarpCooldown' }
+
+tasks.register('checkStarMobs', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'com.peter.peterutils.dungeons.starmob.StarMobChecks'
+}
+
+tasks.named('check') { dependsOn 'checkStarMobs' }
+
+tasks.register('checkChatCursor', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'com.peter.peterutils.general.chat.ChatCursorChecks'
+}
+
+tasks.named('check') { dependsOn 'checkChatCursor' }
+
+tasks.register('checkRoomHighlights', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'com.peter.peterutils.dungeons.highlight.RoomHighlightChecks'
+}
+
+tasks.named('check') { dependsOn 'checkRoomHighlights' }
+
+tasks.register('checkEtherwarpFix', JavaExec) {
+    dependsOn checksClasses
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'com.peter.peterutils.dungeons.etherwarpfix.EtherwarpFixChecks'
+}
+
+tasks.named('check') { dependsOn 'checkEtherwarpFix' }

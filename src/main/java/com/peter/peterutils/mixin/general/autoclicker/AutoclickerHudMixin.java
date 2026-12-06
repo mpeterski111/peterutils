@@ -1,8 +1,6 @@
 package com.peter.peterutils.mixin.general.autoclicker;
 
 import com.peter.peterutils.MinecraftGuiAccess;
-import com.peter.peterutils.general.autoclicker.AutoclickerClient;
-import com.peter.peterutils.general.autoclicker.AutoclickerConfig;
 import com.peter.peterutils.general.autoclicker.CpsCounterConfig;
 import com.peter.peterutils.general.autoclicker.CpsHud;
 import com.peter.peterutils.PeterUtilsHudScreen;
@@ -34,6 +32,7 @@ public abstract class AutoclickerHudMixin {
         com.peter.peterutils.dungeons.relic.RelicTimer.render(graphics, minecraft);
         com.peter.peterutils.f7.dragons.DragonTimers.render(graphics, minecraft);
         com.peter.peterutils.f7.terminaltimes.TerminalTimes.renderSimonSaysTitle(graphics, minecraft);
+        com.peter.peterutils.dungeons.warpcooldown.WarpCooldown.render(graphics, minecraft);
         CpsCounterConfig config = CpsCounterConfig.get();
         if (!config.enabled || MinecraftGuiAccess.hudHidden(minecraft)
             || minecraft.player == null || MinecraftGuiAccess.screen(minecraft) instanceof PeterUtilsHudScreen) return;
@@ -44,5 +43,3 @@ public abstract class AutoclickerHudMixin {
         CpsHud.draw(graphics, minecraft.font, config, text, x, y);
     }
 }
-
-

@@ -27,7 +27,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         STORM_TIMER("Storm Timer"),
         STORM_CRUSHED("Storm Crushed"),
         STORM_DEATH("Storm Death"),
-        DRAGON_TIMERS("Dragon Timers");
+        DRAGON_TIMERS("M7 Dragons");
 
         final String label;
 
@@ -37,6 +37,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
     private final CpsCounterConfig config = CpsCounterConfig.get();
     private final DragonTimerConfig dragonConfig = DragonTimerConfig.get();
     private Preview focus = Preview.ALL;
+    private String selectedElement;
     private CycleButton<Preview> previewPicker;
     private boolean dragging;
     private boolean draggingStorm;
@@ -91,7 +92,10 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         previewPicker = addRenderableWidget(CycleButton.builder(value -> Component.literal(value.label), focus)
             .withValues(Preview.values())
             .create((width - buttonWidth) / 2, 38, buttonWidth, 20, Component.literal("Preview"),
-                (button, value) -> focus = value));
+                (button, value) -> {
+                    focus = value;
+                    selectedElement = null;
+                }));
     }
 
     private boolean shows(Preview preview) {
@@ -139,14 +143,30 @@ public class PeterUtilsHudScreen extends CopyableScreen {
             graphics.outline(dragonX() - 1, dragonY() - 1, dragonWidth() + 2, DragonTimers.height(font) + 2, 0xFFFFFFFF);
         }
         super.extractRenderState(graphics, mouseX, mouseY, delta);
+        if (selectedElement != null) {
+            String hint = "Left + drag to move " + selectedElement;
+            int textWidth = font.width(hint);
+            float scale = Math.min(1f, Math.max(1, width - 16) / (float) Math.max(1, textWidth));
+            int hintHeight = (int) Math.ceil(font.lineHeight * scale);
+            int hintY = Math.max(0, height - hintHeight - 8);
+            int hintWidth = (int) Math.ceil(textWidth * scale);
+            int hintX = (width - hintWidth) / 2;
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(hintX, hintY);
+            graphics.pose().scale(scale, scale);
+            graphics.text(font, hint, 0, 0, 0xFFFFFFFF, true);
+            graphics.pose().popMatrix();
+        }
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int button = MinecraftVersionCompat.portableMouseButton(event.button());
         if (previewPicker.isMouseOver(event.x(), event.y())) return super.mouseClicked(event, doubleClick);
+        if (button == 0) selectedElement = null;
         if (button == 0 && shows(Preview.DRAGON_TIMERS)
             && overEvent(event, dragonX() - 1, dragonY() - 1, dragonWidth() + 2, DragonTimers.height(font) + 2)) {
             draggingDragons = true;
+            selectedElement = "M7 Dragons";
             dragOffsetX = (int) event.x() - dragonX();
             dragOffsetY = (int) event.y() - dragonY();
             return true;
@@ -154,6 +174,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         if (button == 0 && shows(Preview.STORM_DEATH)
             && overEvent(event, stormDeathX() - 1, stormDeathY() - 1, stormDeathWidth() + 2, StormAlerts.height() + 2)) {
             draggingStormDeath = true;
+            selectedElement = "Storm Death";
             dragOffsetX = (int) event.x() - stormDeathX();
             dragOffsetY = (int) event.y() - stormDeathY();
             return true;
@@ -161,6 +182,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         if (button == 0 && shows(Preview.STORM_CRUSHED)
             && overEvent(event, stormAlertsX() - 1, stormAlertsY() - 1, stormAlertsWidth() + 2, StormAlerts.height() + 2)) {
             draggingStormAlerts = true;
+            selectedElement = "Storm Crushed";
             dragOffsetX = (int) event.x() - stormAlertsX();
             dragOffsetY = (int) event.y() - stormAlertsY();
             return true;
@@ -168,6 +190,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         if (shows(Preview.STORM_TIMER)) {
             if (button == 0 && overEvent(event, stormX() - 1, stormY() - 1, stormWidth() + 2, StormTimer.height() + 2)) {
                 draggingStorm = true;
+                selectedElement = "Storm Timer";
                 dragOffsetX = (int) event.x() - stormX();
                 dragOffsetY = (int) event.y() - stormY();
                 return true;
@@ -185,9 +208,11 @@ public class PeterUtilsHudScreen extends CopyableScreen {
             resizingRelic = true; return true;
         }
         if (button == 0 && overEvent(event, secretX() - 1, secretY() - 1, secretWidth() + 2, SecretTimers.height(font) + 2)) {
+            selectedElement = "Secret Timers";
             draggingSecret = true; dragOffsetX = (int) event.x() - secretX(); dragOffsetY = (int) event.y() - secretY(); return true;
         }
         if (button == 0 && overEvent(event, relicX() - 1, relicY() - 1, relicWidth() + 2, RelicTimer.height(font) + 2)) {
+            selectedElement = "Relic Timer";
             draggingRelic = true; dragOffsetX = (int) event.x() - relicX(); dragOffsetY = (int) event.y() - relicY(); return true;
         }
         if (button == 2 && event.x() >= reminderX() && event.x() < reminderX() + reminderWidth()
@@ -203,6 +228,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         if (button == 0 && event.x() >= reminderX() - 1 && event.x() < reminderX() + reminderWidth() + 1
             && event.y() >= reminderY() - 1 && event.y() < reminderY() + TermReminder.height() + 1) {
             draggingReminder = true;
+            selectedElement = "Term Reminder";
             dragOffsetX = (int) event.x() - reminderX();
             dragOffsetY = (int) event.y() - reminderY();
             return true;
@@ -212,6 +238,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         if (MinecraftVersionCompat.portableMouseButton(event.button()) == 0 && event.x() >= x - 1 && event.x() < x + hudWidth() + 1
             && event.y() >= y - 1 && event.y() < y + CpsHud.scaledHeight() + 1) {
             dragging = true;
+            selectedElement = "CPS Counter";
             dragOffsetX = (int) event.x() - x;
             dragOffsetY = (int) event.y() - y;
             return true;
@@ -221,7 +248,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (draggingDragons) {
-            dragonConfig.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, dragonWidth());
+            dragonConfig.hudX = CpsHud.clampX((int) event.x() - dragOffsetX, width, dragonWidth()) + dragonWidth() / 2;
             dragonConfig.hudY = CpsHud.clampY((int) event.y() - dragOffsetY, height, DragonTimers.height(font));
             return true;
         }
@@ -371,9 +398,7 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         if (event.key() != com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.r").getValue()) return super.keyPressed(event);
         if (shows(Preview.DRAGON_TIMERS) && over(dragonX(), dragonY(), dragonWidth(), DragonTimers.height(font))) {
             dragonConfig.hudX = dragonConfig.hudY = -1;
-            dragonConfig.xPercent = DragonTimerConfig.DEFAULT_X_PERCENT;
-            dragonConfig.yPercent = DragonTimerConfig.DEFAULT_Y_PERCENT;
-            dragonConfig.hudScale = 1f;
+            dragonConfig.hudScale = 3f;
             dragonConfig.save();
         } else if (shows(Preview.STORM_DEATH) && over(stormDeathX(), stormDeathY(), stormDeathWidth(), StormAlerts.height())) {
             storm.deathHudX = storm.deathHudY = -1;
