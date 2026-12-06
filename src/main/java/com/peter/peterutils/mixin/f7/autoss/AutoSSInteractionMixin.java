@@ -21,6 +21,7 @@ public abstract class AutoSSInteractionMixin {
     }
     @Inject(method = "startDestroyBlock", at = @At("HEAD"), cancellable = true)
     private void onLeftClick(BlockPos pos, Direction face, CallbackInfoReturnable<Boolean> cir) {
+        AutoSSLogic.get().onLeftClick(pos);
         if (AutoSSLogic.get().onInteraction(pos, false)) cir.setReturnValue(false);
     }
 }

@@ -37,16 +37,24 @@ public final class SimonSequenceChecks {
         check(s.expected() == 1 && s.upcoming(1) == 2, "duplicate flash does not trigger SS skip");
         s.buttonsReady();
         s.observeClick(1, 10);
-        s.flash(1, false);
+        s.flash(2, false);
         check(s.expected() == 2 && s.upcoming(1) == -1, "duplicate flash does not reinsert a pressed button");
         s.buttonsRemoved();
-        check(s.expected() == -1, "button removal discards the unfinished round");
+        check(s.expected() == 2, "Noamm keeps pending clicks when the check button disappears");
+        s.reset();
         s.flash(1, false); s.flash(4, false); s.flash(3, false);
         s.buttonsReady();
         s.observeClick(4, 13);
-        check(s.expected() == 1 && s.upcoming(1) == 4, "visual-only solver does not guess a skipped click");
+        check(s.expected() == 3 && s.upcoming(1) == -1, "visual solver follows Noamm's second-button skip correction");
         s.observeClick(1, 13);
-        check(s.expected() == 4 && s.upcoming(1) == 3, "wrong input does not consume the next correct click");
+        check(s.expected() == 3, "same-tick duplicate input does not consume the remaining button");
+        s.observeClick(3, 16);
+        check(s.expected() == -1, "visual solver finishes the corrected sequence");
+        s.buttonsRemoved();
+        s.flash(1, false); s.flash(4, false);
+        check(s.expected() == 1 && s.upcoming(1) == 4, "a pressed button can appear in the next reveal");
+        s.buttonsRemoved();
+        check(s.expected() == 1 && s.upcoming(1) == 4, "transient check-button removal never wipes a reveal");
         System.out.println("AutoSS sequence regression checks passed.");
     }
 }

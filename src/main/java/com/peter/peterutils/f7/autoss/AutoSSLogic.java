@@ -99,7 +99,7 @@ public final class AutoSSLogic {
         if (!trackBoard()) return;
         if (pos.equals(CHECK)) {
             applyBoardUpdate(state, List.of());
-        } else if (state.is(Blocks.SEA_LANTERN)) {
+        } else if (state.is(Blocks.SEA_LANTERN) && !level.getBlockState(pos).is(Blocks.SEA_LANTERN)) {
             int button = index(pos, 111);
             if (button >= 0) reveal(button);
         }
@@ -116,7 +116,7 @@ public final class AutoSSLogic {
         packet.runUpdates((pos, state) -> {
             if (pos.equals(CHECK)) {
                 update.check = state;
-            } else if (state.is(Blocks.SEA_LANTERN)) {
+            } else if (state.is(Blocks.SEA_LANTERN) && !level.getBlockState(pos).is(Blocks.SEA_LANTERN)) {
                 int button = index(pos, 111);
                 if (button >= 0) update.flashes.add(button);
             }
@@ -133,24 +133,21 @@ public final class AutoSSLogic {
 
     private void reveal(int button) {
         var cfg = AutoSSConfig.get();
-        sequence.flash(button, cfg.enabled && cfg.ssSkip);
+        sequence.flash(button, cfg.ssSkip);
     }
     /** True cancels a wrong/duplicate click; manual and automatic clicks use the same tracker. */
     public boolean onInteraction(BlockPos pos, boolean pressing) {
         var client = Minecraft.getInstance();
         if (!client.isSameThread() || !goldor || !AutoSSConfig.get().enabled || level == null) return false;
         if (pos.equals(START)) {
-            if (pressing) {
-                sequence.reset();
-                rotationTarget = null;
-            }
+            sequence.reset();
+            rotationTarget = null;
             return false;
         }
         int button = index(pos, 110);
         if (button < 0 || !level.getBlockState(pos).is(Blocks.STONE_BUTTON)) return false;
         boolean blockWrong = AutoSSConfig.get().blockWrongClicks;
         boolean sneaking = client.player != null && client.player.isShiftKeyDown();
-        if (!pressing) return blockWrong && !sneaking && sequence.expected() >= 0 && button != sequence.expected();
         boolean cancelled = sequence.click(button, serverTick, blockWrong, sneaking);
         if (!cancelled) lastClickNanos = System.nanoTime();
         return cancelled;
@@ -172,6 +169,16 @@ public final class AutoSSLogic {
                 sequence.observeClick(index, serverTick);
             }
         }
+    }
+
+    public void onLeftClick(BlockPos pos) {
+        if (!Minecraft.getInstance().isSameThread()) return;
+        syncWorld();
+        var cfg = AutoSSConfig.get();
+        if (!goldor || level == null || !cfg.showSolver || cfg.enabled) return;
+        if (START.equals(pos)) sequence.reset();
+        else if (index(pos, 110) >= 0 && level.getBlockState(pos).is(Blocks.STONE_BUTTON))
+            sequence.observeClick(index(pos, 110), serverTick);
     }
     public void onClientTick() {
         clientTick++;
