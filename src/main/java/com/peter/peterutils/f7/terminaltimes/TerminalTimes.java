@@ -98,7 +98,7 @@ public final class TerminalTimes {
             playerLastCompletion.put(playerKey, now);
             boolean device = match.group(3).equalsIgnoreCase("device");
             long deviceStart = device && localPlayer ? simonSaysStartedAt : UNKNOWN;
-            if (device) simonSaysStartedAt = UNKNOWN;
+            if (device && localPlayer) simonSaysStartedAt = UNKNOWN;
             completed = current;
             total = newTotal;
             if (current == newTotal && gateDestroyed && sectionTimes.size() < 3) finishSection(now);
