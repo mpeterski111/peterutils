@@ -1,0 +1,26 @@
+Dragon timer attribution
+
+Original author: Noamm9 and NoammAddons contributors
+License: CC0 1.0 Universal
+Retrieved: 2026-11-28
+
+Timer-only Java port of these files on the multiversion branch:
+https://github.com/Noamm9/NoammAddons/blob/multiversion/src/main/kotlin/com/github/noamm9/features/impl/floor7/dragons/WitherDragons.kt
+  blob bbbb56f8d463f5df9d25c95fe7a54cd26ca0c829
+https://github.com/Noamm9/NoammAddons/blob/multiversion/src/main/kotlin/com/github/noamm9/features/impl/floor7/dragons/DragonCheck.kt
+  blob 5e893905aa6513bbdee424b21cb264ff17e5388e
+https://github.com/Noamm9/NoammAddons/blob/multiversion/src/main/kotlin/com/github/noamm9/features/impl/floor7/dragons/WitherDragonEnum.kt
+  blob 397a2010f3fa442f2dde6016cb9886171d6f1e9d
+https://github.com/Noamm9/NoammAddons/blob/multiversion/src/main/kotlin/com/github/noamm9/utils/ServerTickFixer.kt
+  blob 608030c37acbca5f2752f97029a275127495c3d3
+
+Includes the timer toggle, milliseconds/seconds/ticks styles, symbol toggle,
+default centered HUD placement, world countdown labels, flame cue validation,
+spawn bounds, priority selection, fixed countdown and server tick fallback.
+PeterUtils provides its own Fabric hooks and version compatibility bridges.
+Other Noamm dragon features (priority overrides, boxes, health, tracers,
+arrow stacking and combat statistics) are not part of this timer-only port.
+
+World text rendering follows Render3D.renderString:
+https://github.com/Noamm9/NoammAddons/blob/multiversion/src/main/kotlin/com/github/noamm9/utils/render/world/Render3D.kt
+License: https://github.com/Noamm9/NoammAddons/blob/multiversion/LICENSE

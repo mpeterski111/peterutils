@@ -1,141 +1,172 @@
 package com.peter.peterutils.f7.dragons;
 
 import com.peter.peterutils.MinecraftGuiAccess;
-import com.peter.peterutils.PeterUtilsClient;
 import com.peter.peterutils.PeterUtilsHudScreen;
 import com.peter.peterutils.f7.dragons.DragonSpawnClock.Dragon;
 import com.peter.peterutils.general.autoclicker.CpsHud;
-import com.peter.peterutils.mixin.f7.dragons.DragonParticleAccessor;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.network.chat.Component;
 
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 
+/** Dragon timers and shared packet tracking adapted from NoammAddons. */
 public final class DragonTimers {
     private static final DragonSpawnClock CLOCK = new DragonSpawnClock();
-    private static final String SPAWNING = "Spawning";
+    private static final DragonArena ARENA = new DragonArena();
     private static ClientLevel level;
+    private record WorldTimer(Dragon dragon, String text) { }
+    private record Display(String hudText, int hudColor, List<WorldTimer> worldTimers) { }
+    private static final Display EMPTY = new Display("", 0, List.of());
+    private static volatile Display display = EMPTY;
 
     private DragonTimers() { }
 
     public static void register() {
-        ClientTickEvents.END_CLIENT_TICK.register(DragonTimers::syncLevel);
-        ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
-            if (!(entity instanceof EnderDragon) || entity.getY() > 35) return;
-            Minecraft client = Minecraft.getInstance();
-            if (client.level != world || !PeterUtilsClient.isMasterSeven(client)) return;
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
             syncLevel(client);
-            Dragon dragon = Dragon.fromSpawn(entity.getX(), entity.getZ());
-            if (dragon == null) return;
-            int observedTicks = CLOCK.spawned(dragon);
-            DragonTimerConfig config = DragonTimerConfig.get();
-            if (!config.enabled || observedTicks < 0) return;
-            PeterUtilsClient.LOGGER.info("M7 {} dragon spawned {} server ticks after its flame cue", dragon.label, observedTicks);
-            if (config.spawnTicks != DragonTimerConfig.DEFAULT_SPAWN_TICKS) return;
-            int stableTicks = CLOCK.stableDuration(dragon, observedTicks);
-            if (stableTicks > 0 && stableTicks != configuredTicks(config, dragon)) {
-                config.calibratedTicks.put(dragon.name(), stableTicks);
-                config.save();
-            }
+            publish(client);
         });
+        LevelRenderEvents.COLLECT_SUBMITS.register(DragonTimers::renderWorld);
     }
 
     private static void syncLevel(Minecraft client) {
         if (client.level == level) return;
         level = client.level;
         CLOCK.reset();
+        ARENA.reset();
+        display = EMPTY;
     }
 
-    public static void onParticle(Minecraft client, ClientboundLevelParticlesPacket packet) {
-        DragonTimerConfig config = DragonTimerConfig.get();
-        if (!config.enabled || client.player == null || client.player.getY() >= 45
-            || !PeterUtilsClient.isMasterSeven(client)) return;
-        DragonParticleAccessor particle = (DragonParticleAccessor) (Object) packet;
-        if (particle.peterutils$y() != 19 || particle.peterutils$count() != 20
-            || particle.peterutils$particle().getType() != ParticleTypes.FLAME
-            || particle.peterutils$xDist() != 2 || particle.peterutils$yDist() != 3 || particle.peterutils$zDist() != 2) return;
-        Dragon dragon = Dragon.fromCue(particle.peterutils$x(), particle.peterutils$z());
-        if (dragon == null) return;
+    static boolean inPhase(Minecraft client) {
+        return client.player != null && ARENA.inPhase(client.player.getX(), client.player.getY(), client.player.getZ());
+    }
+
+    static boolean inDragonArena(Minecraft client) {
+        if (client.player == null) return false;
+        if (com.peter.peterutils.PeterUtilsClient.isMasterSeven(client)) ARENA.observeLocation("The Catacombs (M7)");
+        return ARENA.inArena(client.player.getX(), client.player.getZ());
+    }
+
+    public static void onGamePacket(Minecraft client, Packet<?> packet) {
         syncLevel(client);
-        CLOCK.cue(dragon, configuredTicks(config, dragon), System.nanoTime());
-    }
 
-    private static int configuredTicks(DragonTimerConfig config, Dragon dragon) {
-        int ticks = config.spawnTicks;
-        if (ticks == DragonTimerConfig.DEFAULT_SPAWN_TICKS) {
-            Integer calibrated = config.calibratedTicks.get(dragon.name());
-            if (calibrated != null) ticks = calibrated;
+        // Preserve health and identity before the phase detector catches up,
+        // including while the display is disabled. Never discard a spawn.
+        if (packet instanceof ClientboundAddEntityPacket spawn) DragonHealth.onSpawn(client, spawn);
+        else if (packet instanceof ClientboundSetEntityDataPacket data) DragonHealth.onHealthUpdate(client, data);
+
+        if (packet instanceof ClientboundSetPlayerTeamPacket team) {
+            team.getParameters().ifPresent(parameters ->
+                    ARENA.observeLocation(DragonPacketTiming.teamText(parameters))
+            );
         }
-        return Math.clamp(ticks, 1, 200);
+
+        if (!inPhase(client)) return;
+        DragonTimerConfig config = DragonTimerConfig.get();
+        if (!config.enabled) return;
+
+        if (packet instanceof ClientboundLevelParticlesPacket particles) {
+            if (config.enabled) DragonPacketTiming.cue(CLOCK, particles);
+        } else if (packet instanceof ClientboundAddEntityPacket spawn) {
+            if (EnderDragon.class.isAssignableFrom(spawn.getType().getBaseClass())) {
+                if (config.enabled) CLOCK.spawned(spawn.getX(), spawn.getZ());
+            }
+        }
+
+        publish(client);
     }
 
-    public static void onServerTick() {
-        syncLevel(Minecraft.getInstance());
-        CLOCK.tick(System.nanoTime());
+    public static void onServerTicks(Minecraft client, int ticks) {
+        syncLevel(client);
+        for (int i = 0; i < ticks; i++) CLOCK.tick();
+        publish(client);
+    }
+
+    private static String format(int ticks) {
+        DragonTimerConfig config = DragonTimerConfig.get();
+        return config.timerStyle.format(ticks, config.timerSymbol);
+    }
+
+    private static void publish(Minecraft client) {
+        DragonTimerConfig config = DragonTimerConfig.get();
+        if (!config.enabled || !config.dragonTimer || !inPhase(client)) {
+            display = EMPTY;
+            return;
+        }
+        List<WorldTimer> worldTimers = new ArrayList<>();
+        for (Dragon dragon : Dragon.values()) {
+            int ticks = CLOCK.remaining(dragon);
+            if (ticks > 0) worldTimers.add(new WorldTimer(dragon, dragon.label + ": " + format(ticks)));
+        }
+        Dragon priority = CLOCK.nextDragon();
+        display = new Display(priority == null ? "" : format(CLOCK.remaining(priority)),
+            priority == null ? 0 : priority.color, List.copyOf(worldTimers));
     }
 
     public static void render(GuiGraphicsExtractor graphics, Minecraft client) {
-        DragonTimerConfig config = DragonTimerConfig.get();
-        if (!config.enabled || client.level != level || client.player == null || MinecraftGuiAccess.hudHidden(client)
+        Display current = display;
+        if (current.hudText.isEmpty() || MinecraftGuiAccess.hudHidden(client)
             || MinecraftGuiAccess.screen(client) instanceof PeterUtilsHudScreen) return;
+        draw(graphics, client.font, current.hudText, current.hudColor,
+            hudX(graphics.guiWidth(), width(client.font, current.hudText)), hudY(graphics.guiHeight(), client.font));
+    }
 
-        Dragon dragon = CLOCK.nextDragon();
-        if (dragon == null) return;
-
-        Font font = client.font;
-        int remaining = CLOCK.remaining(dragon);
-        String text = SPAWNING;
-        if (remaining > 0) {
-            text = config.showMilliseconds ? CLOCK.remainingMillis(dragon, System.nanoTime()) + "ms" : seconds(remaining);
+    private static void renderWorld(LevelRenderContext context) {
+        Display current = display;
+        if (current.worldTimers.isEmpty()) return;
+        var camera = context.levelState().cameraRenderState;
+        var pose = context.poseStack();
+        Font font = Minecraft.getInstance().font;
+        for (WorldTimer timer : current.worldTimers) {
+            Dragon dragon = timer.dragon;
+            pose.pushPose();
+            pose.translate(dragon.spawnX - camera.pos.x, 14 - camera.pos.y, dragon.spawnZ - camera.pos.z);
+            pose.mulPose(new org.joml.Matrix4f().rotation(camera.orientation));
+            pose.scale(0.15f, -0.15f, 0.15f); // Noamm's world text scale: 6 * 0.025.
+            context.submitNodeCollector().submitText(pose, -font.width(timer.text) / 2f, 0,
+                Component.literal(timer.text).getVisualOrderText(), true, Font.DisplayMode.NORMAL,
+                0xF000F0, dragon.color, 0, 0);
+            pose.popPose();
         }
-        draw(graphics, font, text, dragon.color, hudX(graphics.guiWidth(), width(font, text)), hudY(graphics.guiHeight(), font));
     }
 
     public static float scale() { return Math.clamp(DragonTimerConfig.get().hudScale, 0.5f, 3f); }
+    public static String preview() { return format(100); }
+    public static int width(Font font, String text) { return (int) Math.ceil(font.width(text) * scale()); }
+    public static int height(Font font) { return (int) Math.ceil(9 * scale()); }
 
-    public static String preview() {
-        return DragonTimerConfig.get().showMilliseconds ? "4000ms" : seconds(80);
-    }
-
-    private static String seconds(int ticks) { return String.format(Locale.ROOT, "%.2fs", ticks / 20.0); }
-
-    private static int rowHeight(Font font) { return font.lineHeight + 6; }
-
-    public static int width(Font font, String text) { return (int) Math.ceil((font.width(text) + 6) * scale()); }
-    public static int height(Font font) { return (int) Math.ceil(rowHeight(font) * scale()); }
-
-    public static int hudX(int screenWidth, int width) {
-        DragonTimerConfig config = DragonTimerConfig.get();
-        if (config.hudX >= 0) return CpsHud.clampX(config.hudX, screenWidth, width);
-        return Math.max(0, screenWidth - width) * Math.clamp(config.xPercent, 0, 100) / 100;
+    public static int hudX(int screenWidth, int textWidth) {
+        int center = DragonTimerConfig.get().hudX;
+        return CpsHud.clampX((center < 0 ? screenWidth / 2 : center) - textWidth / 2, screenWidth, textWidth);
     }
 
     public static int hudY(int screenHeight, Font font) {
-        DragonTimerConfig config = DragonTimerConfig.get();
-        int height = height(font);
-        if (config.hudY >= 0) return CpsHud.clampY(config.hudY, screenHeight, height);
-        return Math.max(0, screenHeight - height) * Math.clamp(config.yPercent, 0, 100) / 100;
+        int y = DragonTimerConfig.get().hudY;
+        return CpsHud.clampY(y < 0 ? (int) (screenHeight * 0.4f) : y, screenHeight, height(font));
     }
 
     public static void drawPreview(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-        draw(graphics, font, preview(), Dragon.RED.color, x, y);
+        draw(graphics, font, preview(), Dragon.PURPLE.color, x, y);
     }
 
     private static void draw(GuiGraphicsExtractor graphics, Font font, String text, int color, int x, int y) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale(), scale());
-        if (!DragonTimerConfig.get().transparentBackground) {
-            graphics.fill(0, 0, font.width(text) + 6, rowHeight(font), 0xB0101010);
-        }
-        graphics.text(font, text, 3, 3, color, true);
+        graphics.text(font, text, 0, 0, color, true);
         graphics.pose().popMatrix();
     }
 }

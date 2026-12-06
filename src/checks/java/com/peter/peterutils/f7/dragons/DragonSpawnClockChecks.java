@@ -6,45 +6,84 @@ public final class DragonSpawnClockChecks {
     public static void main(String[] args) {
         check(fromCue(27, 59) == RED && fromCue(85, 56) == ORANGE && fromCue(26, 94) == GREEN
             && fromCue(84, 94) == BLUE && fromCue(56, 125) == PURPLE, "all five warning positions");
-        check(fromCue(27.5, 59) == null && fromCue(56, 80) == null, "reject unrelated flame positions");
-        check(fromSpawn(84.5, 56.5) == ORANGE, "map the actual spawn to its countdown");
+        check(fromCue(27.5, 59) == null && fromCue(56, 80) == null, "reject unrelated particles");
         var clock = new DragonSpawnClock();
-        clock.cue(RED, 100, 0);
-        for (int i = 1; i <= 20; i++) clock.tick(i * 50_000_000L);
-        clock.cue(RED, 100, 1_010_000_000L);
-        clock.cue(BLUE, 100, 1_010_000_000L);
-        check(clock.remainingMillis(RED, 1_025_000_000L) == 3975, "existing timer interpolates from the last server tick");
-        check(clock.remainingMillis(BLUE, 1_025_000_000L) == 4985, "new timer interpolates from its own warning");
-        check(clock.remainingMillis(BLUE, 1_200_000_000L) == 4951, "millisecond display waits for the server during lag");
-        check(clock.remaining(RED) == 80 && clock.remaining(BLUE) == 100, "overlapping warnings stay independent");
-        check(clock.nextDragon() == RED, "show the nearest spawn when multiple dragons are pending");
-        check(clock.spawned(RED) == 20, "spawn measures from the first warning");
-        clock.cue(RED, 100, 1_025_000_000L);
-        check(clock.remaining(RED) == 0 && clock.remaining(BLUE) == 100, "entity spawn stops only its own timer");
-        check(clock.nextDragon() == BLUE, "show the next countdown when the first dragon spawns");
-        clock.cue(ORANGE, 100, 1_025_000_000L);
-        check(clock.remaining(ORANGE) == 100, "the next dragon can start immediately");
-        for (int i = 21; i <= 120; i++) clock.tick(i * 50_000_000L);
-        check(clock.remaining(BLUE) == 0 && clock.remaining(ORANGE) == 0, "missed entities expire by server ticks");
-        clock.cue(RED, 100, 6_000_000_000L);
-        check(clock.remaining(RED) == 100, "a later wave can reuse the same dragon");
+        clock.cue(RED);
+        for (int i = 0; i < 20; i++) clock.tick();
+        clock.cue(RED);
+        clock.cue(BLUE);
+        check(clock.remaining(RED) == 80 && clock.remaining(BLUE) == 100, "independent fixed countdowns; duplicate cues do not restart");
+        check(clock.nextDragon() == RED, "earliest spawning dragon is selected");
+        clock.spawned(RED);
+        check(clock.nextDragon() == null, "priority clears on spawn as in Noamm");
+        clock.cue(BLUE);
+        check(clock.nextDragon() == BLUE, "next particle selects the remaining dragon");
+        for (int i = 0; i < 100; i++) clock.tick();
+        check(clock.nextDragon() == null, "HUD hides at zero");
+        clock.cue(BLUE);
+        check(clock.remaining(BLUE) == 0, "zero countdown stays spawning during grace period");
+        for (int i = 0; i < 20; i++) clock.tick();
+        clock.cue(BLUE);
+        check(clock.remaining(BLUE) == 100, "expired spawn can start a new wave");
         clock.reset();
-        check(clock.remaining(RED) == 0, "world changes clear old timers");
-        clock.cue(PURPLE, 100, 0);
-        for (int i = 1; i <= 110; i++) clock.tick(i * 50_000_000L);
-        check(clock.awaitingSpawn(PURPLE), "a late dragon remains pending for a short grace period");
-        check(clock.nextDragon() == PURPLE, "keep the pending dragon visible during the grace period");
-        clock.cue(PURPLE, 100, 5_500_000_000L);
-        check(clock.spawned(PURPLE) == 110, "a late warning does not restart the same countdown");
-        check(clock.stableDuration(PURPLE, 110) == -1, "one observation must not change the default");
-        clock.reset();
-        check(clock.stableDuration(RED, 109) == -1, "observations are independent by color");
-        check(clock.stableDuration(PURPLE, 109) == 110, "repeated late spawns can calibrate across runs");
-        check(clock.stableDuration(PURPLE, 150) == -1, "ignore implausible spawn timings");
-        clock.cue(GREEN, 100, 0);
-        for (int i = 1; i <= 120; i++) clock.tick(i * 50_000_000L);
-        check(clock.nextDragon() == null, "expired warnings leave the single timer empty");
+        check(clock.nextDragon() == null && clock.remaining(BLUE) == 0, "world reset clears countdowns");
+        clock.cue(GREEN);
+        clock.spawned(7.5, 94);
+        check(clock.remaining(GREEN) == 0, "Noamm's actual green box extends farther west than the old approximation");
+        clock.cue(ORANGE);
+        clock.spawned(101, 56);
+        check(clock.remaining(ORANGE) == 0, "Noamm's orange box handles spawns at its eastern edge");
+        clock.cue(RED);
+        clock.spawned(41, 59);
+        check(clock.remaining(RED) == 100, "spawn outside Noamm's red box cannot cancel its countdown");
+        clock.cueAt(56, 80);
+        check(clock.nextDragon() == RED, "existing countdown remains the priority for an unrelated valid flame burst");
+        check(DragonTimerStyle.MILLISECONDS.format(100, true).equals("5000ms"), "Noamm milliseconds default");
+        check(DragonTimerStyle.SECONDS.format(99, true).equals("4.9s"), "Noamm float seconds use one decimal");
+        check(DragonTimerStyle.TICKS.format(99, true).equals("99t"), "Noamm tick style");
+        check(DragonTimerStyle.MILLISECONDS.format(80, false).equals("4000"), "Noamm timer symbol toggle");
+        var arena = new DragonArena();
+        check(!arena.inPhase(56, 14, 80), "no timers in an unidentified world");
+        arena.observeLocation("The Catacombs (M7) Queue");
+        check(!arena.inPhase(56, 14, 80), "queue scoreboard is not a dungeon");
+        arena.observeLocation("§7The Catacombs §c(M7)");
+        check(arena.inPhase(56, 14, 80) && arena.inPhase(56, 45, 80), "Noamm phase-five bounds include Y=45");
+        check(!arena.inPhase(56, 46, 80) && !arena.inPhase(150, 14, 80), "outside phase-five boss bounds");
+        check(arena.inArena(56, 80), "health tracking retains the dragon arena independently of player flight height");
+        arena.reset();
+        check(!arena.inPhase(56, 14, 80), "world change clears floor identification");
+        check(!arena.inArena(56, 80), "health arena detection also resets on world changes");
+        checkServerClock();
         System.out.println("Dragon spawn timing checks passed.");
+    }
+
+    private static void checkServerClock() {
+        var clock = new DragonServerClock();
+        long now = 1_000_000_000L;
+        for (int i = 0; i < 19; i++) {
+            check(clock.packet(now, null) == 0, "wait for twenty pingless bursts");
+            now += 50_000_000L;
+        }
+        check(clock.packet(now, 1000L) == 1, "fallback starts on twentieth burst");
+        check(clock.packet(now + 10_000_000L, null) == 0, "same burst does not tick twice");
+        now += 50_000_000L;
+        check(clock.packet(now, null) == 1, "normal fallback tick");
+        now += 50_000_000L;
+        check(clock.packet(now, 1004L) == 3, "time packet fills missing ticks");
+        now += 50_000_000L;
+        check(clock.packet(now, 1004L) == 1, "detect overcount");
+        now += 50_000_000L;
+        check(clock.packet(now, null) == 0, "skip an overcounted tick");
+        check(clock.ping() == 1, "ping resumes authoritative ticks");
+        check(clock.packet(now + 5_000_000_000L, 1100L) == 0, "world with pings never advances from packet bursts");
+        clock.resetWorld();
+        now += 10_000_000_000L;
+        for (int i = 0; i < 20; i++) {
+            int ticks = clock.packet(now, null);
+            check(ticks == (i == 19 ? 1 : 0), "world reset re-enables fallback detection");
+            now += 50_000_000L;
+        }
+        check(clock.packet(now + 3_000_000_000L, null) == 1, "long freeze does not invent sixty ticks");
     }
 
     private static void check(boolean condition, String message) {

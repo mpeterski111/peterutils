@@ -9,7 +9,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,14 +30,13 @@ public abstract class DungeonTimingPacketMixin {
 
     @Unique
     private static void peterutils$observe(Minecraft client, Packet<?> packet) {
+        if (!(packet instanceof ClientboundBundlePacket)) DragonTimers.onGamePacket(client, packet);
         if (packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()) {
             String message = chat.content().getString();
             TerminalTimes.observePhaseMessage(message);
             RelicTimer.onChat(client, message);
         } else if (packet instanceof ClientboundSoundPacket sound) {
             RelicTimer.onSound(client, sound);
-        } else if (packet instanceof ClientboundLevelParticlesPacket particles) {
-            DragonTimers.onParticle(client, particles);
         } else if (packet instanceof ClientboundBundlePacket bundle) {
             for (Packet<?> nested : bundle.subPackets()) peterutils$observe(client, nested);
         }

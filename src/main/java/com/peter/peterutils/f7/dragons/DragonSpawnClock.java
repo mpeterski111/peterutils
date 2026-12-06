@@ -4,30 +4,35 @@ import java.util.EnumMap;
 
 /** Tracks independent warning bursts for the five M7 dragon statues. */
 final class DragonSpawnClock {
-    private static final int QUIET_TICKS = 20;
-    private static final int MIN_SAMPLE_TICKS = 70;
-    private static final int MAX_SAMPLE_TICKS = 130;
-    private static final int SAMPLE_TOLERANCE_TICKS = 2;
-    private static final int SPAWN_GRACE_TICKS = 20;
+    private static final int SPAWN_TICKS = 100;
 
     enum Dragon {
-        RED("Red", 0xFFFF5555, 24, 30, 56, 62),
-        ORANGE("Orange", 0xFFFFAA00, 82, 88, 53, 59),
-        GREEN("Green", 0xFF55FF55, 23, 29, 91, 97),
-        BLUE("Blue", 0xFF55FFFF, 82, 88, 91, 97),
-        PURPLE("Purple", 0xFFFF55FF, 53, 59, 122, 128);
+        RED("Red", 0xFFFF5555, 24, 30, 56, 62, 27, 59, 14.5, 39.5, 45.5, 70.5),
+        ORANGE("Orange", 0xFFFFAA00, 82, 88, 53, 59, 85, 56, 72, 102, 47, 77),
+        GREEN("Green", 0xFF55FF55, 23, 29, 91, 97, 27, 94, 7, 37, 80, 110),
+        BLUE("Blue", 0xFF55FFFF, 82, 88, 91, 97, 84, 94, 71.5, 96.5, 82.5, 107.5),
+        PURPLE("Purple", 0xFFAA00AA, 53, 59, 122, 128, 56, 125, 45.5, 68.5, 113.5, 136.5);
 
         final String label;
         final int color;
         final int minX, maxX, minZ, maxZ;
+        final int spawnX, spawnZ;
+        final double boxMinX, boxMaxX, boxMinZ, boxMaxZ;
 
-        Dragon(String label, int color, int minX, int maxX, int minZ, int maxZ) {
+        Dragon(String label, int color, int minX, int maxX, int minZ, int maxZ,
+               int spawnX, int spawnZ, double boxMinX, double boxMaxX, double boxMinZ, double boxMaxZ) {
             this.label = label;
             this.color = color;
             this.minX = minX;
             this.maxX = maxX;
             this.minZ = minZ;
             this.maxZ = maxZ;
+            this.spawnX = spawnX;
+            this.spawnZ = spawnZ;
+            this.boxMinX = boxMinX;
+            this.boxMaxX = boxMaxX;
+            this.boxMinZ = boxMinZ;
+            this.boxMaxZ = boxMaxZ;
         }
 
         static Dragon fromCue(double x, double z) {
@@ -40,86 +45,69 @@ final class DragonSpawnClock {
 
         static Dragon fromSpawn(double x, double z) {
             for (Dragon dragon : values()) {
-                if (x >= dragon.minX - 14 && x <= dragon.maxX + 14
-                    && z >= dragon.minZ - 14 && z <= dragon.maxZ + 14) return dragon;
+                if (dragon.containsSpawn(x, z)) return dragon;
             }
             return null;
         }
-    }
 
-    private record Warning(long startedAt, long startedAtNanos, int duration) { }
-
-    private final EnumMap<Dragon, Warning> warnings = new EnumMap<>(Dragon.class);
-    private final EnumMap<Dragon, Long> lastCues = new EnumMap<>(Dragon.class);
-    private final EnumMap<Dragon, Integer> lastObservations = new EnumMap<>(Dragon.class);
-    private long tick;
-    private long lastTickNanos;
-
-    void cue(Dragon dragon, int delayTicks, long nowNanos) {
-        Long previousCue = lastCues.put(dragon, tick);
-        if (remaining(dragon) == 0 && !awaitingSpawn(dragon)
-            && (previousCue == null || tick - previousCue > QUIET_TICKS)) {
-            warnings.put(dragon, new Warning(tick, nowNanos, delayTicks));
+        boolean containsSpawn(double x, double z) {
+            return x >= boxMinX && x <= boxMaxX && z >= boxMinZ && z <= boxMaxZ;
         }
     }
 
-    int spawned(Dragon dragon) {
-        Warning warning = warnings.remove(dragon);
-        lastCues.put(dragon, tick);
-        return warning == null ? -1 : (int) (tick - warning.startedAt());
+    private final EnumMap<Dragon, Integer> warnings = new EnumMap<>(Dragon.class);
+    private Dragon priorityDragon;
+
+    void cue(Dragon dragon) {
+        warnings.putIfAbsent(dragon, SPAWN_TICKS);
+        selectPriority();
     }
 
-    int stableDuration(Dragon dragon, int observedTicks) {
-        if (observedTicks < MIN_SAMPLE_TICKS || observedTicks > MAX_SAMPLE_TICKS) return -1;
-        Integer previous = lastObservations.put(dragon, observedTicks);
-        if (previous == null || Math.abs(previous - observedTicks) > SAMPLE_TOLERANCE_TICKS) return -1;
-        return (previous + observedTicks + 1) / 2;
+    void cueAt(double x, double z) {
+        Dragon dragon = Dragon.fromCue(x, z);
+        if (dragon != null) warnings.putIfAbsent(dragon, SPAWN_TICKS);
+        // Noamm considers existing spawning dragons even when this valid particle is outside their range.
+        selectPriority();
     }
 
-    int remaining(Dragon dragon) {
-        Warning warning = warnings.get(dragon);
-        if (warning == null) return 0;
-        return (int) Math.max(0, warning.startedAt() + warning.duration() - tick);
+    private void selectPriority() {
+        int earliest = Integer.MAX_VALUE;
+        for (var entry : warnings.entrySet()) {
+            if (entry.getValue() < earliest) {
+                earliest = entry.getValue();
+                priorityDragon = entry.getKey();
+            }
+        }
     }
+
+    void spawned(Dragon dragon) {
+        warnings.remove(dragon);
+        // Noamm retains the priority reference on setAlive; the HUD hides because it is no longer spawning.
+    }
+
+    void spawned(double x, double z) {
+        for (Dragon dragon : Dragon.values()) {
+            if (warnings.containsKey(dragon) && dragon.containsSpawn(x, z)) {
+                spawned(dragon);
+                return;
+            }
+        }
+    }
+
+    int remaining(Dragon dragon) { return Math.max(0, warnings.getOrDefault(dragon, 0)); }
 
     Dragon nextDragon() {
-        Dragon next = null;
-        long earliestDeadline = Long.MAX_VALUE;
-        for (var entry : warnings.entrySet()) {
-            Warning warning = entry.getValue();
-            long deadline = warning.startedAt() + warning.duration();
-            if (tick - deadline >= SPAWN_GRACE_TICKS || deadline >= earliestDeadline) continue;
-            next = entry.getKey();
-            earliestDeadline = deadline;
-        }
-        return next;
+        return priorityDragon != null && remaining(priorityDragon) > 0 ? priorityDragon : null;
     }
 
-    int remainingMillis(Dragon dragon, long nowNanos) {
-        int remainingTicks = remaining(dragon);
-        if (remainingTicks == 0) return 0;
-        Warning warning = warnings.get(dragon);
-        long startNanos = tick == warning.startedAt() ? warning.startedAtNanos() : lastTickNanos;
-        int elapsedMillis = (int) Math.clamp((nowNanos - startNanos) / 1_000_000L, 0L, 49L);
-        return remainingTicks * 50 - elapsedMillis;
-    }
-
-    boolean awaitingSpawn(Dragon dragon) {
-        Warning warning = warnings.get(dragon);
-        if (warning == null) return false;
-        long overdue = tick - warning.startedAt() - warning.duration();
-        return overdue >= 0 && overdue < SPAWN_GRACE_TICKS;
-    }
-
-    void tick(long nowNanos) {
-        tick++;
-        lastTickNanos = nowNanos;
+    void tick() {
+        warnings.replaceAll((dragon, remaining) -> remaining - 1);
+        warnings.entrySet().removeIf(entry -> entry.getValue() <= -20);
+        if (priorityDragon != null && !warnings.containsKey(priorityDragon)) priorityDragon = null;
     }
 
     void reset() {
-        tick = 0;
         warnings.clear();
-        lastCues.clear();
-        // Keep observations across runs so repeated spawns can confirm a correction.
+        priorityDragon = null;
     }
 }
