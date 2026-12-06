@@ -1,6 +1,7 @@
 package com.peter.peterutils.general.hidetooltip;
 
 import com.peter.peterutils.MinecraftGuiAccess;
+import com.peter.peterutils.general.input.ToggleKey;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -16,7 +17,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 @Environment(EnvType.CLIENT)
 public class HideTooltipMod implements ClientModInitializer {
 
-    private boolean keyWasDown = false;
+    private final ToggleKey toggleKey = new ToggleKey();
 
     @Override
     public void onInitializeClient() {
@@ -25,13 +26,9 @@ public class HideTooltipMod implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             HideTooltipConfig cfg = HideTooltipConfig.get();
 
-            if (cfg.toggleKeyCode == -1 || MinecraftGuiAccess.screen(client) != null) {
-                keyWasDown = false;
-                return;
-            }
-
-            boolean keyDown = com.peter.peterutils.MinecraftVersionCompat.isKeyDown(client, cfg.toggleKeyCode);
-            if (keyDown && !keyWasDown) {
+            boolean keyDown = cfg.toggleKeyCode != -1
+                    && com.peter.peterutils.MinecraftVersionCompat.isKeyDown(client, cfg.toggleKeyCode);
+            if (toggleKey.update(keyDown, client.isWindowActive() && MinecraftGuiAccess.screen(client) == null)) {
                 cfg.tooltipHidden = !cfg.tooltipHidden;
                 cfg.save();
                 if (client.player != null) {
@@ -42,7 +39,6 @@ public class HideTooltipMod implements ClientModInitializer {
                     );
                 }
             }
-            keyWasDown = keyDown;
         });
     }
 }
