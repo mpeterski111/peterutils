@@ -1,0 +1,7 @@
+# Local build output and runtime data
+.gradle/
+build/
+run/
+logs/
+backups/
+extras/security-audit/

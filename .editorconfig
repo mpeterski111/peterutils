@@ -1,0 +1,19 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.java]
+indent_style = space
+indent_size = 4
+ij_continuation_indent_size = 8
+
+[src/main/java/com/carnage/modernui/**.java]
+indent_size = 3
+ij_continuation_indent_size = 3
+
+[*.gradle]
+indent_style = tab
+indent_size = 4

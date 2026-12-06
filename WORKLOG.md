@@ -2,6 +2,48 @@
 
 This file records the changes made during development and the reason for each change.
 
+## 2026-12-05
+
+- Added persistent room highlights and outline-only dungeon waypoints with `/highlight` and `/dhighlight`, including boss rooms and hiding highlights around the camera.
+- Added Star Mob ESP without vanilla glowing, Warp Cooldown, and Etherwarp Fix for nearby workstation interactions.
+- Combined dragon health and spawn timers under M7 Dragons, with packet timing checks and version-specific rendering.
+- Updated relic timing, Simon Says sequence handling, and mask/pet proc counting when cooldowns expire.
+- Improved HUD selection hints and module controls, moved Party Kick to Dungeon and CPS Counter to Cosmetics, and updated chat cursor suppression.
+- Included the current 1.0.48 release JARs for Minecraft 26.1.2, 26.2, and 26.3.
+- Rebuilt all three versions and ran every existing Gradle check successfully before committing. Minecraft was not launched.
+- Kept local caches, runtime data, backups, and third-party security audit output out of this update.
+
+## 2026-11-28
+
+### Noamm Dragon Timers
+
+- Replaced legacy dragon options with Noamm's Dragon Timer, Timer Style
+  (Milliseconds/Seconds/Ticks), Timer Symbol and movable HUD controls.
+- Reset old dragon configuration only; default to a centered HUD at 40% screen
+  height, scale 3, milliseconds and symbols enabled, without a background.
+- Added Noamm's world countdown labels and exact per-dragon spawn boxes.
+- Observe tick fallback timing on network receipt instead of client processing.
+- Observe entity spawn packets before loading and identify phase five directly
+  from floor-seven location packets and boss bounds, independent of FastLeap.
+- Added real Minecraft packet checks alongside countdown/location/format checks.
+- All builds and checks passed on 26.1.2, 26.2 and 26.3. Installed the tested
+  26.1.2 JAR in Prism's Skyblock 26.1.2 instance and reset its dragon settings.
+- Removed both prior PeterUtils copies from that instance's mods folder by
+  archiving them under workspace backups after automatic review blocked deletion.
+
+## 2026-11-24
+
+### Dragon Timers
+
+- Adapted NoammAddons' fixed 100-server-tick spawn countdown and particle checks.
+- Removed automatic calibration and the configurable spawn delay.
+- Milliseconds now advance in 50ms steps; seconds use one decimal place.
+- Hide the HUD countdown at zero and retain a 20-tick internal spawn grace period.
+- Added Noamm's pingless-world packet-burst fallback with game-time correction,
+  scoped to dragon timers. Worlds that have sent a valid ping continue using pings.
+- Kept the existing PeterUtils HUD positioning, scale, and background controls.
+- Builds and all regression checks passed for 26.1.2, 26.2, and 26.3.
+
 ## 2026-09-24
 
 ### Lights Helper
