@@ -1,0 +1,24 @@
+Multiple Custom Chat Alerts - 1.0.76
+Date: 2026-12-08
+
+/pu > General > Custom Chat Alerts
+- + Add alert creates and selects another saved alert.
+- Editing alert selects the entry to edit; options update immediately after add,
+  rename or delete. The existing PeterUtils settings page and clipboard behavior
+  are reused instead of introducing a separate editor.
+- Every entry has a name, enable switch, exact trigger, title, duration, size and
+  color. Preview and Delete apply to the selected entry.
+- All enabled entries are checked regardless of the entry being edited. The
+  matched entry supplies the title's style. The module header toggles all alerts.
+- Duplicate exact triggers use the first enabled entry. One title is visible at
+  a time; another matching message replaces it with that entry's full duration.
+- Removing every alert leaves a valid empty list and the Add button available.
+- The old single-alert config migrates once into Alert 1, retaining its values.
+  New saves use a rule list and atomic replacement with a non-atomic fallback
+  where atomic moves are not supported. An empty list does not revive old rules.
+
+checkChatAlerts covers migration, multiple independent rules/styles, individual
+and global toggles, deterministic duplicates, live selector options, selection
+after deletion, empty lists, re-addition, JSON persistence and malformed input,
+alongside exact matching and title timing checks. Existing GUI layout checks run
+as well. Supported builds: 26.2 and 26.3. No Minecraft client was launched.

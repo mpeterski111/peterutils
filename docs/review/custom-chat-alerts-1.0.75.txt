@@ -1,0 +1,29 @@
+Custom Chat Alerts - 1.0.75
+Date: 2026-12-08
+
+Configure /pu > General > Custom Chat Alerts, then enable the module.
+- Paste a complete chat line into Exact chat message.
+- Matching is case-sensitive equality of the visible text, including sender,
+  punctuation and internal spaces. Minecraft color codes and outer whitespace
+  are ignored. A blank trigger never matches. No regex or substring matching.
+- Set Title text or leave it blank to show the matching message itself.
+- Duration (0.5-30 seconds), title size (0.5-4x) and custom color are configurable.
+- Preview title closes the settings menu and displays a local preview. It works
+  even when the module is disabled, without sending a chat message or command.
+- Long titles shrink to fit the GUI width. Titles have no background and do not
+  overwrite the server's vanilla title state.
+
+Uses Fabric ClientReceiveMessageEvents.GAME and CHAT: server and decorated player
+chat lines are supported, action-bar messages and Fabric-blocked messages are
+excluded. Nick Hider substitutions are applied to both the trigger and received
+text so pasted visible names remain consistent with that setting.
+The original chat message is not hidden. Repeated matches restart the duration;
+unrelated messages do not extend or replace it. Disable, disconnect and world
+changes clear the current title. Config is peterutils-chat-alerts.json.
+
+checkChatAlerts covers formatted exact lines, prefixes, case, punctuation,
+whitespace, blank triggers, disabled state, custom/fallback titles, expiration,
+repeated matches, unrelated messages, previews, lifecycle clears, duration bounds,
+monotonic clock overflow, loaded config bounds and JSON round trips.
+Full checks and builds are recorded in build/chat-alerts-75-<Minecraft>.log.
+No graphical Minecraft client was launched; live rendering remains unverified.

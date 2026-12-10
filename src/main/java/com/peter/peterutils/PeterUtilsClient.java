@@ -60,6 +60,7 @@ public class PeterUtilsClient implements ClientModInitializer {
     public void onInitializeClient() {
         LOGGER.info("[PeterUtils] Initializing merged mod...");
         ToggleNotifications.register();
+        com.peter.peterutils.general.chatalerts.CustomChatAlerts.register();
 
         new M4MacroClient().onInitializeClient();
         new HideTooltipMod().onInitializeClient();
