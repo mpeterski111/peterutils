@@ -55,6 +55,8 @@ public final class SimonSequenceChecks {
         check(s.expected() == 1 && s.upcoming(1) == 4, "a pressed button can appear in the next reveal");
         s.buttonsRemoved();
         check(s.expected() == 1 && s.upcoming(1) == 4, "transient check-button removal never wipes a reveal");
+        check(s.upcoming(-1) == -1 && s.upcoming(Integer.MIN_VALUE) == -1, "invalid preview offsets never index the sequence");
+        check(s.upcoming(Integer.MAX_VALUE) == -1, "oversized preview offsets are empty");
         System.out.println("AutoSS sequence regression checks passed.");
     }
 }
