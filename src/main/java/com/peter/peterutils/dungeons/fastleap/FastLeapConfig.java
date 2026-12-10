@@ -4,6 +4,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ArrayList;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * Config for the FastLeap module. Wire this into your existing Cloth Config
@@ -12,6 +14,7 @@ import java.util.ArrayList;
  * (GSON, Cloth's own storage, etc.) PeterUtils already uses.
  */
 public class FastLeapConfig {
+    private static final String DEFAULT_CLASS_REGEX = "(?i)[\\[(]\\s*(Archer|Mage|Tank|Berserk|Healer)(?:\\s+[0-9IVXLCDM]+)?\\s*[\\])]";
 
     /** Master toggle for the whole module. */
     public boolean enabled = true;
@@ -69,19 +72,10 @@ public class FastLeapConfig {
         put("P4_TO_P5", new ArrayList<>(List.of("The Catacombs... are no more")));
     }};
 
-    /**
-     * Regex used to pull a player's dungeon class out of their tab-list entry.
-     * VERIFY: confirm the actual tag text Hypixel currently sends in the tab
-     * list — this has changed across SkyBlock updates.
-     */
-    public String tabListClassRegex = "(?i)[\\[(]\\s*(Archer|Mage|Tank|Berserk|Healer)(?:\\s+[0-9IVXLCDM]+)?\\s*[\\])]";
+    /** Pattern for class names and levels in tab-list entries. */
+    public String tabListClassRegex = DEFAULT_CLASS_REGEX;
 
-    /**
-     * Regex checked against the scoreboard sidebar (title) to decide whether
-     * the player is currently inside a dungeon instance. FastLeap is fully
-     * disabled outside this state, regardless of the enabled toggle.
-     * VERIFY: confirm against your account's actual sidebar text.
-     */
+    /** Pattern for the dungeon location in sidebar text. */
     public String dungeonSidebarRegex = "(?i)The\\s+Catacombs";
 
     /** GLFW keycode for manually cycling phase forward, as a backup/override. */
@@ -91,27 +85,52 @@ public class FastLeapConfig {
     public int resetPhaseKeycode = -1; // unbound by default
 
     private static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().setPrettyPrinting().create();
-    private static final java.nio.file.Path FILE = net.fabricmc.loader.api.FabricLoader.getInstance()
-        .getConfigDir().resolve("peterutils-fastleap.json");
+    private static java.nio.file.Path configFile() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("peterutils-fastleap.json");
+    }
 
     public static FastLeapConfig load() {
-        try (java.io.Reader reader = java.nio.file.Files.newBufferedReader(FILE)) {
-            FastLeapConfig config = GSON.fromJson(reader, FastLeapConfig.class);
-            if (config != null) {
-                if (config.phaseRoleMap == null) config.phaseRoleMap = new FastLeapConfig().phaseRoleMap;
-                config.phaseRoleMap.putIfAbsent("P0", DungeonClass.MAGE);
-                config.phaseRoleMap.putIfAbsent("P5", DungeonClass.ARCHER);
-                return config;
-            }
+        try (java.io.Reader reader = java.nio.file.Files.newBufferedReader(configFile())) {
+            FastLeapConfig config = read(reader);
+            if (config != null) return config;
         } catch (Exception ignored) { }
         return new FastLeapConfig();
     }
 
     public void save() {
-        try (java.io.Writer writer = java.nio.file.Files.newBufferedWriter(FILE)) {
+        normalize();
+        try (java.io.Writer writer = java.nio.file.Files.newBufferedWriter(configFile())) {
             GSON.toJson(this, writer);
         } catch (Exception e) {
             com.peter.peterutils.PeterUtilsClient.LOGGER.error("Failed to save FastLeap config", e);
         }
+    }
+
+    static FastLeapConfig read(java.io.Reader reader) {
+        FastLeapConfig config = GSON.fromJson(reader, FastLeapConfig.class);
+        if (config != null) config.normalize();
+        return config;
+    }
+
+    public Pattern classPattern() {
+        if (tabListClassRegex != null) {
+            try {
+                Pattern pattern = Pattern.compile(tabListClassRegex);
+                if (pattern.matcher("").groupCount() >= 1) return pattern;
+            } catch (PatternSyntaxException ignored) { }
+        }
+        return Pattern.compile(DEFAULT_CLASS_REGEX);
+    }
+
+    private void normalize() {
+        FastLeapConfig defaults = new FastLeapConfig();
+        if (phaseRoleMap == null) phaseRoleMap = new LinkedHashMap<>();
+        defaults.phaseRoleMap.forEach(phaseRoleMap::putIfAbsent);
+        if (phaseAdvanceTriggers == null) phaseAdvanceTriggers = new LinkedHashMap<>();
+        defaults.phaseAdvanceTriggers.forEach(phaseAdvanceTriggers::putIfAbsent);
+        phaseAdvanceTriggers.replaceAll((key, triggers) -> triggers == null ? new ArrayList<>()
+            : new ArrayList<>(triggers.stream().filter(java.util.Objects::nonNull).toList()));
+        tabListClassRegex = classPattern().pattern();
+        if (dungeonSidebarRegex == null) dungeonSidebarRegex = defaults.dungeonSidebarRegex;
     }
 }

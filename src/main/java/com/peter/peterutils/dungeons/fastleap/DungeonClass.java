@@ -35,11 +35,7 @@ public enum DungeonClass {
      */
     public static final DungeonClass[] SELECTABLE = {ARCHER, MAGE, TANK, BERSERK, HEALER};
 
-    /**
-     * Best-effort mapping from a tab-list class tag substring to a DungeonClass.
-     * VERIFY: confirm the actual tag text Hypixel currently sends in the tab list
-     * (this has changed across SkyBlock updates). Adjust these substrings to match.
-     */
+    /** Matches known class names in tab-list tags; unrecognized tags return UNKNOWN. */
     public static DungeonClass fromTag(String tag) {
         if (tag == null) return UNKNOWN;
         String t = tag.toLowerCase();

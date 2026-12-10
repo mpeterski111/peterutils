@@ -5,14 +5,14 @@ import com.peter.peterutils.PeterUtilsClient;
 import com.peter.peterutils.ChatMessages;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents; // confirmed working — already used by PeterUtilsClient for partyRoleTracker.refreshState
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents; // not flagged as broken in your log, left as-is — but VERIFY since Fabric API also renamed some classes on 26.1 (see fabricmc.net/2026/03/14/261.html); if this errors in the full log, check the Fabric API migration map for its new name
-import net.minecraft.client.Minecraft; // was: net.minecraft.client.MinecraftClient — confirmed via your ScoreboardLayoutScreen.java already using Minecraft.getInstance()
-import net.minecraft.client.gui.screens.inventory.ContainerScreen; // was: client.gui.screen.ingame.GenericContainerScreen — confirmed via Mojang mapping docs
-import net.minecraft.network.chat.Component; // was: net.minecraft.text.Text — confirmed via Mojang mapping docs
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand; // for InteractionHand.MAIN_HAND — avoids needing a getActiveHand()-equivalent method
-import net.minecraft.world.inventory.AbstractContainerMenu; // was: screen.ScreenHandler
-import net.minecraft.world.inventory.ContainerInput; // was: ClickType — CONFIRMED via IntelliJ: real enum with PICKUP, QUICK_MOVE, SWAP, CLONE, THROW, QUICK_CRAFT, PICKUP_ALL constants
-import net.minecraft.world.inventory.Slot; // was: screen.slot.Slot
-import net.minecraft.world.item.ItemStack; // was: item.ItemStack
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Drives the "left click instead of right click" automation:
@@ -172,7 +172,7 @@ public class FastLeapManager {
                 if (client.player != null) client.player.sendSystemMessage(ChatMessages.grey("PA> FastLeap: leap menu did not open. Check the leap item's cooldown."));
                 return;
             }
-            if (!(screen instanceof ContainerScreen containerScreen)) return; // was: GenericContainerScreen
+            if (!(screen instanceof ContainerScreen containerScreen)) return;
             if (!screen.getTitle().getString().toLowerCase(java.util.Locale.ROOT).contains("leap")) return;
 
             debug("menu opened for " + pendingTargetIgn + " — hiding it and polling for the item");
@@ -184,8 +184,6 @@ public class FastLeapManager {
             // being hijacked too.
             awaitingMenuOpen = false;
 
-            // VERIFY: getScreenHandler() -> getMenu() is the standard Mojang rename for
-            // this accessor on AbstractContainerScreen; not directly confirmed for your build.
             pendingMenu = containerScreen.getMenu();
 
             // Replace only the client display; do not send a close-container packet.
@@ -267,12 +265,12 @@ public class FastLeapManager {
             String target = pendingTargetIgn;
 
             for (int i = 0; i < handler.slots.size(); i++) {
-                Slot slot = handler.slots.get(i); // was: handler.getSlot(i)
+                Slot slot = handler.slots.get(i);
                 if (slot.container == client.player.getInventory()) continue;
-                ItemStack stack = slot.getItem(); // was: slot.getStack()
+                ItemStack stack = slot.getItem();
                 if (stack.isEmpty()) continue;
 
-                String name = stack.getHoverName().getString(); // was: stack.getName().getString()
+                String name = stack.getHoverName().getString();
                 StringBuilder targetText = new StringBuilder(name);
                 var lore = stack.get(net.minecraft.core.component.DataComponents.LORE);
                 if (lore != null) for (Component line : lore.lines()) targetText.append(' ').append(line.getString());
@@ -320,5 +318,3 @@ public class FastLeapManager {
         }
     }
 }
-
-

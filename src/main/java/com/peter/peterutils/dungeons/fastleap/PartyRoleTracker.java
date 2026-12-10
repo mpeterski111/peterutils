@@ -1,12 +1,12 @@
 package com.peter.peterutils.dungeons.fastleap;
 
 import com.peter.peterutils.PeterUtilsClient;
-import net.minecraft.client.Minecraft; // was: net.minecraft.client.MinecraftClient — confirmed via your ScoreboardLayoutScreen.java already using Minecraft.getInstance()
-import net.minecraft.client.multiplayer.PlayerInfo; // was: client.network.PlayerListEntry
-import net.minecraft.network.chat.Component; // was: text.Text
-import net.minecraft.world.scores.DisplaySlot; // was: scoreboard.ScoreboardDisplaySlot
-import net.minecraft.world.scores.Objective; // was: scoreboard.ScoreboardObjective
-import net.minecraft.world.scores.Scoreboard; // was: scoreboard.Scoreboard (package moved)
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.Scoreboard;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -103,8 +103,6 @@ public class PartyRoleTracker {
             nameToClass.clear(); sidebarRoles.clear();
             resetPhase();
         }
-        // UNCONFIRMED: `level` (was Yarn's `world`) and `getConnection()` (was
-        // `getNetworkHandler()`) are best-guess Mojang names, not directly confirmed.
         if (client.player == null || client.level == null || client.getConnection() == null) {
             inDungeon = false;
             nameToClass.clear(); sidebarRoles.clear();
@@ -136,27 +134,13 @@ public class PartyRoleTracker {
 
     private void refreshDungeonFlag(Minecraft client) {
         Scoreboard scoreboard = client.level.getScoreboard();
-        // VERIFY: getDisplayObjective is the standard Mojang name for this accessor
-        // (was: getObjectiveForSlot on Yarn); not directly confirmed for your build.
         Objective sidebar = scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
         if (sidebar == null) {
             inDungeon = false;
             return;
         }
 
-        // The sidebar TITLE is just "SKYBLOCK" — it never contains "Catacombs"/
-        // "dungeon". The dungeon name lives in one of the body lines instead
-        // (e.g. "The Catacombs (F7)"), confirmed from a real screenshot. So we
-        // must check every line's text, not just the title.
-        //
-        // Scoreboard#listPlayerScores(Objective) returns the ScoreHolders
-        // currently scored on this objective; each holder's name IS the line
-        // text (Hypixel encodes sidebar lines as fake score-holder names, one
-        // per line, since vanilla scoreboards don't otherwise support rich
-        // per-line text). VERIFY: listPlayerScores is the standard Mojang
-        // rename for this accessor — not directly confirmed for your build,
-        // but is the documented replacement for Yarn's
-        // Scoreboard#getScoreHolders() + per-holder score lookup pattern.
+        // Hypixel stores the dungeon name in sidebar rows, not just the title.
         Pattern regex = Pattern.compile("The\\s+Catacombs", Pattern.CASE_INSENSITIVE);
         boolean found = regex.matcher(sidebar.getDisplayName().getString()).find();
         if (found) masterSeven |= MASTER_SEVEN.matcher(sidebar.getDisplayName().getString()).find();
@@ -164,15 +148,7 @@ public class PartyRoleTracker {
 
         if (!found) {
             for (var holder : scoreboard.listPlayerScores(sidebar)) {
-                // Confirmed from live debug output: owner() is an invisible,
-                // single-character legacy uniqueness string (e.g. "§t", "§h") with
-                // no visible text, and display() is null for these entries. This is
-                // the classic Hypixel scoreboard trick: the fake "player" name is
-                // invisible, and the actual visible line text lives on a PlayerTeam's
-                // prefix/suffix for that entry instead. Scoreboard#getPlayersTeam(String)
-                // and PlayerTeam#getPlayerPrefix()/getPlayerSuffix() are long-standing
-                // Mojang-mapped names (unchanged across Yarn/Mojang historically), so
-                // higher confidence than the owner()/display() guess was.
+                // Legacy score owners can be invisible; recover their team text.
                 String ownerName = holder.owner();
                 if (ownerName == null) continue;
 
@@ -231,12 +207,12 @@ public class PartyRoleTracker {
     private void refreshRoles(Minecraft client) {
         if (client.player == null || client.getConnection() == null) return;
 
-        Pattern pattern = Pattern.compile(config.tabListClassRegex);
+        Pattern pattern = config.classPattern();
         Scoreboard scoreboard = client.level.getScoreboard();
 
         // getOnlinePlayers() confirmed working (not flagged in any of your build logs).
         for (PlayerInfo entry : client.getConnection().getOnlinePlayers()) {
-            Component displayName = entry.getTabListDisplayName(); // was: entry.getDisplayName()
+            Component displayName = entry.getTabListDisplayName();
             // CONFIRMED via IntelliJ: GameProfile is now a Java record
             // (UUID id, String name, PropertyMap properties) — `.name()` is the real
             // record accessor, replacing the old getName() method.
@@ -425,4 +401,3 @@ public class PartyRoleTracker {
                 && entry.getValue() == getTargetClassForCurrentPhase());
     }
 }
-
