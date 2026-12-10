@@ -1,9 +1,9 @@
 def baseVersion = project.mod_version.toString()
 version = baseVersion
 if (file('.git').exists() && !gradle.startParameter.projectProperties.containsKey('mod_version')) {
-	// The first 22 commits used the fixed 1.0.0 version. Count later commits
-	// without depending on hashes, which change when messages are rewritten.
-	def versionBaselineCount = 22
+	// Release 1.0.81 anchors this first-parent count. New commits bump the
+	// patch version without depending on hashes changed by message rewrites.
+	def versionBaselineCount = 103
 	def shallow = providers.exec {
 		commandLine 'git', 'rev-parse', '--is-shallow-repository'
 		ignoreExitValue = true
