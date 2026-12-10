@@ -1,0 +1,24 @@
+1.0.71 - Fullbright
+
+- added Fullbright under Render in /pu, with a persisted on/off setting,
+  optional keybind and the shared corner toggle notification.
+- adjusts the shared lightmap render-state ambient color and removes visual
+  darkness/boss dimming while enabled. No gamma setting or potion is changed.
+- forces a normal lightmap extraction on each toggle transition, restoring
+  vanilla lighting when disabled without leaving a modified gamma value.
+- the same extractor signature and fields exist on 26.1.2, 26.2 and 26.3.
+- uses the normal lightmap rendering path rather than direct OpenGL calls,
+  preserving Vulkan compatibility.
+- checks cover disabled/enabled state, unchanged brightness and sky factors,
+  vanilla-state preservation and required mixin targets.
+- no game launch by Codex; live rendering remains unverified.
+- added the Render tab and moved Fullbright, Star Mob ESP, Room Highlights,
+  Dungeon Highlights, Freelook and Hide Tooltip into it. Cosmetics keeps
+  CPS HUD, capes and Nick Hider; dungeon/F7 timers retain their own categories.
+
+Verification: all 25 check tasks and builds passed on 26.1.2, 26.2 and 26.3.
+Disabled Gradle's HTML problems report for the final builds after its report
+writer timed out on an otherwise completed first build. Verified each release's
+version, Minecraft dependency and checksum. Releases contains only 1.0.71 for
+each supported version, with older jars backed up outside it. Installed the
+26.2 jar in Prism after the user closed Minecraft; checksum verified.

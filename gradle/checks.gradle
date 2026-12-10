@@ -23,6 +23,7 @@ def checkClasses = [
 	checkFastLeapConfig: 'com.peter.peterutils.dungeons.fastleap.FastLeapConfigChecks',
 	checkM4Macro: 'com.peter.peterutils.dungeons.m4macro.M4MacroChecks',
 	checkAutoclickerInput: 'com.peter.peterutils.general.autoclicker.ClickSchedulerChecks',
+	checkFullbright: 'com.peter.peterutils.general.fullbright.FullbrightChecks',
 ]
 
 def checkTasks = checkClasses.collect { taskName, className ->

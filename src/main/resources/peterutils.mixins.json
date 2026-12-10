@@ -21,6 +21,7 @@
     "general.autoclicker.AutoclickerHudMixin",
     "general.autoclicker.KeyMappingAccessor",
     "general.autoclicker.MinecraftAttackMixin",
+    "general.fullbright.FullbrightMixin",
     "f7.autoss.MixinClientPacketListener",
     "f7.autoss.MixinClientCommonNetworkHandler",
     "general.blockbreaksound.LevelEventHandlerMixin",
