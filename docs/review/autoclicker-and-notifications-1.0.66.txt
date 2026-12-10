@@ -1,0 +1,17 @@
+1.0.66 - held mouse input and compact notifications
+
+- mouse attack bindings now use physical press/release tracking directly.
+  a cleared Minecraft key flag can no longer interrupt held clicks or mining;
+  a stale down flag can no longer continue clicks after the mouse is released.
+- keyboard attack bindings continue to use their bound-key state.
+- attacks always require held input; old hold-to-click=false configs migrate.
+- notifications use 80% scale, less padding, content-sized panels capped at
+  180 logical pixels, and a four-pixel bottom-right margin.
+- vanilla block damage, configured mining delays and target/item filters remain
+  in place. Minecraft was not launched to test these changes.
+
+verification
+- all 24 existing check tasks and Gradle builds passed for Minecraft 26.1.2,
+  26.2 and 26.3. Release version and Minecraft dependencies were verified.
+- only 1.0.66 remains for each supported version in the local releases folder;
+  older JARs were backed up outside it.

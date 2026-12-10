@@ -5,22 +5,17 @@ import com.peter.peterutils.PeterUtilsClient; // adjust if FastLeapManager is st
 import com.peter.peterutils.MinecraftVersionCompat;
 import com.peter.peterutils.general.slotlocking.SlotLocking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler; // was: net.minecraft.client.Mouse
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonInfo; // new 26.1 record: (int button, int modifiers) — the button annotation is just a marker, still a plain GLFW int
-import net.minecraft.world.item.ItemStack; // was: net.minecraft.item.ItemStack
+import net.minecraft.world.item.ItemStack;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * CONFIRMED via IntelliJ (26.1 real source): MouseHandler#onButton(long window,
- * MouseButtonInfo info, int action) replaces the old onMouseButton(long, int,
- * int, int). MouseButtonInfo.button() still returns a plain GLFW int constant,
- * so the actual left-click/press check logic is unchanged — just repackaged.
- */
+/** Tracks mouse bindings and dispatches slot-locking and FastLeap clicks. */
 @Mixin(MouseHandler.class)
 public class MouseMixin {
 
@@ -34,7 +29,10 @@ public class MouseMixin {
             ci.cancel();
             return;
         }
-        if (MinecraftVersionCompat.portableMouseButton(info.button()) != 0 || !pressed) return;
+        if (MinecraftVersionCompat.portableMouseButton(info.button()) != 0 || !pressed) {
+            if (com.peter.peterutils.general.autoclicker.AutoclickerClient.interceptMouseButton(client, info.button(), pressed)) ci.cancel();
+            return;
+        }
 
         if (client.player == null || MinecraftGuiAccess.screen(client) != null || PeterUtilsClient.getFastLeapConfig() == null) return;
 
@@ -42,11 +40,14 @@ public class MouseMixin {
         boolean holdingSpiritLeap = com.peter.peterutils.dungeons.fastleap.FastLeapConfig.SPIRIT_LEAP_ITEM_NAMES.stream()
             .anyMatch(match -> held.getHoverName().getString().contains(match));
 
-        if (!holdingSpiritLeap) return;
+        if (!holdingSpiritLeap) {
+            if (com.peter.peterutils.general.autoclicker.AutoclickerClient.interceptMouseButton(client, info.button(), pressed)) ci.cancel();
+            return;
+        }
 
         boolean handled = PeterUtilsClient.getFastLeapManager().tryFastLeap(client);
         if (handled) {
             ci.cancel();
-        }
+        } else if (com.peter.peterutils.general.autoclicker.AutoclickerClient.interceptMouseButton(client, info.button(), pressed)) ci.cancel();
     }
 }

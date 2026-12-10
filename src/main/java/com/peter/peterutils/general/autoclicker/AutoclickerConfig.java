@@ -2,6 +2,7 @@ package com.peter.peterutils.general.autoclicker;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.*;
@@ -11,9 +12,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class AutoclickerConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path CONFIG_FILE = FabricLoader.getInstance().getConfigDir().resolve("autoclicker.json");
 
-    /** Whether the toggle is currently on. While false, left-click is fully suppressed. */
+    /** Enables click pulses while the attack button is held. */
     public boolean enabled = false;
 
     /** Raw GLFW key code for the toggle keybind. -1 = unbound. */
@@ -23,8 +23,35 @@ public class AutoclickerConfig {
     public int cps = 10;
 
     /** Inclusive randomized CPS range while enabled and the mouse is held. */
-    public int minCps = 10;
-    public int maxCps = 10;
+    public double minCps = 10;
+    public double maxCps = 10;
+    /** Legacy setting; attacks now always require held input. */
+    public boolean holdToClick = true;
+    public boolean leftClickEnabled = true;
+    public boolean rightClickEnabled;
+    public double rightMinCps = 10;
+    public double rightMaxCps = 12;
+    public int leftHoldKey = -100;
+    public int rightHoldKey = -101;
+    public int leftModifiers;
+    public int rightModifiers;
+    public boolean stopOnSwap;
+    public boolean stopWhileSneaking;
+    public boolean favouriteItems;
+    public boolean blockDungeonBreaker = true;
+    public java.util.List<String> favouriteItemsLeft = new java.util.ArrayList<>();
+    public java.util.List<String> favouriteItemsRight = new java.util.ArrayList<>();
+    // Saved legacy options remain readable; the Quoi-style engine uses the controls above.
+    public boolean triggerMode;
+    public boolean breakBlocks = true;
+    public int minBreakDelayMs;
+    public int maxBreakDelayMs;
+    public boolean breakBlocksWhitelist;
+    public String blockWhitelist = "minecraft:stone, minecraft:cobblestone";
+    public boolean jitter;
+    public double jitterStrength = 0.25;
+    public boolean limitItems;
+    public String itemWhitelist = "minecraft:diamond_sword, minecraft:iron_sword, minecraft:netherite_sword, minecraft:diamond_axe";
     public RandomizationMode mode = RandomizationMode.NORMAL;
     /** Legacy toggle retained so older config files migrate cleanly. */
     public boolean showCpsCounter = false;
@@ -118,22 +145,16 @@ public class AutoclickerConfig {
         return INSTANCE;
     }
 
+    private static Path configFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("autoclicker.json");
+    }
+
     public static AutoclickerConfig load() {
-        File file = CONFIG_FILE.toFile();
+        File file = configFile().toFile();
         if (file.exists()) {
             try (Reader r = new FileReader(file)) {
-                AutoclickerConfig cfg = GSON.fromJson(r, AutoclickerConfig.class);
-                if (cfg != null) {
-                    // Older config files only contain "cps". Gson leaves new
-                    // primitive fields at zero, so migrate them automatically.
-                    if (cfg.minCps <= 0 && cfg.maxCps <= 0) {
-                        int oldCps = Math.max(1, Math.min(20, cfg.cps));
-                        cfg.minCps = oldCps;
-                        cfg.maxCps = oldCps;
-                    }
-                    cfg.normalizeRange();
-                    return cfg;
-                }
+                AutoclickerConfig cfg = read(r);
+                if (cfg != null) return cfg;
             } catch (Exception e) {
                 AutoclickerMod.LOGGER.error("[Autoclicker] Failed to load config", e);
             }
@@ -145,14 +166,38 @@ public class AutoclickerConfig {
 
     public void save() {
         normalizeRange();
-        try (Writer w = new FileWriter(CONFIG_FILE.toFile())) {
+        try (Writer w = new FileWriter(configFile().toFile())) {
             GSON.toJson(this, w);
         } catch (Exception e) {
             AutoclickerMod.LOGGER.error("[Autoclicker] Failed to save config", e);
         }
     }
 
+    static AutoclickerConfig read(Reader reader) {
+        var json = JsonParser.parseReader(reader);
+        if (json.isJsonNull()) return null;
+        var object = json.getAsJsonObject();
+        AutoclickerConfig config = GSON.fromJson(object, AutoclickerConfig.class);
+        // Gson runs field initializers, so missing range fields retain the new
+        // defaults rather than zero. Inspect the saved fields to detect legacy data.
+        if ((!object.has("minCps") && !object.has("maxCps")) || (config.minCps <= 0 && config.maxCps <= 0)) {
+            config.minCps = config.cps;
+            config.maxCps = config.cps;
+        }
+        if (!object.has("cpsCounterStyle")) config.cpsCounterStyle = null;
+        if (!object.has("favouriteItems") && config.limitItems) {
+            config.favouriteItems = true;
+            if (config.itemWhitelist != null) config.favouriteItemsLeft = new java.util.ArrayList<>(
+                java.util.Arrays.stream(config.itemWhitelist.split("[,;\\s]+"))
+                    .filter(item -> !item.isBlank()).map(item -> item.toLowerCase(java.util.Locale.ROOT))
+                    .map(item -> item.contains(":") ? item : "minecraft:" + item).distinct().toList());
+        }
+        config.normalizeRange();
+        return config;
+    }
+
     public void normalizeRange() {
+        holdToClick = true;
         if (mode == null) mode = RandomizationMode.NORMAL;
         if (cpsCounterStyle == null) {
             cpsCounterStyle = showCpsCounter ? CpsCounterStyle.CPS_PREFIX : CpsCounterStyle.OFF;
@@ -164,21 +209,59 @@ public class AutoclickerConfig {
         cpsBackgroundTransparency = Math.max(0, Math.min(100, cpsBackgroundTransparency));
         cpsHudX = Math.max(0, cpsHudX);
         cpsHudY = Math.max(0, cpsHudY);
-        minCps = Math.max(1, Math.min(20, minCps));
-        maxCps = Math.max(1, Math.min(20, maxCps));
+        minCps = Double.isFinite(minCps) ? Math.clamp(minCps, 1, 20) : 10;
+        maxCps = Double.isFinite(maxCps) ? Math.clamp(maxCps, 1, 20) : minCps;
         if (minCps > maxCps) {
-            int swap = minCps;
+            double swap = minCps;
             minCps = maxCps;
             maxCps = swap;
         }
-        cps = minCps;
+        cps = (int) Math.round(minCps);
+        minBreakDelayMs = Math.clamp(minBreakDelayMs, 0, 1000);
+        maxBreakDelayMs = Math.clamp(maxBreakDelayMs, minBreakDelayMs, 1000);
+        jitterStrength = Double.isFinite(jitterStrength) ? Math.clamp(jitterStrength, 0, 1.5) : 0.25;
+        if (blockWhitelist == null) blockWhitelist = "";
+        if (itemWhitelist == null) itemWhitelist = "";
+        rightMinCps = Double.isFinite(rightMinCps) ? Math.clamp(rightMinCps, 1, 20) : 10;
+        rightMaxCps = Double.isFinite(rightMaxCps) ? Math.clamp(rightMaxCps, 1, 20) : rightMinCps;
+        if (rightMinCps > rightMaxCps) {
+            double swap = rightMinCps;
+            rightMinCps = rightMaxCps;
+            rightMaxCps = swap;
+        }
+        leftModifiers &= 7;
+        rightModifiers &= 7;
+        favouriteItemsLeft = cleanItems(favouriteItemsLeft);
+        favouriteItemsRight = cleanItems(favouriteItemsRight);
     }
 
-    public int randomCps() {
+    private static java.util.List<String> cleanItems(java.util.List<String> entries) {
+        var clean = new java.util.ArrayList<String>();
+        if (entries != null) for (String item : entries) {
+            if (item != null && !item.isBlank() && !clean.contains(item.trim())) clean.add(item.trim());
+        }
+        return clean;
+    }
+
+    public java.util.List<String> favourites(boolean left) {
+        return left ? favouriteItemsLeft : favouriteItemsRight;
+    }
+
+    public long clickDelayMs(boolean left) {
+        double low = left ? minCps : rightMinCps;
+        double high = left ? maxCps : rightMaxCps;
+        low = Double.isFinite(low) ? Math.clamp(low, 1, 20) : 10;
+        high = Double.isFinite(high) ? Math.clamp(high, low, 20) : low;
+        long minimum = (long) (1000 / high);
+        long maximum = (long) (1000 / low);
+        return minimum >= maximum ? minimum : ThreadLocalRandom.current().nextLong(minimum, maximum);
+    }
+
+    public double randomCps() {
         normalizeRange();
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        int low = minCps;
-        int high = maxCps;
+        double low = minCps;
+        double high = maxCps;
 
         // Widen the selected range by a randomly chosen amount each tick.
         // Extra+ has a wider spread and reaches outside the range more often.
@@ -190,11 +273,25 @@ public class AutoclickerConfig {
             high = Math.min(20, maxCps + random.nextInt(1, 5));
         }
 
-        return low == high ? low : random.nextInt(low, high + 1);
+        return low == high ? low : random.nextDouble(low, high);
     }
 
     /** Milliseconds between pulses at a randomized CPS in the configured range. */
     public long intervalMillis() {
-        return 1000L / randomCps();
+        return Math.round(1000.0 / randomCps());
+    }
+
+    public int randomBreakDelayMs() {
+        int low = Math.clamp(minBreakDelayMs, 0, 1000);
+        int high = Math.clamp(maxBreakDelayMs, low, 1000);
+        return low == high ? low : ThreadLocalRandom.current().nextInt(low, high + 1);
+    }
+
+    public static boolean listed(String entries, String id) {
+        if (entries == null || id == null) return false;
+        for (String entry : entries.toLowerCase(java.util.Locale.ROOT).split("[,;\\s]+")) {
+            if (!entry.isEmpty() && (entry.contains(":") ? entry : "minecraft:" + entry).equals(id)) return true;
+        }
+        return false;
     }
 }

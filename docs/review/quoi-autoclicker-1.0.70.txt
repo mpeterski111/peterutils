@@ -1,0 +1,43 @@
+1.0.70 - full Quoi-style autoclicker
+
+Reference inspected: Quoi v1.6.0, commit 873248c6c510c90a07c92d4140ccfebcba4e98d1
+https://github.com/jcnlk/quoi/blob/v1.6.0/src/main/kotlin/quoi/module/impl/general/AutoClicker.kt
+https://github.com/jcnlk/quoi/blob/v1.6.0/src/main/kotlin/quoi/utils/skyblock/player/PlayerUtils.kt
+https://github.com/jcnlk/quoi/blob/v1.6.0/src/main/kotlin/quoi/api/input/Mouse.kt
+
+Behavior implemented independently in Java for PeterUtils
+- independent left/right enable switches, hold binds, modifier combinations,
+  CPS ranges, and uniform randomized millisecond delays.
+- public KeyMapping.click delivery; removed Noamm press/release pulses.
+- native physical mouse input, cancellation of the original controlled mouse
+  button events, and continuous held mining instead of repeated block clicks.
+- stop on item swap, pause while sneaking, whitelist-only filtering, and
+  Dungeon Breaker blocking enabled by default as in Quoi.
+- separate left/right favourite item lists, using UUID then SkyBlock ID then
+  display name. Existing registry-ID filters migrate into the left list.
+- add/remove/clear held-item actions in the settings, editable saved-key lists,
+  and /pu autoclicker add|remove|clear left|right (also /pa and /peterutils).
+- a held bind must be released after closing any screen or a blocked item swap.
+- world/disconnect/focus/menu/module changes stop jobs and clear owned input.
+
+Integration differences
+- timer callbacks dispatch all game/input access onto Minecraft's client thread;
+  there is one daemon timer and at most one pending timer per enabled side.
+- generation tokens discard stale callbacks after cancellation/rearming.
+- PeterUtils settings/theme, module-toggle notification and CPS HUD remain.
+- existing left CPS and toggle bind migrate; left remains enabled for existing
+  users, right defaults off. Minecraft 26.1.2 is supported in addition to 26.2/26.3.
+- existing air-miss handling remains; block damage still uses vanilla mining.
+- old jitter/trigger/randomization/block-delay fields are retained in config for
+  compatibility but are not controls in the replacement Quoi-style engine.
+
+Verification includes independent timed loops over 10 simulated seconds,
+mining transitions, no duplicate jobs or stalled-client backlog, stale callback
+cancellation, menu/swap/focus rearming, settings visibility and config migration.
+Minecraft was not launched by Codex. Live gameplay remains unverified.
+
+Release verification: all 24 check tasks and builds passed on 26.1.2, 26.2
+and 26.3. Each release's embedded version, Minecraft dependency and checksum
+were verified. Only 1.0.70 remains per version in releases; older jars are backed
+up outside releases. Installed the 26.2 jar in Prism while Minecraft was closed,
+with checksum verification and the old installed jar backed up outside mods.

@@ -162,9 +162,13 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 boolean configurableOnly = index == 21;
                 GuiModule card = new GuiModule(id(name), name, DESCRIPTIONS[index], CATEGORY_NAMES[category],
                     false, () -> moduleEnabled(index), configurableOnly ? null : value -> setModuleEnabled(index, value));
-                String[] names = settingNames(index);
-                for (int setting = 0; setting < names.length; setting++) {
-                    addSetting(card, index, setting, names[setting]);
+                if (index == 0) {
+                    com.peter.peterutils.general.autoclicker.AutoclickerSettings.addTo(card, click);
+                } else {
+                    String[] names = settingNames(index);
+                    for (int setting = 0; setting < names.length; setting++) {
+                        addSetting(card, index, setting, names[setting]);
+                    }
                 }
                 modules.add(card);
             }
@@ -374,20 +378,6 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 if (setting == 0) action(card, label, () -> open(new PeterUtilsHudScreen(screen)));
                 else if (setting == 1) color(card, label, "Term Reminder Color", () -> cfg.textRgb, rgb -> cfg.textRgb = rgb, cfg::save);
                 else toggle(card, label, () -> cfg.centered, v -> { cfg.centered = v; cfg.save(); });
-            }
-            case 0 -> {
-                if (setting == 0) mode(card, label, () -> click.mode.displayName(),
-                    Arrays.stream(AutoclickerConfig.RandomizationMode.values()).map(AutoclickerConfig.RandomizationMode::displayName).toList(),
-                    index -> click.mode = AutoclickerConfig.RandomizationMode.values()[index]);
-                else if (setting == 1) number(card, label, 1, 20, () -> click.minCps, v -> {
-                    click.minCps = v;
-                    if (click.maxCps < v) click.maxCps = v;
-                }, " CPS");
-                else if (setting == 2) number(card, label, 1, 20, () -> click.maxCps, v -> {
-                    click.maxCps = v;
-                    if (click.minCps > v) click.minCps = v;
-                }, " CPS");
-                else if (setting == 3) keybind(card, label, () -> click.toggleKeyCode, v -> click.toggleKeyCode = v);
             }
             case 11 -> {
                 if (setting == 0) mode(card, label, () -> counter.cpsCounterStyle.example(),
@@ -641,7 +631,6 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 15 -> new String[]{"Click Delay"};
             case 12 -> new String[]{"Highlight", "Color", "Custom Sound", "Mute Vanilla", "Sound ID", "Volume", "Pitch", "Preview"};
             case 13 -> new String[]{"Spirit Mask", "Bonzo Mask", "Phoenix Pet", "Show Ready", "Proc Title"};
-            case 0 -> new String[]{"Mode", "Min CPS", "Max CPS", "Keybind"};
             case 11 -> new String[]{"Style", "BG Trans.", "Color"};
             case 1 -> new String[]{"Keybind"};
             case 16 -> new String[]{"Keybind", "Display"};

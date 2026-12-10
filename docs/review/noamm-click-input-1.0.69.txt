@@ -1,0 +1,23 @@
+1.0.69 - try Noamm's leftClick sequence
+
+source inspected
+https://github.com/Noamm9/NoammAddons/blob/b44878d0127a4d13387f4e44a3fbb75478b595f3/src/main/kotlin/com/github/noamm9/utils/PlayerUtils.kt
+https://github.com/Noamm9/NoammAddons/blob/b44878d0127a4d13387f4e44a3fbb75478b595f3/src/main/kotlin/com/github/noamm9/features/impl/general/TermAutoClicker.kt
+
+- Noamm sets the attack key down, increments its clickCount, then releases it.
+- PeterUtils now uses that pulse sequence. Afterward, a finally block restores
+  the physically held state so the synthetic release does not cancel mining.
+- held input comes from native GLFW/SDL polling rather than remembered events.
+- retains Minecraft's vanilla block damage and the air-to-block miss-delay fix.
+- removes the uninstalled 1.0.68 direct attack invoker approach.
+- checks exercise 2000 successive pulses, release behavior, exactly one queued
+  click per pulse, and held-state restoration after a queue failure.
+- no claim that the reported 3-4 second cycling is fixed until tested in game.
+- no Minecraft launch by Codex; no commit or push.
+
+verification and installation
+- all 24 check tasks and builds passed for 26.1.2, 26.2 and 26.3.
+- installed the 26.2 build in Prism after Minecraft closed; checksum verified.
+- local releases contains only the newest 1.0.69 jar for each supported version.
+  version/dependency metadata and all release checksums verified.
+- older installed and release jars were backed up outside their active folders.

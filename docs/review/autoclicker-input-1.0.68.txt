@@ -1,0 +1,29 @@
+1.0.68 - direct attacks and native mouse polling
+
+reviewed public implementations
+- Simple Autoclicker calls Minecraft.startAttack through a Mixin invoker.
+  https://github.com/johnnyscriptt/simpleautoclicker/blob/4f3e2b36de4a4036e1dcc5f52ebb287805b8bba5/src/client/java/io/github/johnnyscriptt/simpleautoclicker/client/AutoclickController.java
+- OviClicker uses startAttack for taps and polls physical input with GLFW on
+  26.2 and SDL on 26.3. Its separate hold path maintains vanilla mining.
+  https://github.com/Ovitrinker/OviClicker/blob/603cdfcdea2c7e460c25c91ab8519ebfb10cf04c/src/main/java/ch/ovitrinker/oviclicker/feature/InputSimulator.java
+  https://github.com/Ovitrinker/OviClicker/blob/603cdfcdea2c7e460c25c91ab8519ebfb10cf04c/src/main/java/ch/ovitrinker/oviclicker/compat/ClientCompat.java
+
+PeterUtils changes
+- replaced attack clickCount writes with a required startAttack Mixin invoker.
+- polls the bound mouse button through GLFW on 26.1.2/26.2 and SDL on 26.3.
+  no remembered event state or simulated key flag is used for mouse attacks.
+- retains fractional CPS scheduling, held-input requirement, optional filters
+  and vanilla block damage progression.
+- clears a preceding air-swing miss delay when held mining begins.
+- checks verify native poll API resolution, required invoker targets, absence
+  of clickCount writes, released input, fractional CPS and mining transitions.
+- the reported 3-4 second cycling was not reproduced in a live game; the
+  changes address identified input/delivery weaknesses, not a proven cause.
+- Minecraft was not launched by Codex.
+
+verification
+- all 24 checks and builds passed for 26.1.2, 26.2 and 26.3, including
+  native polling API resolution and all 36 required mixin targets/hooks.
+- version, Minecraft dependency and attack-invoker packaging verified.
+- local releases contain only 1.0.68 for each supported version; previous
+  release JARs are backed up outside releases.

@@ -1,0 +1,38 @@
+1.0.64 - autoclicker and menu paste
+
+autoclicker
+- independently implemented the controls shown in the user's Vape screenshot:
+  hold to click, trigger mode, break blocks, min/max break delay, block
+  whitelist, decimal min/max CPS, randomization, jitter and item limits.
+- this is not a copy of Vape's private source or a claim that its proprietary
+  timing/randomization algorithms have been reproduced exactly.
+- break blocks defaults on, delay defaults to zero, whitelist defaults off.
+  these defaults allow normal vanilla mining while the clicker is enabled.
+- synthetic clicks never release the real attack key. block damage and break
+  speed remain controlled by Minecraft rather than repeated click pulses.
+- hold-to-click off enables clicks without holding attack. trigger mode limits
+  synthetic attacks to living-entity targets. block/item lists accept comma,
+  whitespace or semicolon-separated registry IDs; omitted namespaces default
+  to minecraft. jitter is optional and defaults off.
+- use the existing module settings page to edit these controls. dependent
+  fields hide when their parent option is off.
+
+menu input
+- the Minecraft screen bridge now forwards ctrl+a/c/x/v to the active custom
+  text editor. previously only individual typed characters were forwarded.
+- supports text settings, module search, and double-click numeric editors.
+- left-click a text field, ctrl+a, then ctrl+v to replace its current value.
+- numeric paste accepts finite numbers and strips that setting's displayed
+  suffix. invalid pasted numbers leave the old value intact.
+- clipboard input respects length limits and does not split Unicode pairs.
+- right-click copying remains available.
+
+verification
+- all 24 check tasks passed for Minecraft 26.1.2, 26.2 and 26.3.
+- new checks cover decimal CPS drift, held/released input, mining transitions,
+  delay timing, settings visibility, whitelists, absence of synthetic key
+  releases, clipboard routing, numeric paste, search and select-all behavior.
+- each release JAR's version, Minecraft dependency and required classes were
+  verified. only the current three 1.0.64 JARs remain in releases.
+- Minecraft was not launched. real gameplay/mining and appearance still need
+  in-game verification. no GitHub commit or push was performed.

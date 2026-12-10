@@ -1,0 +1,12 @@
+1.0.65 - stop autoclicking when attack is released
+
+- attacks and mining controls now require held attack input.
+- removed the hold-to-click switch: disabling it previously enabled unattended
+  swings. legacy saved false values migrate to held-input behavior.
+- mouse bindings require both the bound attack-key state and physical mouse
+  press/release tracking, avoiding clicks from a stale KeyMapping alone.
+- respects the configured attack binding, including remapped mouse buttons.
+- no changes to vanilla block damage or breaking speed.
+- added regression coverage for released input and legacy false settings;
+  existing checks also verify bound-key and physical-input wiring.
+- code is independently implemented; Vape's proprietary source was not used.
