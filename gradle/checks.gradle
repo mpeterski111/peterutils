@@ -25,6 +25,7 @@ def checkClasses = [
 	checkAutoclickerInput: 'com.peter.peterutils.general.autoclicker.ClickSchedulerChecks',
 	checkFullbright: 'com.peter.peterutils.general.fullbright.FullbrightChecks',
 	checkSven: 'com.peter.peterutils.slayer.sven.SvenChecks',
+	checkSlayerMiniboss: 'com.peter.peterutils.slayer.miniboss.MinibossChecks',
 ]
 
 def checkTasks = checkClasses.collect { taskName, className ->

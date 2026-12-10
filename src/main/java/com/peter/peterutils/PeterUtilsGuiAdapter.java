@@ -252,6 +252,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         modules.add(com.peter.peterutils.dungeons.etherwarpfix.EtherwarpFix.module());
         modules.add(com.peter.peterutils.general.fullbright.Fullbright.module());
         modules.add(com.peter.peterutils.slayer.sven.SvenHelper.module(screen));
+        modules.add(com.peter.peterutils.slayer.miniboss.SlayerMinibossEsp.module(screen));
         return modules;
     }
 

@@ -1,0 +1,45 @@
+slayer highlights - 1.0.78
+2026-12-10
+
+Slayer Miniboss ESP is a separate module under Slayer. It detects the named
+zombie, spider, wolf, enderman and blaze minis, including Primordial Jockey and
+Primordial Viscount. It also recognizes the server's SLAYER MINIBOSS category
+label. Nearby living bodies are matched to floating name tags by type and
+position; ambiguous overlapping bodies are skipped. Players, ordinary wolves
+and the main slayer bosses do not match the named miniboss list.
+
+Detection runs every five client ticks within the configured range while the
+module is enabled in SkyBlock. Rendering uses interpolated entity boxes and
+the existing no-depth geometry pipelines, without changing entity glow.
+Style, color, outline width, opacity, range and keybind are configurable.
+World changes, disconnects and disabling clear targets.
+
+Sven Helper now offers Outline, Filled and Both styles. Fill opacity uses the
+same target and color as its outline. Existing configs retain their previous
+highlight toggle, label toggle, color and outline defaults.
+
+Hide unpossessed wolves is optional and off by default. It hides only tracked
+chief bodies belonging to the player's boss, plus unambiguously associated
+chief/owner/category labels. The boss itself stays visible when outside a
+chief. During possession the selected chief stays visible; unknown selection
+keeps wolves visible until a target is found. Hiding affects rendering only,
+so hidden wolves still participate in solver observations. The rendering hook
+has separate 26.2 and 26.3 signatures.
+
+Name reference, consulted 2026-12-10:
+https://hypixelskyblock.minecraft.wiki/w/Minibosses
+Wolf update reference:
+https://hypixel.net/threads/november-18-sven-packmaster-tier-5-fishing-outpost-revamp-alpha-testing.6172091/
+The implementation is local; no source code was copied from those references.
+
+Checks cover formatted names and changing health, unrelated labels, ambiguous
+body matching, invalid coordinates/configs, fill modes/opacity, old config
+defaults, possession visibility transitions and each target's exact rendering
+callback signature. Run the full Gradle build/check suite for 26.2 and 26.3.
+No Minecraft launch or live server validation is performed.
+
+Verified: full Gradle builds passed all 29 custom checks on 26.2 and 26.3.
+Both checked JARs are in releases; older release JARs were backed up outside
+the checkout. Installed the matching 26.2 JAR in the Prism instance after
+confirming Minecraft was closed. Verified its SHA-256 and that exactly one
+active PeterUtils JAR remains. Existing user settings were preserved.

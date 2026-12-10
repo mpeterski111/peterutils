@@ -1,0 +1,23 @@
+sven box size - 1.0.80
+2026-12-10
+
+Sven Helper's visual box now follows the mob's runtime hitbox, preserving
+scale and offsets while interpolating motion. Default padding is 0.18 blocks
+per side instead of 0.12. The padding control is named Box padding because
+it applies to Filled, Outline and Both styles, and supports 0.04-0.50 blocks.
+Existing saved padding remains unchanged until adjusted. The user's padding
+was 0.10 at the start of the request and later saved as 0.30 in-game; that
+custom value is preserved.
+This does not change entity collision or attack reach.
+
+Slayer Miniboss ESP uses the same runtime-hitbox positioning and has its own
+Box padding control, defaulting to 0.18 instead of the old fixed 0.05 margin.
+Existing miniboss configs acquire the new field's default without resetting
+colors, style, opacity, range, width, enabled state or keybind.
+
+Build/check targets: 26.2 and 26.3 only. No Minecraft launch.
+
+Verified: both final builds passed all 29 checks. Released JAR metadata,
+feature classes (including the new miniboss boxPadding field) and copied
+SHA-256 hashes were verified. Only the newest JAR for each target remains
+in releases. Minecraft is running, so Prism installation remains pending.
