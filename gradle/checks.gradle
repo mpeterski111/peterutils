@@ -17,6 +17,7 @@ def checkClasses = [
 	checkToggleKeys: 'com.peter.peterutils.general.input.ToggleKeyChecks',
 	checkAutoclickerConfig: 'com.peter.peterutils.general.autoclicker.AutoclickerConfigChecks',
 	checkSlotLocking: 'com.peter.peterutils.general.slotlocking.SlotLockingChecks',
+	checkInvincibility: 'com.peter.peterutils.dungeons.invincibility.InvincibilityChecks',
 	checkNotifications: 'com.peter.peterutils.general.notifications.NotificationChecks',
 	checkFastLeapConfig: 'com.peter.peterutils.dungeons.fastleap.FastLeapConfigChecks',
 	checkM4Macro: 'com.peter.peterutils.dungeons.m4macro.M4MacroChecks',
