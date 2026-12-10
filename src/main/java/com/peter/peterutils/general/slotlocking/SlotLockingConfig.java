@@ -20,7 +20,6 @@ import java.util.Set;
 public final class SlotLockingConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("peterutils-slot-locking");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("peterutils-slot-locking.json");
     private static SlotLockingConfig instance;
 
     public boolean bindSlot = true;
@@ -41,15 +40,16 @@ public final class SlotLockingConfig {
         return instance;
     }
 
+    private static Path configFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("peterutils-slot-locking.json");
+    }
+
     private static SlotLockingConfig load() {
-        if (FILE.toFile().exists()) {
-            try (Reader reader = new FileReader(FILE.toFile())) {
-                SlotLockingConfig value = GSON.fromJson(reader, SlotLockingConfig.class);
-                if (value != null) {
-                    if (value.lockedUuids == null) value.lockedUuids = new HashSet<>();
-                    if (value.boundSlots == null) value.boundSlots = new ArrayList<>();
-                    return value;
-                }
+        Path file = configFile();
+        if (file.toFile().exists()) {
+            try (Reader reader = new FileReader(file.toFile())) {
+                SlotLockingConfig value = read(reader);
+                if (value != null) return value;
             } catch (Exception e) {
                 LOGGER.error("Failed to load slot-locking config", e);
             }
@@ -59,8 +59,23 @@ public final class SlotLockingConfig {
         return value;
     }
 
+    static SlotLockingConfig read(Reader reader) {
+        SlotLockingConfig config = GSON.fromJson(reader, SlotLockingConfig.class);
+        if (config != null) config.normalize();
+        return config;
+    }
+
+    private void normalize() {
+        if (lockedUuids == null) lockedUuids = new HashSet<>();
+        if (boundSlots == null) boundSlots = new ArrayList<>();
+        lockedUuids.remove(null);
+        boundSlots.removeIf(pair -> pair == null || pair.hotbar() < 0 || pair.hotbar() > 8
+            || pair.inventory() < 9 || pair.inventory() > 40);
+    }
+
     public void save() {
-        try (Writer writer = new FileWriter(FILE.toFile())) {
+        normalize();
+        try (Writer writer = new FileWriter(configFile().toFile())) {
             GSON.toJson(this, writer);
         } catch (Exception e) {
             LOGGER.error("Failed to save slot-locking config", e);

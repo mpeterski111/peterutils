@@ -1,7 +1,6 @@
 package com.peter.peterutils.general.slotlocking;
 
 import com.peter.peterutils.MinecraftGuiAccess;
-import com.mojang.blaze3d.platform.InputConstants;
 import com.carnage.modernui.input.Keybinds;
 import com.peter.peterutils.MinecraftVersionCompat;
 import com.peter.peterutils.mixin.general.slotlocking.ContainerScreenAccessor;
@@ -36,6 +35,10 @@ public final class SlotLocking {
     }
 
     private static void tick(Minecraft client) {
+        if (!SlotLockingConfig.get().bindSlot) {
+            clearBinding();
+            return;
+        }
         if (!waitingForRelease) return;
         int key = SlotLockingConfig.get().bindSlotKeyCode;
         if (MinecraftVersionCompat.isKeyDown(client, key)) return;
@@ -88,6 +91,7 @@ public final class SlotLocking {
         if (start == null) return;
         SlotLockingConfig config = SlotLockingConfig.get();
         int startIndex = start.getContainerSlot();
+        if (!config.bindSlot) return;
         if (end != null && end.container instanceof Inventory && end != start
             && Inventory.isHotbarSlot(startIndex) != Inventory.isHotbarSlot(end.getContainerSlot())) {
             int hotbar = Inventory.isHotbarSlot(startIndex) ? startIndex : end.getContainerSlot();
@@ -98,7 +102,7 @@ public final class SlotLocking {
             success();
             return;
         }
-        if (end != null) {
+        if (end != null && end.container instanceof Inventory) {
             int index = end.getContainerSlot();
             if (config.boundSlots.removeIf(pair -> pair.hotbar() == index || pair.inventory() == index)) {
                 config.save();
@@ -157,8 +161,7 @@ public final class SlotLocking {
     }
 
     public static void renderSlot(GuiGraphicsExtractor graphics, AbstractContainerScreen<?> screen, Slot slot) {
-        if (!isUuidLocked(slot.getItem())) return;
-        ContainerScreenAccessor accessor = (ContainerScreenAccessor) screen;
+        if (!SlotLockingConfig.get().lockItem || !isUuidLocked(slot.getItem())) return;
         // Inventory contents are already rendered in a pose translated by leftPos/topPos.
         // Slot-local coordinates keep the marker attached to this specific item.
         renderLockStar(graphics, slot.x, slot.y);
@@ -176,6 +179,7 @@ public final class SlotLocking {
 
     public static void renderBindings(GuiGraphicsExtractor graphics, AbstractContainerScreen<?> screen,
                                       int mouseX, int mouseY) {
+        if (!SlotLockingConfig.get().bindSlot) return;
         ContainerScreenAccessor accessor = (ContainerScreenAccessor) screen;
         Slot hovered = accessor.peterutils$getHoveredSlot();
         int offsetX = accessor.peterutils$getLeftPos();
