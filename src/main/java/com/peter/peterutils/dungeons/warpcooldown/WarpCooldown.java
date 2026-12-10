@@ -4,6 +4,7 @@ import com.carnage.modernui.core.GuiModule;
 import com.carnage.modernui.core.GuiSetting;
 import com.peter.peterutils.CpsColorPickerScreen;
 import com.peter.peterutils.MinecraftGuiAccess;
+import com.peter.peterutils.dungeons.DungeonEntryMessages;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
@@ -42,7 +43,7 @@ public final class WarpCooldown {
     private static void onChat(String message) {
         if (!WarpCooldownConfig.get().enabled || !isHypixel()) return;
         if (running && expiresAt - System.nanoTime() > 0) return;
-        if (WarpCooldownTrigger.matches(message)) start();
+        if (DungeonEntryMessages.matches(message)) start();
     }
 
     private static boolean isHypixel() {

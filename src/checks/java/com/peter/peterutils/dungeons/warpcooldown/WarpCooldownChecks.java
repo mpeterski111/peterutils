@@ -1,5 +1,7 @@
 package com.peter.peterutils.dungeons.warpcooldown;
 
+import com.peter.peterutils.dungeons.DungeonEntryMessages;
+
 public final class WarpCooldownChecks {
     public static void main(String[] args) {
         expect(true, "FnLover entered The Catacombs, Floor VII!");
@@ -20,7 +22,7 @@ public final class WarpCooldownChecks {
     }
 
     private static void expect(boolean expected, String message) {
-        if (WarpCooldownTrigger.matches(message) != expected)
+        if (DungeonEntryMessages.matches(message) != expected)
             throw new AssertionError("Unexpected dungeon-entry match: " + message);
     }
 }
