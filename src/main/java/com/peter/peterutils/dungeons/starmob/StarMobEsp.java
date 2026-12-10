@@ -4,6 +4,7 @@ import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.PeterUtilsClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -15,13 +16,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /** Blade's name-tag/body association, rendered as boxes without changing entity glow. */
 public final class StarMobEsp {
-    private record Target(LivingEntity entity, StarMobNames.Kind kind) { }
+    private record Target(LivingEntity entity, ArmorStand tag, StarMobNames.Kind kind) { }
+    private record Box(AABB bounds, int rgb) { }
 
     private static final Map<Integer, ArmorStand> tags = new HashMap<>();
     private static ClientLevel level;
@@ -39,8 +42,9 @@ public final class StarMobEsp {
         ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (world != level) return;
             tags.remove(entity.getId());
-            targets = targets.stream().filter(target -> target.entity != entity).toList();
+            targets = targets.stream().filter(target -> target.entity != entity && target.tag != entity).toList();
         });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> syncLevel(null));
         ClientTickEvents.END_CLIENT_TICK.register(StarMobEsp::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(StarMobEsp::render);
     }
@@ -82,39 +86,61 @@ public final class StarMobEsp {
             StarMobNames.Kind kind = StarMobNames.classify(tag.getCustomName());
             if (kind == null) continue;
             var body = client.level.getEntity(StarMobNames.bodyId(tag.getId(), tag.getCustomName().getString()));
-            if (body instanceof LivingEntity living && !(body instanceof ArmorStand)
-                && (!(body instanceof Player player) || client.getConnection() == null
-                    || client.getConnection().getPlayerInfo(player.getUUID()) == null)
-                && living.isAlive()) found.put(body.getId(), new Target(living, kind));
+            LivingEntity living = body instanceof LivingEntity candidate && isBody(client, candidate)
+                && StarMobLayout.tagFits(tag.position(), candidate.getBoundingBox()) ? candidate : null;
+            if (living == null) {
+                // Entity IDs can change when extra server holograms are inserted.
+                var candidates = client.level.getEntitiesOfClass(LivingEntity.class,
+                    tag.getBoundingBox().inflate(1.5, 4, 1.5), candidate -> isBody(client, candidate));
+                int id = StarMobLayout.nearestBody(tag.position(), candidates.stream()
+                    .map(candidate -> new StarMobLayout.Body(candidate.getId(), candidate.getBoundingBox())).toList());
+                living = candidates.stream().filter(candidate -> candidate.getId() == id).findFirst().orElse(null);
+            }
+            if (living != null) found.put(living.getId(), new Target(living, tag, kind));
         }
-        targets = new ArrayList<>(found.values());
+        targets = found.values().stream().sorted(Comparator.comparingInt(target -> target.entity.getId())).toList();
+    }
+
+    private static boolean isBody(Minecraft client, LivingEntity body) {
+        return !(body instanceof ArmorStand) && body.isAlive() && !body.isRemoved()
+            && (!(body instanceof Player player) || (client.getConnection() != null
+                && client.getConnection().getPlayerInfo(player.getUUID()) == null));
     }
 
     private static void render(LevelRenderContext context) {
         Minecraft client = Minecraft.getInstance();
-        if (!canRender(client) || MinecraftGuiAccess.hudHidden(client)) return;
+        if (!canRender(client) || client.level != level || MinecraftGuiAccess.hudHidden(client)) return;
         var camera = context.levelState().cameraRenderState;
         if (camera == null || !camera.initialized) return;
         StarMobConfig config = StarMobConfig.get();
         float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         boolean filled = "Filled".equals(config.style) || "Both".equals(config.style);
         boolean outline = !"Filled".equals(config.style);
+        List<Box> frame = new ArrayList<>(targets.size());
         for (Target target : targets) {
             LivingEntity entity = target.entity;
-            if (entity.isRemoved() || !entity.isAlive() || (config.hideInvisible && entity.isInvisible())) continue;
-            var position = entity.getPosition(partialTick);
-            AABB box = entity.getDimensions(entity.getPose()).makeBoundingBox(position)
-                .move(-camera.pos.x, -camera.pos.y, -camera.pos.z);
-            int rgb = config.color(target.kind) & 0xFFFFFF;
-            int fill = ((int) Math.round(config.fillOpacity * 2.55) << 24) | rgb;
-            var pose = context.poseStack();
-            if (filled) context.submitNodeCollector().submitCustomGeometry(pose, StarMobRenderTypes.FILLED,
-                (matrix, vertices) -> StarMobBoxes.fill(matrix, vertices, box, fill));
-            if (outline) {
-                float lineWidth = (float) config.lineWidth;
-                context.submitNodeCollector().submitCustomGeometry(pose, StarMobRenderTypes.OUTLINE,
-                    (matrix, vertices) -> StarMobBoxes.outline(matrix, vertices, box, 0xFF000000 | rgb, lineWidth));
-            }
+            if (target.tag.isRemoved() || !isBody(client, entity) || (config.hideInvisible && entity.isInvisible())) continue;
+            AABB box = StarMobLayout.box(entity.getBoundingBox(), entity.position(), entity.getPosition(partialTick), camera.pos);
+            if (box == null || box.contains(0, 0, 0)) continue;
+            frame.add(new Box(box, config.color(target.kind) & 0xFFFFFF));
         }
+        if (frame.isEmpty()) return;
+        frame.sort(Comparator.comparingDouble((Box box) -> box.bounds.getCenter().lengthSqr()).reversed());
+        var snapshot = List.copyOf(frame);
+        var pose = context.poseStack();
+        int alpha = (int) Math.round(Math.clamp(config.fillOpacity, 0, 100) * 255.0 / 100) << 24;
+        if (filled && alpha != 0) context.submitNodeCollector().submitCustomGeometry(pose, StarMobRenderTypes.FILLED,
+            (matrix, vertices) -> {
+                for (Box box : snapshot) StarMobBoxes.fillVisible(matrix, vertices, box.bounds, alpha | box.rgb);
+            });
+        if (!outline) return;
+        float lineWidth = Math.clamp(config.lineWidth, 1, 6);
+        boolean contrast = config.outlineContrast;
+        context.submitNodeCollector().submitCustomGeometry(pose, StarMobRenderTypes.OUTLINE, (matrix, vertices) -> {
+            if (contrast) for (Box box : snapshot)
+                StarMobBoxes.outline(matrix, vertices, box.bounds, 0xB0000000, lineWidth + 2);
+            for (Box box : snapshot)
+                StarMobBoxes.outline(matrix, vertices, box.bounds, 0xFF000000 | box.rgb, lineWidth);
+        });
     }
 }

@@ -20,6 +20,7 @@ public final class StarMobConfig {
     public int lineWidth = 3;
     public int fillOpacity = 25;
     public boolean hideInvisible = true;
+    public boolean outlineContrast = true;
     public int starRgb = 0x00FF00;
     public int tankRgb = 0xFF0000;
     public int miniRgb = 0xFFFF00;

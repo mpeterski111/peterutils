@@ -1,0 +1,38 @@
+star mob rendering - 1.0.79
+2026-12-10
+
+Star Mob ESP now uses the entity's runtime bounding box, translated from its
+current position to its interpolated frame position before subtracting the
+camera. This retains entity scale and custom hitbox offsets. A 0.02-block
+margin separates the edges from the model. Invalid geometry and boxes
+containing the camera are skipped.
+
+The old fill drew all six faces through walls, including back surfaces.
+The new star-mob fill draws only camera-facing surfaces, so opacity is not
+compounded by the far side of the same box. Other features retain the existing
+six-face fill method. Star-mob boxes are sorted back to front and submitted
+as one fill batch plus one outline batch per frame. Render callbacks capture
+an immutable snapshot of bounds, colors, alpha and widths.
+
+Outlines have an optional thin dark contrast border. Colors, width, style,
+fill opacity and the hide-invisible preference remain configurable. No entity
+glow or bloom pass is used; geometry still renders through walls.
+
+The expected tag/body entity ID is now checked against the body's position.
+If it is implausible, a bounded spatial lookup tries nearby living bodies.
+An ambiguous fallback is skipped. Target ordering is deterministic. Removing
+either the tag or body drops the target, and world changes/disconnects clear
+the cached targets.
+
+Checks cover runtime dimensions and offsets, frame interpolation, invalid
+bounds, tag/body mismatch, ambiguous body matches, near-face selection from
+opposite angles, straight-on views, exact alpha and camera-inside behavior.
+The existing outline edge/width and other feature checks remain in place.
+Validation does not launch Minecraft; visual verification in a live dungeon
+remains necessary.
+
+Verified: full builds passed all 29 checks on both 26.2 and 26.3. The two
+1.0.79 release JARs were checked for version, Minecraft dependency, feature
+classes and matching SHA-256 after copying. Previous release JARs were moved
+to an external backup. Prism installation is pending because Minecraft is
+running; the installed 1.0.78 JAR was left in place.

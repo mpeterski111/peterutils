@@ -34,6 +34,21 @@ public final class StarMobBoxes {
         }
     }
 
+    /** Camera-relative near faces only: back faces must not double the fill opacity. */
+    public static void fillVisible(PoseStack.Pose pose, VertexConsumer vertices, AABB box, int color) {
+        if ((color >>> 24) == 0) return;
+        if (box.minZ > 0) face(pose, vertices, box, color, 0);
+        else if (box.maxZ < 0) face(pose, vertices, box, color, 1);
+        if (box.minY > 0) face(pose, vertices, box, color, 2);
+        else if (box.maxY < 0) face(pose, vertices, box, color, 3);
+        if (box.minX > 0) face(pose, vertices, box, color, 4);
+        else if (box.maxX < 0) face(pose, vertices, box, color, 5);
+    }
+
+    private static void face(PoseStack.Pose pose, VertexConsumer vertices, AABB box, int color, int face) {
+        for (int corner : FACES[face]) vertex(pose, vertices, box, corner, color);
+    }
+
     private static VertexConsumer vertex(PoseStack.Pose pose, VertexConsumer vertices, AABB box, int corner, int color) {
         return vertices.addVertex(pose.pose(),
             (float) ((corner & 1) == 0 ? box.minX : box.maxX),

@@ -189,6 +189,8 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             value -> { starConfig.fillOpacity = value; starConfig.save(); }, "%");
         toggle(starMobs, "Hide invisible mobs", () -> starConfig.hideInvisible,
             value -> { starConfig.hideInvisible = value; starConfig.save(); });
+        toggle(starMobs, "Outline contrast", () -> starConfig.outlineContrast,
+            value -> { starConfig.outlineContrast = value; starConfig.save(); });
         color(starMobs, "Starred mobs", "Starred Mob Color", () -> starConfig.starRgb,
             value -> starConfig.starRgb = value, starConfig::save);
         color(starMobs, "Tank mobs", "Tank Mob Color", () -> starConfig.tankRgb,
