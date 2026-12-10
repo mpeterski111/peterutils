@@ -36,6 +36,7 @@ public abstract class AutoclickerHudMixin {
         com.peter.peterutils.f7.terminaltimes.TerminalTimes.renderSimonSaysTitle(graphics, minecraft);
         com.peter.peterutils.dungeons.warpcooldown.WarpCooldown.render(graphics, minecraft);
         com.peter.peterutils.general.chatalerts.CustomChatAlerts.render(graphics, minecraft);
+        com.peter.peterutils.general.ragtimer.RagTimer.render(graphics, minecraft);
         CpsCounterConfig config = CpsCounterConfig.get();
         if (!config.enabled || MinecraftGuiAccess.hudHidden(minecraft)
             || minecraft.player == null || MinecraftGuiAccess.screen(minecraft) instanceof PeterUtilsHudScreen) return;

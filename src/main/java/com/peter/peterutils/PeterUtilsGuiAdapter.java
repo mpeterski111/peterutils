@@ -256,6 +256,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         modules.add(com.peter.peterutils.slayer.sven.SvenHelper.module(screen));
         modules.add(com.peter.peterutils.slayer.miniboss.SlayerMinibossEsp.module(screen));
         modules.add(com.peter.peterutils.general.chatalerts.CustomChatAlerts.module(screen));
+        modules.add(com.peter.peterutils.general.ragtimer.RagTimer.module(screen));
         return modules;
     }
 

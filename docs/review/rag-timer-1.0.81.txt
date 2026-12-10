@@ -1,0 +1,47 @@
+rag timer - 1.0.81
+2026-12-10
+
+Rag Timer is under General and enabled by default. It draws a custom title
+showing Ragnarock's remaining strength buff, for example Rag: 9.3s. It has
+configurable size, vertical position, separate buff/channel colors, optional
+labels/channel display, preview and keybind. It does not replace server
+titles or send any commands, clicks or sounds.
+Milliseconds switches both channel and buff titles to whole milliseconds,
+for example Rag: 9321ms or 9321ms when the label is disabled. It uses the
+remaining nanoseconds directly, without tenths-of-a-second rounding.
+
+Using a main-hand item with SkyBlock ID RAGNAROCK_AXE arms detection silently
+in SkyBlock. A server Used Ragnarock message can show the three-second
+channel. The ten-second buff begins only when the server sends the adult
+wolf death sound at pitch 1.4920635 near the player, within two to six seconds
+of that local use. Entity-bound sounds must refer to the local player. All
+Minecraft adult wolf sound variants are recognized. Duplicate cues do not
+extend the timer. A positional sound has no caster UUID, so recent local use,
+pitch, timing and proximity provide the association.
+
+Server cancellation or rejection messages clear a pending channel. Early
+weapon swaps cancel pending detection; a late-swap grace window allows a cast
+confirmation already in transit. Successful buffs keep counting after swaps
+or damage. Unconfirmed attempts expire without inventing an active buff.
+Disable, disconnect, world change and death clear state. Countdown uses a
+monotonic clock and ends without leaving a zero-second title behind.
+
+Activation/cancellation observations were checked against the user's local
+Odin-0.3.3 Ragnarock module and the current game log's taking-damage message.
+The implementation and state machine are independent.
+Item ID, channel and buff duration reference:
+https://hypixelskyblock.minecraft.wiki/w/Ragnarock
+
+Checks cover confirmation timing, repeats, cancellation, expiry, swaps,
+timeouts, preview, formatted messages, chat spoofing, metadata, configuration,
+actual wolf sound variants and all five registration/input/packet/render/GUI
+call sites. Build targets are 26.2 and 26.3. Minecraft is not launched.
+
+Verified: final builds including the milliseconds option passed all 30 checks
+on both supported versions. Release JAR metadata, required classes, the
+milliseconds config field and copied SHA-256 hashes were verified. Only the
+two newest JARs remain in releases; older releases were backed up outside the
+checkout. After the user closed Minecraft, the matching 26.2 release was
+installed in Prism. The previous 1.0.78 JAR was backed up outside the mods
+folder. Verified the installed SHA-256 and exactly one active PeterUtils JAR.
+Existing user settings were preserved and Minecraft was not launched.

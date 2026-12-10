@@ -80,6 +80,7 @@ public class PeterUtilsClient implements ClientModInitializer {
         StormTimer.register();
         Freelook.register();
         com.peter.peterutils.general.fullbright.Fullbright.register();
+        com.peter.peterutils.general.ragtimer.RagTimer.register();
         InvincibilityTimers.register();
         RelicPickup.register();
         RelicTimer.register();

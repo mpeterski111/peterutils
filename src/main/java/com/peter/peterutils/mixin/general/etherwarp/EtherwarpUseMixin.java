@@ -12,5 +12,6 @@ public abstract class EtherwarpUseMixin {
     @Inject(method = "startUseItem", at = @At("HEAD"))
     private void peterutils$trackTeleportUse(CallbackInfo ci) {
         EtherwarpHelper.onUse();
+        com.peter.peterutils.general.ragtimer.RagTimer.onUse();
     }
 }
