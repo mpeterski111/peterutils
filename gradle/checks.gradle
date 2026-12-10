@@ -18,6 +18,7 @@ def checkClasses = [
 	checkAutoclickerConfig: 'com.peter.peterutils.general.autoclicker.AutoclickerConfigChecks',
 	checkSlotLocking: 'com.peter.peterutils.general.slotlocking.SlotLockingChecks',
 	checkInvincibility: 'com.peter.peterutils.dungeons.invincibility.InvincibilityChecks',
+	checkStormWarnings: 'com.peter.peterutils.f7.storm.StormWarningChecks',
 	checkNotifications: 'com.peter.peterutils.general.notifications.NotificationChecks',
 	checkFastLeapConfig: 'com.peter.peterutils.dungeons.fastleap.FastLeapConfigChecks',
 	checkM4Macro: 'com.peter.peterutils.dungeons.m4macro.M4MacroChecks',
