@@ -4,6 +4,7 @@
   "package": "com.peter.peterutils.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "slayer.SvenVisibilityMixin",
     "dungeons.etherwarpfix.EtherwarpFixMixin",
     "general.etherwarp.EtherwarpUseMixin",
     "general.etherwarp.EtherwarpSoundMixin",

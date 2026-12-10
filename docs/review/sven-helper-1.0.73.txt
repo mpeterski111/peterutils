@@ -1,0 +1,21 @@
+Sven Helper overlap fix - 1.0.73
+Date: 2026-12-08
+
+Problem: "Finding possessed wolf..." followed the correct pup but no target was
+selected. During possession the invisible boss can occupy the same coordinates
+as that pup. Chief name-tag association considered both wolf bodies, rejected
+the overlap as ambiguous, and dropped the possessed chief before scoring it.
+
+Fix: exclude the tracked boss body when matching chief name tags. Initial boss
+discovery remains unchanged. Genuine overlaps between two chiefs are still
+rejected; ownership, stun, expiry and phase reset rules are preserved.
+
+SvenTagAssociation contains the actual shared association calculation so the
+regression check exercises the same code used by live discovery. checkSven now
+covers a boss/pup at identical coordinates, successful target acquisition after
+that association, two overlapping chiefs, a boss without a pup, and tags on a
+different floor. It retains the existing ownership and packet compatibility tests.
+
+Full supported-version check/build logs: build/sven-73-<Minecraft version>.log.
+No graphical Minecraft client was launched. Live Hypixel confirmation remains
+necessary after installing this build.

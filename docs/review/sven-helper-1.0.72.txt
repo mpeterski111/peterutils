@@ -1,0 +1,46 @@
+Sven Helper - 1.0.72
+Date: 2026-12-08
+
+Enable in /pu > Slayer > Sven Helper.
+Uses an outline and a world-space label to mark the owned Packmaster Soul while
+visible, or its possessed Alpha Chief while invisible. Target color, outline
+width, label visibility, outline visibility and a toggle key are configurable.
+This is a visual helper; it never attacks, rotates or sends gameplay commands.
+
+Detection
+- Requires a SkyBlock sidebar, the Packmaster Soul name, a wolf body and an owner
+  tag identifying the local game profile. Other players and unknown owners are
+  excluded. Ordinary wolves, pets and lower Sven tiers do not enable the solver.
+- Observes the boss's floating name tag and paired SOUL particle packets. Repeated
+  proximity evidence is required; evidence fades, and switching needs a clear lead.
+- Stunned (client health <= 1), dead, removed and unloaded chiefs are excluded.
+- Clears evidence on possession changes, boss changes, disable and world changes.
+- Ambiguous overlapping wolves are ignored. Unknown targets show a searching
+  label rather than an arbitrary highlight. Metadata discovery runs every four
+  client ticks within 48 blocks; no per-frame world-wide entity scan.
+- Packet observations use the existing client-thread packet processor and support
+  bundles. Particle field compatibility is checked using real Minecraft packets.
+
+Implementation was written independently in Java. Reference observations:
+https://github.com/Siroz555/CaribouStonks/blob/1bb30d19c096c302ec8bb5b83d599d497c78079c/src/main/java/fr/siroz/cariboustonks/features/slayers/sven/SvenBossFeature.java
+https://github.com/BlixerMixer/blixuaddons/blob/caee0508a4b6b2b770b5c09879b7ea4d35f9bc36/src/client/java/com/blixu/blixuaddons/client/feature/slayer/SvenTracker.java
+https://hypixel.net/threads/sven-t5-guide.6179015/
+
+Verification
+checkSven covers owner/rank parsing, visible boss targeting, repeated name-tag
+evidence, particle targeting, hysteresis, evidence expiry, stunned/removed pups,
+overlapping targets, invalid coordinates, boss/phase changes, resets and actual
+particle packet compatibility. Full checks/build results are recorded separately
+in build/sven-72-<Minecraft version>.log.
+
+Limits
+No live Hypixel fight or graphical client was launched to verify this release.
+Strict ownership/overlap checks can intentionally leave the target unknown until
+the server supplies enough metadata or the wolves separate. Future server changes
+to name tags or particle cues may require updates. This does not infer possession
+from generic sprinting/jumping or assume the last remaining wolf is possessed.
+
+Completed: all 26 checks and the build passed on 26.1.2, 26.2 and 26.3.
+The matching 26.2 JAR was installed in Prism's Skyblock 26.1.2 instance and its
+SHA-256 matched the checked build. Older JARs were moved to the external backup
+folder. Releases contains only the three new 1.0.72 JARs. Minecraft was not launched.

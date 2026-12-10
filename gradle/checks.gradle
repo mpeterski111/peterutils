@@ -24,6 +24,7 @@ def checkClasses = [
 	checkM4Macro: 'com.peter.peterutils.dungeons.m4macro.M4MacroChecks',
 	checkAutoclickerInput: 'com.peter.peterutils.general.autoclicker.ClickSchedulerChecks',
 	checkFullbright: 'com.peter.peterutils.general.fullbright.FullbrightChecks',
+	checkSven: 'com.peter.peterutils.slayer.sven.SvenChecks',
 ]
 
 def checkTasks = checkClasses.collect { taskName, className ->

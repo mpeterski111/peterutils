@@ -30,7 +30,10 @@ public abstract class DungeonTimingPacketMixin {
 
     @Unique
     private static void peterutils$observe(Minecraft client, Packet<?> packet) {
-        if (!(packet instanceof ClientboundBundlePacket)) DragonTimers.onGamePacket(client, packet);
+        if (!(packet instanceof ClientboundBundlePacket)) {
+            DragonTimers.onGamePacket(client, packet);
+            com.peter.peterutils.slayer.sven.SvenHelper.onGamePacket(client, packet);
+        }
         if (packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()) {
             String message = chat.content().getString();
             TerminalTimes.observePhaseMessage(message);

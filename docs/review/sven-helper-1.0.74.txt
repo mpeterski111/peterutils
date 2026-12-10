@@ -1,0 +1,23 @@
+Sven possession outline - 1.0.74
+Date: 2026-12-08
+
+Confirmed possession targets no longer disappear when particle/name-tag evidence
+fades. Evidence still selects and debounces targets, but silence does not end a
+possession. Phase changes, boss changes, removed/dead/stunned wolves, disconnect,
+world changes and disabling the module still invalidate the appropriate target.
+Clear evidence that the boss moved to another chief can still change the target.
+
+Previously associated live chief bodies survive temporary ambiguous or missing
+name-tag metadata, so a discovery refresh cannot erase the confirmed outline.
+
+Outline changes: default padding 0.12 blocks, configurable from 0.04 to 0.3; width
+range raised to 1-10, with default 4 for new configurations. Existing width/color
+choices are retained. A black edge behind the selected color improves contrast.
+Uses the existing no-depth line pipeline, including through-wall rendering, and
+does not use entity glow or filled highlights.
+
+Includes the 1.0.73 fix excluding the invisible boss from chief tag association.
+checkSven covers 400 ticks without new cues, a temporary overlap, possession exit,
+the next possession, switching chiefs, invalid/stunned/removed chiefs, ownership,
+boss/pup association and real particle packets. Build logs are in
+build/sven-74-<Minecraft version>.log. No live Minecraft client was launched.

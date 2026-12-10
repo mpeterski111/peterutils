@@ -89,6 +89,7 @@ public class PeterUtilsClient implements ClientModInitializer {
         StarMobEsp.register();
         RoomHighlights.register();
         DungeonHighlights.register();
+        com.peter.peterutils.slayer.sven.SvenHelper.register();
 
         fastLeapConfig = FastLeapConfig.load();
         partyRoleTracker = new PartyRoleTracker(fastLeapConfig);

@@ -47,8 +47,8 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
-    private static final int[][] CATEGORY_MODULES = {{0, 6, 8, 16, 17, 18, 27}, {3, 4, 5, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {1, 25}, {21}, {11, 23, 24}};
-    private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "Render", "GUI Style", "Cosmetics"};
+    private static final int[][] CATEGORY_MODULES = {{0, 6, 8, 16, 17, 18, 27}, {3, 4, 5, 13, 14, 15, 19, 20}, {2, 7, 9, 22, 10, 12, 26}, {}, {1, 25}, {21}, {11, 23, 24}};
+    private static final String[] CATEGORY_NAMES = {"General", "Dungeon", "Floor 7", "Slayer", "Render", "GUI Style", "Cosmetics"};
     private static final String[] MODULE_NAMES = {
         "Autoclicker", "Hide Tooltip", "AutoSS", "M4 Macro", "FastLeap", "Party Kick",
         "Block Break Sound", "Terminal Times", "Chat", "Storm Timer", "Term Reminder", "CPS Counter", "Lights Helper",
@@ -251,6 +251,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         modules.add(dungeonHighlights);
         modules.add(com.peter.peterutils.dungeons.etherwarpfix.EtherwarpFix.module());
         modules.add(com.peter.peterutils.general.fullbright.Fullbright.module());
+        modules.add(com.peter.peterutils.slayer.sven.SvenHelper.module(screen));
         return modules;
     }
 
