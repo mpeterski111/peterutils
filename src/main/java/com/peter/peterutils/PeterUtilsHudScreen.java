@@ -452,6 +452,3 @@ public class PeterUtilsHudScreen extends CopyableScreen {
         return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 }
-
-
-

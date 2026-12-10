@@ -15,20 +15,7 @@ import net.minecraft.network.chat.MutableComponent;
  * /sl remove <ign>            - remove an entry
  * /sl list                    - print the current list
  *
- * Register with SlCommand.register() from PeterUtilsClient#onInitializeClient(),
- * same spot as the "peterutils" command.
- *
- * Feedback is sent via FabricClientCommandSource#sendFeedback(Component), which is
- * Fabric API's own abstraction (not a mapped vanilla GUI/Player class), so it should
- * be stable regardless of how LocalPlayer/ChatComponent get renamed on your version.
- *
- * VERIFY: /sl list makes each ign in the output hoverable/clickable (hover shows a
- * "click to remove" tooltip, click runs "/sl remove <ign>"). This uses ClickEvent.RunCommand
- * and HoverEvent.ShowText as sealed-record implementations of ClickEvent/HoverEvent directly
- * (the post-1.21.5-style Mojang API, no wrapping Action<T> generic). If your version predates
- * that refactor, or changed it again since, this is the one thing here I genuinely can't
- * confirm against your jar — check net.minecraft.network.chat.ClickEvent/HoverEvent in your
- * IDE if it doesn't compile; the fix is swapping to whatever shape those classes take now.
+ * List entries show a removal tooltip and run the remove command when clicked.
  */
 public class SlCommand {
     public static void register() {

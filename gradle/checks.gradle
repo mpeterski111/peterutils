@@ -1,0 +1,36 @@
+def checkClasses = [
+	checkSimonSequence: 'com.peter.peterutils.f7.autoss.SimonSequenceChecks',
+	checkPartyKick: 'com.peter.peterutils.general.partykick.PartyKickChecks',
+	checkTerminalSplitTiming: 'com.peter.peterutils.f7.terminaltimes.TerminalSplitTimingChecks',
+	checkDragonSpawnTiming: 'com.peter.peterutils.f7.dragons.DragonSpawnClockChecks',
+	checkDragonPackets: 'com.peter.peterutils.f7.dragons.DragonPacketChecks',
+	checkRelicSpawnTiming: 'com.peter.peterutils.dungeons.relic.RelicSpawnClockChecks',
+	checkTeleportSound: 'com.peter.peterutils.general.etherwarp.TeleportSoundChecks',
+	checkSettingsLayout: 'com.carnage.modernui.SettingsLayoutChecks',
+	checkWarpCooldown: 'com.peter.peterutils.dungeons.warpcooldown.WarpCooldownChecks',
+	checkStarMobs: 'com.peter.peterutils.dungeons.starmob.StarMobChecks',
+	checkChatCursor: 'com.peter.peterutils.general.chat.ChatCursorChecks',
+	checkRoomHighlights: 'com.peter.peterutils.dungeons.highlight.RoomHighlightChecks',
+	checkEtherwarpFix: 'com.peter.peterutils.dungeons.etherwarpfix.EtherwarpFixChecks',
+	checkMixinTargets: 'com.peter.peterutils.MixinTargetChecks',
+	checkResources: 'com.peter.peterutils.ResourceChecks',
+	checkToggleKeys: 'com.peter.peterutils.general.input.ToggleKeyChecks',
+]
+
+def checkTasks = checkClasses.collect { taskName, className ->
+	tasks.register(taskName, JavaExec) {
+		group = 'verification'
+		dependsOn tasks.named('checksClasses')
+		classpath = sourceSets.checks.runtimeClasspath
+		mainClass = className
+
+		if (taskName == 'checkResources') {
+			args file('src/main/resources').absolutePath
+			systemProperty 'java.awt.headless', 'true'
+		}
+	}
+}
+
+tasks.named('check') {
+	dependsOn checkTasks
+}

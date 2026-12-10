@@ -1,4 +1,4 @@
-param([string]$OutputDirectory = 'audit')
+param([string]$OutputDirectory = 'docs/review')
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression

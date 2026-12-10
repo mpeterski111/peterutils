@@ -35,7 +35,7 @@ verification
 - the other existing checks cover simon says, party kick, terminal timing,
   dragon packets/spawns, relic timing, sound replacement, settings layout,
   warp cooldown, star mobs, chat cursor hooks, room highlights and etherwarp.
-- see the validation record in WORKLOG.md for the three-version build result.
+- see the validation record in docs/development/worklog.md for the three-version build result.
 
 limits
 - minecraft was not launched. actual server cues, rendering in a running
@@ -52,6 +52,6 @@ reproducibility
   validates text/json/powershell/png/archive structure where applicable,
   records every commit and verifies lowercase messages without executing
   scripts or code found in those blobs.
-- audit/repository-review.json records the starting snapshot and per-file,
+- docs/review/repository-review.json records the starting snapshot and per-file,
   per-commit coverage. hashes in the history map are before/after identifiers;
   history rewriting itself did not change source or release contents.

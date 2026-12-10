@@ -2,8 +2,27 @@
 
 This file records the changes made during development and the reason for each change.
 
+## 2026-12-07
+
+- 1.0.71: added Fullbright with a keybind, corner notification and saved settings. Added Render and grouped Fullbright, Star Mob ESP, Room Highlights, Dungeon Highlights, Freelook and Hide Tooltip there. Uses the shared lightmap extractor on all supported versions without changing gamma or applying a potion effect.
+- 1.0.70: replaced the Noamm-style pulse engine with the full Quoi v1.6.0 autoclicker feature set: dual click loops, independent hold binds/modifiers/CPS, favourite item lists and commands, swap/sneak controls, Dungeon Breaker filtering, menu rearming and continuous mining.
+- All 24 checks and builds passed on 26.1.2, 26.2 and 26.3. Updated releases and installed 26.2 in Prism while Minecraft was closed; verified metadata/checksums. No game launch, commit or push. Gameplay still needs live testing.
+
 ## 2026-12-06
 
+- 1.0.69: tried Noamm's press/queue/release click sequence, restoring the physical held state afterward to preserve mining. Retained native mouse polling and the mining miss-delay fix.
+- 1.0.68: reviewed public 26.2 clickers, replaced queued attack clicks with a vanilla startAttack invoker, polled GLFW/SDL mouse state directly and cleared air-swing delay before held mining. Live cycling still needs verification.
+- 1.0.67: slightly enlarged corner notifications with native-size pixel-aligned text, a subtle border, a tinted status badge and consistent spacing.
+- 1.0.66: made mouse press/release events authoritative for autoclicking and mining, with held input always required. Reduced corner notification scale, padding, width and margins. See docs/review/autoclicker-and-notifications-1.0.66.txt.
+- 1.0.64: rebuilt the autoclicker with held-input mining, trigger/hold controls, block delay/whitelist, decimal CPS, jitter and item limits. Added menu ctrl+a/c/x/v for text, search and numbers.
+- All 24 checks passed for 26.1.2, 26.2 and 26.3; all three release JARs were updated and verified. See docs/review/autoclicker-and-paste-1.0.64.txt. Gameplay was not launched and no code was committed or pushed.
+- Local bug pass: fixed legacy autoclicker/CPS migration, slot-binding disabled-state and config validation, FastLeap invalid patterns/missing settings, and M4's obsolete dungeon-entry hook.
+- Replaced keybind toggle chat messages with two-second right-edge notifications, with replacement/expiry/disconnect checks.
+- All 23 checks passed on 26.1.2, 26.2 and 26.3. See docs/review/local-feature-checks-2026-12-06.txt for coverage and remaining live-test limits. No commit, push, game launch or Prism installation was performed.
+- Local IntelliJ cleanup: grouped compatibility sources under src/compat, documentation under docs, and build helpers under gradle/tools. Unrelated extras were archived locally.
+- Removed unused imports, obsolete porting notes and repeated blank lines; expanded compressed Simon Says code and shortened startup comments without changing execution.
+- All 16 checks passed for each supported Minecraft version. All 212 runtime classes per version matched the prior release after normalizing debug metadata and stack-map encoding.
+- This local cleanup was not staged, committed or pushed.
 - Scoped historical commit messages by feature and split the old combined timing commit into FastLeap, dragon, relic and shared-hook changes.
 - Changed version counting to use the original 22-commit baseline count instead of a commit hash, with a guard against shallow history.
 - Rebuilt 1.0.63 after the scoped-history update. All 16 checks passed for each of 26.1.2, 26.2 and 26.3, and release metadata was verified without launching Minecraft.
@@ -14,7 +33,7 @@ This file records the changes made during development and the reason for each ch
 - Added a kick-list save fallback for file systems without atomic moves.
 - Repaired the version baseline after the history rewrite and stopped tracking local build output/backups.
 - Added bytecode checks for every registered mixin, packaged resource checks and toggle-key regression checks.
-- See audit/review-2026-12-06.txt for coverage and limitations.
+- See docs/review/review-2026-12-06.txt for coverage and limitations.
 - Built 1.0.58 for Minecraft 26.1.2, 26.2 and 26.3. All 16 check tasks passed on each version, including all 36 mixin targets and packaged assets. Minecraft was not launched.
 - Verified each release JAR's embedded version and Minecraft dependency. Kept only the newest JAR per version in releases; previous JARs remain in local backups.
 

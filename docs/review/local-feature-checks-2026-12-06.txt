@@ -1,0 +1,81 @@
+local feature checks - 2026-12-06
+
+build result
+- minecraft 26.1.2: build and all 23 check tasks passed.
+- minecraft 26.2: build and all 23 check tasks passed.
+- minecraft 26.3: build and all 23 check tasks passed.
+- minecraft was not launched. no commits or pushes were made.
+- fresh test jars and logs are in build/verification/feature-bug-pass.
+- the jars in releases and the installed Prism mods were not replaced.
+
+reproduced and fixed
+- legacy autoclicker configs kept new default ranges rather than their saved
+  fixed cps. legacy CPS-counter visibility could also be lost. tests now cover
+  both migrations and ensure explicit modern ranges/styles retain priority.
+- disabled item locking and slot binding still entered rendering callbacks.
+  disabled callbacks now return immediately and cancel pending binding work.
+- null and invalid saved slot bindings could reach rendering/click code.
+  loading/saving now removes invalid entries while retaining valid bindings.
+- releasing a slot bind over a chest slot could remove a player-inventory
+  binding with the same slot index. only inventory slots can remove bindings.
+- invalid FastLeap class patterns threw PatternSyntaxException. missing or
+  null phase settings could also break lookup. saved data is normalized, and
+  runtime pattern selection safely falls back if a live edit is invalid.
+- M4's optional addMessage(Component) mixin targeted a method absent from
+  the actual 26.3 chat class. auto-disable now observes incoming server chat
+  on the client thread before chat filters, using the shared dungeon-entry
+  matcher. the obsolete mixin was removed and the new route is checked.
+- numerical controls now reject non-finite values and clamp displayed slider
+  progress to the bar. invalid solver preview offsets return no button.
+- Storm warning matching handles invisible characters inside words or as
+  separators without filtering party-chat quotes or other Storm alerts.
+
+keybind notifications
+- autoclicker, M4 macro and hide tooltip show enabled/disabled notices on the
+  right edge instead of printing keybind toggle messages to chat.
+- M4 dungeon-entry auto-disable uses the same notification.
+- notices last two seconds, replace older states for the same module, show
+  at most three at once and clear on disconnect. F1 hides them.
+- checks cover timing, rapid toggles, bounds, reset and nanoTime wraparound,
+  and verify the actual keybind callbacks call notifications rather than chat.
+
+coverage by feature
+- autoclicker / CPS HUD: legacy and modern config migration, random CPS bounds,
+  notification wiring and HUD mixin targets.
+- hide tooltip / M4 macro: held-key behavior, disabled notifications, rendering
+  hook targets and M4 server-message auto-disable wiring.
+- AutoSS / Simon Says: sequence reveal, input/skip correction, resets, preview
+  bounds, block-interaction and swing-hook compatibility.
+- FastLeap: saved roles/triggers, missing fields, invalid patterns and required
+  mouse/packet hook compatibility. leap-menu handoff still needs live testing.
+- party kick: existing join/scan/deduplication/leave/timeout/rate-limit checks.
+- terminal times / relic timer / M7 dragons: existing split, countdown, packet,
+  health-metadata and location tests. current server timings need live testing.
+- storm alerts: warning normalization plus required title/packet hook checks.
+- invincibility: every Spirit/Bonzo/Phoenix activation order, repeated procs,
+  cooldown-ready events and state resets.
+- warp cooldown: ranked, colored and multiline dungeon-entry parsing, including
+  rejection of party-chat quotes, boss dialogue and unrelated entries.
+- star mob ESP: existing name/body classification and box geometry checks.
+- highlights / dungeon highlights: saved room boxes, coordinate transforms,
+  camera containment, style/opacity changes and persistence/error handling.
+- etherwarp fix: item-tag and workstation rules, preservation of secret blocks
+  and actual interaction-hook bytecode checks.
+- etherwarp helper / block-break sound: teleport replacement policy and actual
+  sound-engine/break-event hook checks. audible playback needs a running client.
+- slot binding / item locking: config validation and disabled callback safety,
+  with required inventory/drop/hotbar hook checks. server trades need live tests.
+- chat / macros / GUI: clipboard/settings interaction checks and cursor hooks;
+  macro key tracking was inspected for held input while chat is open.
+- GUI style / HUD: existing layout, scrolling, range editing and scale checks,
+  plus invalid numeric-input handling.
+- capes / nick hider / freelook: packaged image/font decoding and required skin,
+  font, mouse and camera hook checks. their appearance needs live verification.
+- term reminder / secret timers: lifecycle/message parsing was inspected; their
+  real server messages and room detection need live verification.
+
+limits
+this is source review and offline regression testing, not a guarantee of zero
+bugs or a full in-game test of every feature. actual Hypixel messages, changing
+server timings, rendered appearance and interactions with other installed mods
+remain unverified without launching Minecraft.

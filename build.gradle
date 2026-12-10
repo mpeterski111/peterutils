@@ -1,34 +1,14 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version '1.17.21'
+	id 'idea'
 }
 
-def baseVersion = project.mod_version.toString()
-version = baseVersion
-if (file('.git').exists() && !gradle.startParameter.projectProperties.containsKey('mod_version')) {
-	// The first 22 commits used the fixed 1.0.0 version. Count later commits
-	// without depending on hashes, which change when messages are rewritten.
-	def versionBaselineCount = 22
-	def shallow = providers.exec {
-		commandLine 'git', 'rev-parse', '--is-shallow-repository'
-		ignoreExitValue = true
-	}
-	if (shallow.result.get().exitValue != 0 || shallow.standardOutput.asText.get().trim() != 'false') {
-		throw new GradleException('Full Git history is required for versioning. Fetch full history or pass -Pmod_version=<version>.')
-	}
-	def gitVersion = providers.exec {
-		commandLine 'git', 'rev-list', '--first-parent', '--count', 'HEAD'
-		ignoreExitValue = true
-	}
-	if (gitVersion.result.get().exitValue != 0) {
-		throw new GradleException('Version history is unavailable. Fetch full Git history or pass -Pmod_version=<version>.')
-	}
-	def releaseCommits = gitVersion.standardOutput.asText.get().trim().toInteger() - versionBaselineCount
-	if (releaseCommits < 0) {
-		throw new GradleException('Version baseline is unavailable. Pass -Pmod_version=<version> for historical builds.')
-	}
-	def (major, minor, patch) = baseVersion.tokenize('.')
-	version = "${major}.${minor}.${patch.toInteger() + releaseCommits}"
+apply from: 'gradle/versioning.gradle'
+
+if (!['26.2', '26.3'].contains(project.minecraft_version.toString())) {
+	throw new GradleException("Supported Minecraft targets are 26.2 and 26.3; ${project.minecraft_version} is no longer supported.")
 }
+
 group = project.maven_group
 
 base {
@@ -43,15 +23,14 @@ repositories {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	// NOTE: the `mappings loom.officialMojangMappings()` line is gone on purpose.
-	// 26.1+ ships unobfuscated, so there is nothing to map against anymore.
+	// Minecraft 26.1+ ships unobfuscated and does not need mappings.
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	// AutoSS config screen (Cloth Config) + optional Mod Menu integration
 	implementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}"
 	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
-	compileOnly "eu.pb4:placeholder-api:${project.text_placeholder_version}" // VERIFY: exact 26.1.2 build string on Modrinth, this is compileOnly so low risk if pinned slightly off
+	compileOnly "eu.pb4:placeholder-api:${project.text_placeholder_version}"
 }
 
 processResources {
@@ -80,8 +59,8 @@ java {
 
 sourceSets {
 	main {
-		java.srcDir(project.minecraft_version == '26.1.2' ? 'src/minecraft2612/java' : 'src/minecraftModern/java')
-		java.srcDir(project.minecraft_version == '26.3' ? 'src/render263/java' : 'src/renderLegacy/java')
+		java.srcDir 'src/compat/minecraftModern/java'
+		java.srcDir(project.minecraft_version == '26.3' ? 'src/compat/render263/java' : 'src/compat/renderLegacy/java')
 	}
 	checks {
 		java.srcDir 'src/checks/java'
@@ -91,56 +70,14 @@ sourceSets {
 		runtimeClasspath += sourceSets.main.runtimeClasspath
 	}
 }
-tasks.register('checkSimonSequence', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.f7.autoss.SimonSequenceChecks'
-}
-tasks.register('checkPartyKick', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.general.partykick.PartyKickChecks'
-}
-tasks.register('checkTerminalSplitTiming', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.f7.terminaltimes.TerminalSplitTimingChecks'
-}
-tasks.register('checkDragonSpawnTiming', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.f7.dragons.DragonSpawnClockChecks'
-}
 
-tasks.register('checkDragonPackets', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.f7.dragons.DragonPacketChecks'
-}
+apply from: 'gradle/checks.gradle'
 
-tasks.named('check') { dependsOn 'checkDragonPackets' }
-tasks.register('checkRelicSpawnTiming', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.dungeons.relic.RelicSpawnClockChecks'
+idea {
+	module {
+		excludeDirs += files('.gradle', 'build', 'backups', 'logs', 'run', 'extras').files
+	}
 }
-tasks.named('check') {
-	dependsOn 'checkSimonSequence', 'checkPartyKick', 'checkTerminalSplitTiming', 'checkDragonSpawnTiming', 'checkRelicSpawnTiming', 'checkTeleportSound'
-}
-
-tasks.register('checkTeleportSound', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.general.etherwarp.TeleportSoundChecks'
-}
-
-tasks.register('checkSettingsLayout', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.carnage.modernui.SettingsLayoutChecks'
-}
-
-tasks.named('check') { dependsOn 'checkSettingsLayout' }
 
 jar {
 	// `jar` is now the final output task; the old `remapJar` task no longer exists
@@ -149,69 +86,3 @@ jar {
 		rename { "${it}_${project.base.archivesName.get()}" }
 	}
 }
-
-tasks.register('checkWarpCooldown', JavaExec) {
-    dependsOn checksClasses
-    classpath = sourceSets.checks.runtimeClasspath
-    mainClass = 'com.peter.peterutils.dungeons.warpcooldown.WarpCooldownChecks'
-}
-
-tasks.named('check') { dependsOn 'checkWarpCooldown' }
-
-tasks.register('checkStarMobs', JavaExec) {
-    dependsOn checksClasses
-    classpath = sourceSets.checks.runtimeClasspath
-    mainClass = 'com.peter.peterutils.dungeons.starmob.StarMobChecks'
-}
-
-tasks.named('check') { dependsOn 'checkStarMobs' }
-
-tasks.register('checkChatCursor', JavaExec) {
-    dependsOn checksClasses
-    classpath = sourceSets.checks.runtimeClasspath
-    mainClass = 'com.peter.peterutils.general.chat.ChatCursorChecks'
-}
-
-tasks.named('check') { dependsOn 'checkChatCursor' }
-
-tasks.register('checkRoomHighlights', JavaExec) {
-    dependsOn checksClasses
-    classpath = sourceSets.checks.runtimeClasspath
-    mainClass = 'com.peter.peterutils.dungeons.highlight.RoomHighlightChecks'
-}
-
-tasks.named('check') { dependsOn 'checkRoomHighlights' }
-
-tasks.register('checkEtherwarpFix', JavaExec) {
-    dependsOn checksClasses
-    classpath = sourceSets.checks.runtimeClasspath
-    mainClass = 'com.peter.peterutils.dungeons.etherwarpfix.EtherwarpFixChecks'
-}
-
-tasks.named('check') { dependsOn 'checkEtherwarpFix' }
-
-tasks.register('checkMixinTargets', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.MixinTargetChecks'
-}
-
-tasks.named('check') { dependsOn 'checkMixinTargets' }
-
-tasks.register('checkResources', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.ResourceChecks'
-	args file('src/main/resources').absolutePath
-	systemProperty 'java.awt.headless', 'true'
-}
-
-tasks.named('check') { dependsOn 'checkResources' }
-
-tasks.register('checkToggleKeys', JavaExec) {
-	dependsOn checksClasses
-	classpath = sourceSets.checks.runtimeClasspath
-	mainClass = 'com.peter.peterutils.general.input.ToggleKeyChecks'
-}
-
-tasks.named('check') { dependsOn 'checkToggleKeys' }
