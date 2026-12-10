@@ -1,6 +1,5 @@
 package com.peter.peterutils;
 
-import com.peter.peterutils.general.autoclicker.AutoclickerConfig;
 import com.peter.peterutils.general.autoclicker.CpsCounterConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -124,5 +123,3 @@ public class CpsColorPickerScreen extends CopyableScreen {
 
     @Override public boolean isPauseScreen() { return false; }
 }
-
-

@@ -9,6 +9,8 @@ import com.carnage.modernui.core.HoverFade;
 import com.carnage.modernui.core.PortableScreen;
 import com.carnage.modernui.core.UiLayout;
 import com.carnage.modernui.core.Widgets;
+import com.carnage.modernui.core.ClipboardText;
+import com.carnage.modernui.core.TextCommand;
 import com.carnage.modernui.input.Keybinds;
 import com.carnage.modernui.themes.Theme;
 import java.util.ArrayList;
@@ -59,6 +61,7 @@ public final class SettingsScreen extends PortableScreen {
    private GuiSetting.Number editingNumber;
    private boolean replaceNumberOnType;
    private String textBuffer = "";
+   private boolean textSelected;
    private GuiSetting.Mode openMode;
    private float[] modeBox;
    private final List<float[]> modeOptionBoxes = new ArrayList<float[]>();
@@ -606,6 +609,7 @@ public final class SettingsScreen extends PortableScreen {
                this.editingNumber = number;
                this.textBuffer = number.integer ? Long.toString((long)number.get()) : Double.toString(number.get());
                this.replaceNumberOnType = true;
+               this.textSelected = false;
             } else if (mouseY >= box[1] + 26 && mouseX >= this.sliderLeft(0) - 8 && mouseX <= this.sliderLeft(0) + this.sliderWidth() + 8) {
                this.draggingRange = setting instanceof GuiSetting.Range range ? range : null;
                if (this.draggingRange != null) {
@@ -628,6 +632,7 @@ public final class SettingsScreen extends PortableScreen {
             this.commitText();
             this.editing = (GuiSetting.Text)setting;
             this.textBuffer = this.editing.get();
+            this.textSelected = false;
          } else if (setting instanceof GuiSetting.Color) {
             ((GuiSetting.Color)setting).activate();
             this.host.save();
@@ -712,23 +717,26 @@ public final class SettingsScreen extends PortableScreen {
             this.editingNumber = null;
             this.textBuffer = "";
          } else if (keyCode == 14) {
-            if (this.editingNumber != null && this.replaceNumberOnType) {
+            if (this.textSelected || this.editingNumber != null && this.replaceNumberOnType) {
                this.textBuffer = "";
                this.replaceNumberOnType = false;
+               this.textSelected = false;
             } else if (!this.textBuffer.isEmpty()) {
-               this.textBuffer = this.textBuffer.substring(0, this.textBuffer.length() - 1);
+               this.textBuffer = this.textBuffer.substring(0, this.textBuffer.offsetByCodePoints(this.textBuffer.length(), -1));
             }
          } else if (keyCode == 28 || keyCode == 156) {
             this.commitText();
          } else if (this.editingNumber != null) {
             if ((typedChar >= '0' && typedChar <= '9') || typedChar == '-'
                || (typedChar == '.' && !this.editingNumber.integer)) {
-               if (this.replaceNumberOnType) { this.textBuffer = ""; }
+               if (this.replaceNumberOnType || this.textSelected) { this.textBuffer = ""; }
                this.replaceNumberOnType = false;
+               this.textSelected = false;
                if (this.textBuffer.length() < 24) { this.textBuffer += typedChar; }
             }
          } else if (typedChar >= ' ' && this.editing.accepts(typedChar)
-            && this.textBuffer.length() < this.editing.maxLength) {
+            && (this.textSelected || this.textBuffer.length() < this.editing.maxLength)) {
+            if (this.textSelected) { this.textBuffer = ""; this.textSelected = false; }
             this.textBuffer = this.textBuffer + typedChar;
          }
 
@@ -766,7 +774,44 @@ public final class SettingsScreen extends PortableScreen {
       this.commitText();
    }
 
+   @Override public boolean textCommand(TextCommand command, String clipboard) {
+      if (this.capturing != null || this.editing == null && this.editingNumber == null) { return false; }
+      switch (command) {
+         case SELECT_ALL -> this.textSelected = true;
+         case COPY -> this.host.copyText(this.textBuffer);
+         case CUT -> {
+            this.host.copyText(this.textBuffer);
+            this.textBuffer = "";
+            this.textSelected = false;
+            this.replaceNumberOnType = false;
+         }
+         case PASTE -> {
+            if (this.editingNumber != null) {
+               String pasted = clipboard == null ? "" : clipboard.strip();
+               String suffix = this.editingNumber.suffix.strip();
+               if (!suffix.isEmpty() && pasted.endsWith(suffix)) pasted = pasted.substring(0, pasted.length() - suffix.length()).strip();
+               String candidate = this.textSelected || this.replaceNumberOnType ? pasted : this.textBuffer + pasted;
+               try {
+                  double value = Double.parseDouble(candidate);
+                  if (!Double.isFinite(value) || candidate.length() > 24 || this.editingNumber.integer && value != Math.rint(value)) return true;
+                  this.textBuffer = candidate;
+               } catch (NumberFormatException ignored) { return true; }
+            } else {
+               if (this.editing.numericOnly && clipboard != null && clipboard.strip().chars().anyMatch(value -> !this.editing.accepts((char) value))) return true;
+               int used = this.textSelected ? 0 : this.textBuffer.length();
+               String pasted = ClipboardText.clean(clipboard, this.editing.maxLength - used, this.editing::accepts);
+               if (pasted.isEmpty()) return true;
+               this.textBuffer = (this.textSelected ? "" : this.textBuffer) + pasted;
+            }
+            this.textSelected = false;
+            this.replaceNumberOnType = false;
+         }
+      }
+      return true;
+   }
+
    private void commitText() {
+      this.textSelected = false;
       if (this.editing != null) {
          this.editing.set(this.textBuffer);
          this.editing = null;

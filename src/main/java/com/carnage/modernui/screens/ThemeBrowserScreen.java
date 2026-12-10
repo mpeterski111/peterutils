@@ -5,7 +5,6 @@ import com.carnage.modernui.core.GuiRenderContext;
 import com.carnage.modernui.core.GuiRenderer;
 import com.carnage.modernui.core.PortableScreen;
 import com.carnage.modernui.core.UiLayout;
-import com.carnage.modernui.core.Widgets;
 import com.carnage.modernui.themes.Theme;
 import com.carnage.modernui.themes.ThemeCatalog;
 import java.util.ArrayList;

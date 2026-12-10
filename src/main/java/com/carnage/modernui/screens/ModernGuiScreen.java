@@ -9,6 +9,8 @@ import com.carnage.modernui.core.HoverFade;
 import com.carnage.modernui.core.PortableScreen;
 import com.carnage.modernui.core.UiLayout;
 import com.carnage.modernui.core.Widgets;
+import com.carnage.modernui.core.ClipboardText;
+import com.carnage.modernui.core.TextCommand;
 import com.carnage.modernui.themes.Theme;
 import java.util.ArrayList;
 import java.util.List;
@@ -348,6 +350,25 @@ public final class ModernGuiScreen extends PortableScreen {
       return true;
    }
 
+   private boolean searchSelected;
+
+   @Override public boolean textCommand(TextCommand command, String clipboard) {
+      if (!this.searchFocused) return false;
+      switch (command) {
+         case SELECT_ALL -> this.searchSelected = true;
+         case COPY -> this.host.copyText(this.query);
+         case CUT -> { this.host.copyText(this.query); this.query = ""; this.searchSelected = false; }
+         case PASTE -> {
+            this.query = (this.searchSelected ? "" : this.query)
+               + ClipboardText.clean(clipboard, 24 - (this.searchSelected ? 0 : this.query.length()), value -> true);
+            this.searchSelected = false;
+         }
+      }
+      this.scroll = 0;
+      this.layout();
+      return true;
+   }
+
    public boolean keyPressed(char typedChar, int keyCode) {
       if (keyCode == 1) {
          if (this.searchFocused) {
@@ -364,12 +385,16 @@ public final class ModernGuiScreen extends PortableScreen {
       }
 
       if (keyCode == 14) {
-         if (!this.query.isEmpty()) {
-            this.query = this.query.substring(0, this.query.length() - 1);
+         if (this.searchSelected) {
+            this.query = "";
+            this.searchSelected = false;
+         } else if (!this.query.isEmpty()) {
+            this.query = this.query.substring(0, this.query.offsetByCodePoints(this.query.length(), -1));
          }
       } else if (keyCode == 28 || keyCode == 156) {
          this.searchFocused = false;
-      } else if (typedChar >= ' ' && this.query.length() < 24) {
+      } else if (typedChar >= ' ' && (this.searchSelected || this.query.length() < 24)) {
+         if (this.searchSelected) { this.query = ""; this.searchSelected = false; }
          this.query = this.query + typedChar;
       }
 

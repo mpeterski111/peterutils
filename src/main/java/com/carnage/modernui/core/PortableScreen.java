@@ -39,6 +39,10 @@ public abstract class PortableScreen {
    public void mouseScrolled(float delta) {
    }
 
+   public boolean textCommand(TextCommand command, String clipboard) {
+      return false;
+   }
+
    public void onClosed() {
    }
 }

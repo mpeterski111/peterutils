@@ -98,16 +98,20 @@ public abstract class GuiSetting {
       public double get() { return this.getter.getAsDouble(); }
 
       public void set(double value) {
+         if (!Double.isFinite(value)) { return; }
          double clamped = Math.max(this.min, Math.min(this.max, value));
          clamped = this.integer ? Math.round(clamped) : Math.round(clamped * 100.0D) / 100.0D;
          this.setter.accept(clamped);
       }
 
       public float progress() {
-         return this.max - this.min == 0.0D ? 0.0F : (float)((get() - this.min) / (this.max - this.min));
+         if (this.max - this.min == 0.0D) { return 0.0F; }
+         double value = (get() - this.min) / (this.max - this.min);
+         return Double.isFinite(value) ? (float)Math.max(0.0D, Math.min(1.0D, value)) : 0.0F;
       }
 
       public void setProgress(float progress) {
+         if (!Float.isFinite(progress)) { return; }
          float p = Math.max(0.0F, Math.min(1.0F, progress));
          set(this.min + (this.max - this.min) * p);
       }
@@ -144,6 +148,7 @@ public abstract class GuiSetting {
 
    public static final class Mode extends GuiSetting {
       private final List<String> options;
+      private final Supplier<List<String>> dynamicOptions;
       private final Supplier<String> getter;
       private final Consumer<String> setter;
 
@@ -151,28 +156,42 @@ public abstract class GuiSetting {
                   Consumer<String> setter) {
          super(id, label);
          this.options = Collections.unmodifiableList(new ArrayList<String>(options));
+         this.dynamicOptions = null;
          this.getter = getter;
          this.setter = setter;
       }
 
-      public List<String> options() { return this.options; }
+      public Mode(String id, String label, Supplier<List<String>> options, Supplier<String> getter,
+                  Consumer<String> setter) {
+         super(id, label);
+         this.options = List.of();
+         this.dynamicOptions = options;
+         this.getter = getter;
+         this.setter = setter;
+      }
+
+      public List<String> options() {
+         return this.dynamicOptions == null ? this.options : List.copyOf(this.dynamicOptions.get());
+      }
 
       public String get() {
          String value = this.getter.get();
-         return value == null ? this.options.get(0) : value;
+         return value == null ? this.options().get(0) : value;
       }
 
       public void set(String value) {
-         if (this.options.contains(value)) { this.setter.accept(value); }
+         if (this.options().contains(value)) { this.setter.accept(value); }
       }
 
       public void cycle(int direction) {
-         int index = Math.max(0, this.options.indexOf(get()));
-         int next = (index + direction + this.options.size()) % this.options.size();
-         this.setter.accept(this.options.get(next));
+         List<String> current = this.options();
+         if (current.isEmpty()) return;
+         int index = Math.max(0, current.indexOf(get()));
+         int next = Math.floorMod(index + direction, current.size());
+         this.setter.accept(current.get(next));
       }
 
-      public int index() { return Math.max(0, this.options.indexOf(get())); }
+      public int index() { return Math.max(0, this.options().indexOf(get())); }
    }
 
    public static final class Keybind extends GuiSetting {

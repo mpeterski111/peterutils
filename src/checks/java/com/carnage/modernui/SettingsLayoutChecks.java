@@ -4,6 +4,7 @@ import com.carnage.modernui.core.*;
 import com.carnage.modernui.input.KeyNames;
 import com.carnage.modernui.input.Keybinds;
 import com.carnage.modernui.screens.SettingsScreen;
+import com.carnage.modernui.screens.ModernGuiScreen;
 import com.carnage.modernui.themes.*;
 import java.util.*;
 
@@ -15,6 +16,8 @@ public final class SettingsLayoutChecks {
         checkScrolling();
         checkCompactLayout();
         checkRanges();
+        checkNumericSafety();
+        checkPasting();
         checkHeaderControls();
         checkAccentColors();
         check(SettingsTypeface.HEIGHT >= 10 && SettingsTypeface.BASELINE > 0,
@@ -33,6 +36,83 @@ public final class SettingsLayoutChecks {
         }
         System.out.println("Settings layout and clipboard checks passed.");
         if (args.length == 2) SettingsPreview.write(args[0], args[1]);
+    }
+
+    private static void checkPasting() throws Exception {
+        Host host = new Host(640, 600, new Renderer(13));
+        String[] value = {"old"};
+        GuiModule module = new GuiModule("paste", "Paste", "", "General", false, () -> true, enabled -> {});
+        module.add(new GuiSetting.Text("sound", "Sound ID", false, 128, () -> value[0], next -> value[0] = next));
+        SettingsScreen screen = new SettingsScreen(host, module);
+        screen.init(); host.draw(screen);
+        float[] row = screen.rowHitboxes().getFirst();
+        screen.mouseClicked(row[0] + 12, row[1] + 35, 0);
+        check(screen.textCommand(TextCommand.SELECT_ALL, ""), "editing text accepts select-all");
+        screen.textCommand(TextCommand.PASTE, "minecraft:entity.experience_orb.pickup");
+        screen.textCommand(TextCommand.COPY, "");
+        check(host.copied.equals("minecraft:entity.experience_orb.pickup"), "paste and copy use the active text buffer");
+        screen.keyPressed('\0', 28);
+        check(value[0].equals(host.copied), "pasted text commits to the setting");
+        screen.mouseClicked(row[0] + 12, row[1] + 35, 0);
+        screen.textCommand(TextCommand.CUT, "");
+        screen.textCommand(TextCommand.PASTE, "abc\u0000\ndef");
+        screen.keyPressed('\0', 28);
+        check(value[0].equals("abc def"), "clipboard control characters cannot leak into a single-line field");
+        check(ClipboardText.clean("A\uD83D\uDE00B", 2, character -> true).equals("A"), "length limits do not split Unicode pairs");
+
+        double[] number = {5};
+        GuiModule numeric = new GuiModule("number", "Number", "", "General", false, () -> true, enabled -> {});
+        numeric.add(new GuiSetting.Number("cps", "CPS", 1, 20, false, " CPS", () -> number[0], next -> number[0] = next));
+        SettingsScreen numbers = new SettingsScreen(host, numeric);
+        numbers.init(); host.draw(numbers);
+        row = numbers.rowHitboxes().getFirst();
+        float right = numbers.panelX() + numbers.panelWidth() - 15;
+        numbers.mouseClicked(right, row[1] + 13, 0, true);
+        check(numbers.textCommand(TextCommand.PASTE, "16.8 CPS"), "numeric editors accept pasted copied values");
+        numbers.keyPressed('\0', 28);
+        check(number[0] == 16.8, "pasted decimal numbers commit without their display suffix");
+        numbers.mouseClicked(right, row[1] + 13, 0, true);
+        numbers.textCommand(TextCommand.PASTE, "NaN");
+        numbers.keyPressed('\0', 28);
+        check(number[0] == 16.8, "invalid pasted numbers preserve the previous value");
+
+        ModernGuiScreen browser = new ModernGuiScreen(host);
+        browser.init();
+        browser.mouseClicked(browser.searchX() + 4, browser.panelY() + 8, 0);
+        check(browser.textCommand(TextCommand.PASTE, "dragon"), "the module search accepts paste");
+        check(browser.query().equals("dragon"), "search updates from clipboard input");
+        browser.textCommand(TextCommand.SELECT_ALL, "");
+        browser.textCommand(TextCommand.PASTE, "storm");
+        check(browser.query().equals("storm"), "select-all replaces the previous search");
+        try (var input = SettingsLayoutChecks.class.getResourceAsStream("/com/peter/peterutils/PeterUtilsConfigScreen.class")) {
+            check(input != null, "Minecraft GUI bridge exists");
+            var calls = java.lang.classfile.ClassFile.of().parse(input.readAllBytes()).methods().stream()
+                .filter(method -> method.methodName().equalsString("keyPressed"))
+                .flatMap(method -> method.code().stream()).flatMap(code -> code.elementStream())
+                .filter(element -> element instanceof java.lang.classfile.instruction.InvokeInstruction)
+                .map(element -> (java.lang.classfile.instruction.InvokeInstruction) element).toList();
+            check(calls.stream().anyMatch(call -> call.name().equalsString("getClipboard"))
+                && calls.stream().anyMatch(call -> call.name().equalsString("textCommand")), "Ctrl shortcuts are forwarded from Minecraft to portable editors");
+        }
+    }
+
+    private static void checkNumericSafety() {
+        double[] value = {8};
+        GuiSetting.Number number = new GuiSetting.Number("test", "Test", 1, 20, false, "", () -> value[0], next -> value[0] = next);
+        for (double invalid : new double[]{Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
+            number.set(invalid);
+            check(value[0] == 8, "invalid numeric input does not overwrite a setting");
+        }
+        number.setProgress(Float.NaN);
+        check(value[0] == 8, "invalid pointer progress does not overwrite a setting");
+        value[0] = -10;
+        check(number.progress() == 0, "saved values below the slider range stay inside the bar");
+        value[0] = 99;
+        check(number.progress() == 1, "saved values above the slider range stay inside the bar");
+        value[0] = Double.NaN;
+        check(number.progress() == 0, "invalid saved values do not produce invalid render coordinates");
+        number.set(9.876);
+        check(value[0] == 9.88, "valid manual values still round to two decimal places");
     }
 
     private static void checkLayout(int width, int fontHeight) {
@@ -288,7 +368,7 @@ public final class SettingsLayoutChecks {
         public Branding branding() { return Branding.of("PeterUtils", ""); }
         public List<String> categories() { return List.of("General"); }
         public List<GuiModule> modules() { return List.of(); }
-        public GuiPreferences preferences() { return null; }
+        public GuiPreferences preferences() { return new MemoryPreferences(); }
         public List<Theme> themes() { return ThemeCatalog.defaults(); }
         public Theme currentTheme() { return ThemeCatalog.defaultTheme(); }
         public Theme defaultTheme() { return currentTheme(); }

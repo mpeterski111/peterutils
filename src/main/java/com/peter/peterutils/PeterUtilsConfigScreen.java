@@ -7,6 +7,7 @@ import com.carnage.modernui.core.GuiRenderContext;
 import com.carnage.modernui.core.GuiRenderer;
 import com.carnage.modernui.core.GuiViewport;
 import com.carnage.modernui.core.PortableScreen;
+import com.carnage.modernui.core.TextCommand;
 import com.carnage.modernui.input.KeyNames;
 import com.carnage.modernui.screens.ClientInfoScreen;
 import com.carnage.modernui.screens.ModernGuiScreen;
@@ -27,6 +28,10 @@ import java.util.Deque;
 /** Minecraft screen and input bridge for the portable configuration GUI. */
 public final class PeterUtilsConfigScreen extends Screen implements GuiHost {
     private static final int BACKSPACE = InputConstants.getKey("key.keyboard.backspace").getValue();
+    private static final int SELECT_ALL = InputConstants.getKey("key.keyboard.a").getValue();
+    private static final int COPY = InputConstants.getKey("key.keyboard.c").getValue();
+    private static final int CUT = InputConstants.getKey("key.keyboard.x").getValue();
+    private static final int PASTE = InputConstants.getKey("key.keyboard.v").getValue();
 
     private final Screen parent;
     private final Deque<PortableScreen> screens = new ArrayDeque<>();
@@ -101,6 +106,13 @@ public final class PeterUtilsConfigScreen extends Screen implements GuiHost {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if (event.hasControlDown() && !event.hasAltDown()) {
+            TextCommand command = event.key() == SELECT_ALL ? TextCommand.SELECT_ALL
+                : event.key() == COPY ? TextCommand.COPY : event.key() == CUT ? TextCommand.CUT
+                : event.key() == PASTE ? TextCommand.PASTE : null;
+            if (command != null && screens.getFirst().textCommand(command,
+                command == TextCommand.PASTE ? minecraft.keyboardHandler.getClipboard() : "")) return true;
+        }
         int navigationKey = event.isEscape() ? 1 : event.key() == BACKSPACE ? 14 : event.isConfirmation() ? 28 : 0;
         return screens.getFirst().keyPressed('\0', navigationKey, event.key());
     }
