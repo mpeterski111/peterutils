@@ -26,6 +26,7 @@ def checkClasses = [
 	checkFullbright: 'com.peter.peterutils.general.fullbright.FullbrightChecks',
 	checkSven: 'com.peter.peterutils.slayer.sven.SvenChecks',
 	checkSlayerMiniboss: 'com.peter.peterutils.slayer.miniboss.MinibossChecks',
+	checkMacroBindings: 'com.peter.peterutils.general.commandkeybind.MacroBindingChecks'
 ]
 
 def checkTasks = checkClasses.collect { taskName, className ->

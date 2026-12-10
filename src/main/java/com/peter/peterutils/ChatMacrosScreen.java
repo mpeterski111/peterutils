@@ -2,13 +2,14 @@ package com.peter.peterutils;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.peter.peterutils.general.commandkeybind.CommandKeybindConfig;
+import com.peter.peterutils.general.commandkeybind.MacroBinding;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 public final class ChatMacrosScreen extends CopyableScreen {
@@ -51,9 +52,20 @@ public final class ChatMacrosScreen extends CopyableScreen {
     }
 
     private String keyLabel() {
-        if (rebinding) return "Press a key (Esc to unbind)";
-        if (config.keyCode < 0) return "Keybind: Unbound";
-        return "Keybind: " + InputConstants.getKey(new KeyEvent(config.keyCode, 0, 0)).getDisplayName().getString();
+        if (rebinding) return "Press key / mouse (Esc clears)";
+        return "Keybind: " + MacroBinding.label(config.keyCode,
+            code -> InputConstants.getKey(new KeyEvent(code, 0, 0)).getDisplayName().getString());
+    }
+
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (rebinding) {
+            config.keyCode = MacroBinding.mouse(MinecraftVersionCompat.portableMouseButton(event.button()));
+            config.save();
+            rebinding = false;
+            keybindButton.setMessage(Component.literal(keyLabel()));
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override

@@ -48,7 +48,7 @@ public final class CommandKeybindConfig {
                     if (value.macros == null) value.macros = new ArrayList<>();
                     value.macros.removeIf(macro -> macro == null);
                     for (Macro macro : value.macros) if (macro.command == null) macro.command = "";
-                    if (value.macros.isEmpty() && (!value.command.isBlank() || value.keyCode >= 0)) {
+                    if (value.macros.isEmpty() && (!value.command.isBlank() || MacroBinding.isBound(value.keyCode))) {
                         value.macros.add(new Macro(value.command, value.keyCode));
                         value.command = "";
                         value.keyCode = -1;

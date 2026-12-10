@@ -24,6 +24,8 @@ public class MouseMixin {
         Minecraft client = Minecraft.getInstance();
         boolean pressed = action == InputConstants.PRESS;
         MinecraftVersionCompat.trackMouseButton(info.button(), pressed);
+        com.peter.peterutils.general.commandkeybind.CommandKeybind.onMouseButton(client,
+            MinecraftVersionCompat.portableMouseButton(info.button()), pressed);
         if (pressed && MinecraftGuiAccess.screen(client) instanceof AbstractContainerScreen<?> screen
             && SlotLocking.mousePressed(screen, info)) {
             ci.cancel();

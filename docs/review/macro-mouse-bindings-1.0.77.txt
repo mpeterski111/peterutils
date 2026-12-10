@@ -1,0 +1,27 @@
+Mouse bindings in /pu macros - 1.0.77
+Date: 2026-12-10
+
+Cause: MultiChatMacrosScreen captured keyboard events only, while its label code
+treated every negative binding code as Unbound. Mouse binds use -100-button in
+PeterUtils, so mouse capture and labels both needed fixing.
+
+Changes
+- Both macro editor screens capture left/right/middle/side mouse clicks while
+  rebinding, before right-click copying or button actions can consume the click.
+- Mouse labels use PeterUtils' shared portable binding convention. Escape still
+  clears a binding; keyboard bindings remain supported.
+- Mouse press events feed the macro runtime directly so short clicks between
+  ticks are not missed. Events and polling share edge state to avoid duplicates.
+- Tick polling uses physical mouse state with GLFW/SDL button conversion, rather
+  than stale remembered mouse events. Menus and refocus snapshot held inputs;
+  release is required before a held button can trigger after those transitions.
+- Removed macro state is discarded, and disconnect clears all input history.
+- Legacy single-macro migration recognizes mouse binding codes.
+
+Verification
+checkMacroBindings covers mouse encodings and labels, keyboard/unbound labels,
+saved side-button codes, short presses, event/poll deduplication, independent
+macros, held buttons, menu/disable guards, reset and editor mouse override hooks.
+Existing checkMixinTargets verifies the mouse injection against each Minecraft
+version. Full logs: build/macro-mouse-77-26.2.log and build/macro-mouse-77-26.3.log.
+No graphical Minecraft client or real input event was launched for validation.
