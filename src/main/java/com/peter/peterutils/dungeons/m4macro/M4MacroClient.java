@@ -2,11 +2,11 @@ package com.peter.peterutils.dungeons.m4macro;
 
 import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.general.input.ToggleKey;
+import com.peter.peterutils.general.notifications.ToggleNotifications;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
-import com.peter.peterutils.ChatMessages;
-import com.mojang.blaze3d.platform.InputConstants;
+import com.peter.peterutils.dungeons.DungeonEntryMessages;
 
 /**
  * GUI-driven: the toggle key is bound entirely through PeterUtilsConfigScreen
@@ -35,9 +35,7 @@ public class M4MacroClient implements ClientModInitializer {
                 cfg.enabled = !cfg.enabled;
                 cfg.save();
                 if (client.player != null) {
-                    client.player.sendSystemMessage(
-                            ChatMessages.grey(cfg.enabled ? "M4Macro> Enabled" : "M4Macro> Disabled")
-                    );
+                    ToggleNotifications.toggle("M4 Macro", cfg.enabled);
                 }
             }
 
@@ -62,10 +60,12 @@ public class M4MacroClient implements ClientModInitializer {
         return M4MacroConfig.get().enabled;
     }
 
-    /**
-     * Still called from ChatHudMixin on dungeon entry - flips the persisted
-     * config off so the GUI toggle and in-GUI keybind both reflect it.
-     */
+    public static void onChat(String message) {
+        if (!Minecraft.getInstance().isSameThread() || !isEnabled()) return;
+        if (DungeonEntryMessages.matches(message)) disableFromDungeon();
+    }
+
+    /** Disables the macro before chat filters can hide a dungeon-entry message. */
     public static void disableFromDungeon() {
         M4MacroConfig cfg = M4MacroConfig.get();
         cfg.enabled = false;
@@ -76,9 +76,7 @@ public class M4MacroClient implements ClientModInitializer {
             client.options.keyUse.setDown(false);
         }
         if (client.player != null) {
-            client.player.sendSystemMessage(
-                    ChatMessages.grey("M4Macro> Disabled: dungeon entry detected")
-            );
+            ToggleNotifications.toggle("M4 Macro", false);
         }
     }
 

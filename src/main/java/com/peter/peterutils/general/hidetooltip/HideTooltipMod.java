@@ -2,12 +2,11 @@ package com.peter.peterutils.general.hidetooltip;
 
 import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.general.input.ToggleKey;
+import com.peter.peterutils.general.notifications.ToggleNotifications;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.network.chat.Component;
-import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * GUI-driven, same pattern as AutoClick: toggle key is bound through
@@ -32,11 +31,7 @@ public class HideTooltipMod implements ClientModInitializer {
                 cfg.tooltipHidden = !cfg.tooltipHidden;
                 cfg.save();
                 if (client.player != null) {
-                    client.player.sendSystemMessage(
-                            Component.literal("Hotbar tooltip: ")
-                                    .append(Component.literal(cfg.tooltipHidden ? "Hidden" : "Visible")
-                                            .withStyle(s -> s.withColor(cfg.tooltipHidden ? 0xFF5555 : 0x55FF55)))
-                    );
+                    ToggleNotifications.toggle("Hide Tooltip", cfg.tooltipHidden);
                 }
             }
         });

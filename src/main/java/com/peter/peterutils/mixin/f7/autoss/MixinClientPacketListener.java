@@ -42,6 +42,7 @@ public abstract class MixinClientPacketListener {
     @Inject(method = "handleSystemChat", at = @At("HEAD"))
     private void onGameMessage(ClientboundSystemChatPacket packet, CallbackInfo ci) {
         if (packet.overlay()) return;
+        com.peter.peterutils.dungeons.m4macro.M4MacroClient.onChat(packet.content().getString());
         com.peter.peterutils.f7.lightshelper.LightsHelper.onChat(packet.content().getString());
         com.peter.peterutils.f7.termreminder.TermReminder.onChat(packet.content().getString());
         com.peter.peterutils.PeterUtilsClient.handleFastLeapChat(packet.content().getString());

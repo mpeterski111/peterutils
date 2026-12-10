@@ -1,0 +1,10 @@
+1.0.67 - clearer corner notifications
+
+- native-size, whole-pixel text replaces the 80% font scale.
+- slightly larger content-sized panels with a subtle border, tinted status
+  badge, consistent padding, and a six-pixel bottom-right margin.
+- notification timing, replacement behavior and toggle actions are unchanged.
+- all 24 check tasks and builds passed on 26.1.2, 26.2 and 26.3.
+- all release metadata verified; only 1.0.67 remains per version in releases.
+- installed 26.2 build in Prism after observing Minecraft closed; verified
+  the checksum and backed up the old jar outside mods. No game launch.

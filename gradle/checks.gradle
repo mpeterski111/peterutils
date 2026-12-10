@@ -15,6 +15,8 @@ def checkClasses = [
 	checkMixinTargets: 'com.peter.peterutils.MixinTargetChecks',
 	checkResources: 'com.peter.peterutils.ResourceChecks',
 	checkToggleKeys: 'com.peter.peterutils.general.input.ToggleKeyChecks',
+	checkNotifications: 'com.peter.peterutils.general.notifications.NotificationChecks',
+	checkM4Macro: 'com.peter.peterutils.dungeons.m4macro.M4MacroChecks',
 ]
 
 def checkTasks = checkClasses.collect { taskName, className ->

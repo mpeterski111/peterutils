@@ -38,8 +38,7 @@
     "general.slotlocking.ContainerScreenMixin",
     "general.slotlocking.ContainerInputMixin",
     "general.slotlocking.LocalPlayerDropMixin",
-    "general.slotlocking.HotbarLockStarMixin",
-    "dungeons.m4macro.ChatHudMixin"
+    "general.slotlocking.HotbarLockStarMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -4,6 +4,7 @@ import com.peter.peterutils.MinecraftGuiAccess;
 import com.peter.peterutils.general.autoclicker.CpsCounterConfig;
 import com.peter.peterutils.general.autoclicker.CpsHud;
 import com.peter.peterutils.PeterUtilsHudScreen;
+import com.peter.peterutils.general.notifications.ToggleNotifications;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -24,6 +25,7 @@ public abstract class AutoclickerHudMixin {
         DeltaTracker deltaTracker,
         CallbackInfo ci
     ) {
+        ToggleNotifications.render(graphics, minecraft);
         com.peter.peterutils.f7.storm.StormTimer.render(graphics, minecraft);
         com.peter.peterutils.f7.storm.StormAlerts.render(graphics, minecraft);
         com.peter.peterutils.f7.termreminder.TermReminder.render(graphics, minecraft);

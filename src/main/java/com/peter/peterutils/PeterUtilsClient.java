@@ -1,20 +1,38 @@
 package com.peter.peterutils;
 
-import com.peter.peterutils.dungeons.m4macro.M4MacroClient;
-import com.peter.peterutils.f7.autoss.AutoSSMod;
-import com.peter.peterutils.general.hidetooltip.HideTooltipMod;
-import com.peter.peterutils.general.autoclicker.AutoclickerClient;
-import com.peter.peterutils.general.blockbreaksound.BlockBreakSoundClient;
-import com.peter.peterutils.general.partykick.KickListManager;
-import com.peter.peterutils.general.partykick.PartyJoinKicker;
-import com.peter.peterutils.general.partykick.SlCommand;
-import com.peter.peterutils.f7.terminaltimes.TerminalTimes;
 import com.peter.peterutils.dungeons.fastleap.FastLeapConfig;
 import com.peter.peterutils.dungeons.fastleap.FastLeapManager;
 import com.peter.peterutils.dungeons.fastleap.PartyRoleTracker;
+import com.peter.peterutils.dungeons.highlight.DungeonHighlights;
+import com.peter.peterutils.dungeons.highlight.RoomHighlights;
+import com.peter.peterutils.dungeons.invincibility.InvincibilityTimers;
+import com.peter.peterutils.dungeons.m4macro.M4MacroClient;
+import com.peter.peterutils.dungeons.relic.RelicPickup;
+import com.peter.peterutils.dungeons.relic.RelicTimer;
+import com.peter.peterutils.dungeons.secrettimers.SecretTimers;
+import com.peter.peterutils.dungeons.starmob.StarMobEsp;
+import com.peter.peterutils.dungeons.warpcooldown.WarpCooldown;
+import com.peter.peterutils.f7.autoss.AutoSSMod;
+import com.peter.peterutils.f7.dragons.DragonHealth;
+import com.peter.peterutils.f7.dragons.DragonTimers;
+import com.peter.peterutils.f7.lightshelper.LightsHelper;
+import com.peter.peterutils.f7.storm.StormAlerts;
+import com.peter.peterutils.f7.storm.StormTimer;
+import com.peter.peterutils.f7.terminaltimes.TerminalTimes;
+import com.peter.peterutils.f7.termreminder.TermReminder;
+import com.peter.peterutils.general.autoclicker.AutoclickerClient;
+import com.peter.peterutils.general.blockbreaksound.BlockBreakSoundClient;
+import com.peter.peterutils.general.commandkeybind.CommandKeybind;
+import com.peter.peterutils.general.freelook.Freelook;
+import com.peter.peterutils.general.hidetooltip.HideTooltipMod;
+import com.peter.peterutils.general.notifications.ToggleNotifications;
+import com.peter.peterutils.general.partykick.KickListManager;
+import com.peter.peterutils.general.partykick.PartyJoinKicker;
+import com.peter.peterutils.general.partykick.SlCommand;
+import com.peter.peterutils.general.slotlocking.SlotLocking;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
@@ -22,25 +40,13 @@ import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Single entrypoint for the merged mod. Each feature keeps its own init
- * logic exactly as it was in its standalone mod - this class just calls
- * all of them instead of Fabric loading separate mods, and registers the
- * /peterutils command to open the settings GUI directly (no Mod Menu
- * dependency required).
- */
+/** Registers modules, client commands and configuration screens. */
 public class PeterUtilsClient implements ClientModInitializer {
 
     public static final String MOD_ID = "peterutils";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-    // Set to true by the command; consumed on the next end-of-tick, which is
-    // strictly after ChatScreen has already run its own setScreen(null) close
-    // logic for this keypress. Opening synchronously inside the command (or
-    // via client.execute(), which can still land before chat's own close
-    // call depending on ordering) gets immediately stomped by chat closing
-    // itself right after dispatch. Waiting for the NEXT end-of-tick
-    // guarantees chat's close has already happened.
+    // Open screens on the next tick, after chat has finished closing.
     private static final AtomicBoolean OPEN_REQUESTED = new AtomicBoolean(false);
     private static final AtomicBoolean HUD_OPEN_REQUESTED = new AtomicBoolean(false);
     private static final AtomicBoolean MACROS_OPEN_REQUESTED = new AtomicBoolean(false);
@@ -53,36 +59,35 @@ public class PeterUtilsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LOGGER.info("[PeterUtils] Initializing merged mod...");
+        ToggleNotifications.register();
 
         new M4MacroClient().onInitializeClient();
         new HideTooltipMod().onInitializeClient();
         new AutoSSMod().onInitializeClient();
         new AutoclickerClient().onInitializeClient();
-        com.peter.peterutils.general.commandkeybind.CommandKeybind.register();
-        com.peter.peterutils.general.slotlocking.SlotLocking.register();
+        CommandKeybind.register();
+        SlotLocking.register();
         BlockBreakSoundClient.register();
-        // ScoreboardMover temporarily disabled — 26.1 mapping issues (Gui.render,
-        // Window.getWindow) not yet fixed. Re-add the init call above once resolved.
 
         KickListManager.load();
         SlCommand.register();
         PartyJoinKicker.register();
         TerminalTimes.register();
-        com.peter.peterutils.f7.lightshelper.LightsHelper.register();
-        com.peter.peterutils.f7.termreminder.TermReminder.register();
-        com.peter.peterutils.f7.storm.StormAlerts.register();
-        com.peter.peterutils.f7.storm.StormTimer.register();
-        com.peter.peterutils.general.freelook.Freelook.register();
-        com.peter.peterutils.dungeons.invincibility.InvincibilityTimers.register();
-        com.peter.peterutils.dungeons.relic.RelicPickup.register();
-        com.peter.peterutils.dungeons.relic.RelicTimer.register();
-        com.peter.peterutils.f7.dragons.DragonTimers.register();
-        com.peter.peterutils.f7.dragons.DragonHealth.register();
-        com.peter.peterutils.dungeons.secrettimers.SecretTimers.register();
-        com.peter.peterutils.dungeons.warpcooldown.WarpCooldown.register();
-        com.peter.peterutils.dungeons.starmob.StarMobEsp.register();
-        com.peter.peterutils.dungeons.highlight.RoomHighlights.register();
-        com.peter.peterutils.dungeons.highlight.DungeonHighlights.register();
+        LightsHelper.register();
+        TermReminder.register();
+        StormAlerts.register();
+        StormTimer.register();
+        Freelook.register();
+        InvincibilityTimers.register();
+        RelicPickup.register();
+        RelicTimer.register();
+        DragonTimers.register();
+        DragonHealth.register();
+        SecretTimers.register();
+        WarpCooldown.register();
+        StarMobEsp.register();
+        RoomHighlights.register();
+        DungeonHighlights.register();
 
         fastLeapConfig = FastLeapConfig.load();
         partyRoleTracker = new PartyRoleTracker(fastLeapConfig);
