@@ -37,6 +37,7 @@ public abstract class DungeonTimingPacketMixin {
         }
         if (packet instanceof ClientboundSystemChatPacket chat && !chat.overlay()) {
             String message = chat.content().getString();
+            com.peter.peterutils.slayer.bossspawn.SlayerBossSpawned.onServerMessage(client, message);
             TerminalTimes.observePhaseMessage(message);
             RelicTimer.onChat(client, message);
         } else if (packet instanceof ClientboundSoundPacket sound) {

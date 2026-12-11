@@ -1,0 +1,32 @@
+slayer spawn alerts - 1.0.85
+2026-12-11
+
+Two modules under Slayer: Slayer Boss Spawned and Slayer Miniboss Spawned.
+Each has independent enabled/show-title, scale, color and duration settings,
+plus a preview. Defaults are enabled, two-second titles at 2x scale, white
+for boss spawned and gold for miniboss spawned. Titles have no background.
+
+Only personal non-actionbar server system notifications trigger the alerts:
+SLAYER BOSS! The [optional skull] <name> spawned!
+MINIBOSS! A/An <name> spawned!
+The user's game log confirms Packmaster Soul, Follower Soul and Primal Soul.
+The name is not restricted to a hardcoded mob list, covering every slayer
+type through the common quest notification. Chat with player/party/guild
+prefixes, ownership name tags, assist credits and nearby entities do not
+trigger alerts. No entity scans or distance-based ownership guesses are used.
+
+Duplicate notices within 500ms do not extend the title. A new boss/miniboss
+notice replaces the previous alert, preventing overlapping titles. World
+changes, disconnects, death and disabling clear the relevant active state.
+Preview uses the same rendering and can be tested while its module is off.
+
+Tests cover every current boss type, legacy and current miniboss names,
+future names, formatting/skull variants, player-chat rejection, repeated
+spawns, duplicate timing, expiry, independent persisted settings and all
+registration, GUI, packet and HUD call sites. No Minecraft launch.
+
+Verified: full builds passed all 31 checks on both 26.2 and 26.3. The release
+JARs were verified for exact game/version metadata, alert classes, the cursor
+setting and matching hashes after copying. Old release JARs were backed up;
+only the newest two remain. Prism installation is pending while Minecraft
+is running.

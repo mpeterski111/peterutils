@@ -93,6 +93,7 @@ public class PeterUtilsClient implements ClientModInitializer {
         DungeonHighlights.register();
         com.peter.peterutils.slayer.sven.SvenHelper.register();
         com.peter.peterutils.slayer.miniboss.SlayerMinibossEsp.register();
+        com.peter.peterutils.slayer.bossspawn.SlayerBossSpawned.register();
 
         fastLeapConfig = FastLeapConfig.load();
         partyRoleTracker = new PartyRoleTracker(fastLeapConfig);
