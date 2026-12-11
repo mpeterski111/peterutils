@@ -1,0 +1,71 @@
+modrinth upload review
+checked 2026-12-11 against the current published rules and help pages
+
+status: peterutils is not ready for public modrinth submission as it stands.
+this review did not create a project or upload any files.
+
+platform rules to resolve first
+
+- The content rules restrict through-wall visibility without server-side
+  opt-in and unfair multiplayer advantages without server opt-out. PeterUtils
+  contains through-wall ESP and automation, including AutoSS, M4 Macro,
+  autoclicking and relic interactions. The current client-only implementation
+  has no server-side opt-in/opt-out protocol. Do not describe it as a purely
+  visual utility to conceal those features; an upload would need a genuinely
+  compliant build and accurate feature disclosure.
+- Distribution permissions and appropriate upstream credit are required.
+  third-party/Carnage-ModernGUI.txt says its portable export does not grant an
+  open-source license and calls for redistribution rights to be confirmed.
+  That confirmation was not available in this checkout. Fabric metadata lists
+  MIT and LicenseRef-Carnage-ModernGUI, but no root LICENSE file exists.
+  Establish the correct license/permissions and include their actual texts.
+  THIRD_PARTY_NOTICES.md and the bundled BSD/CC0 notices should be retained;
+  bundled cape assets also need their applicable rights checked.
+
+AI-specific requirements
+
+- This development history includes significant AI-authored code. Modrinth's
+  AI-code disclosure applies; derivative-content disclosure is also relevant
+  to the upstream code incorporated into the mod. AI-written project-page
+  text would need the corresponding disclosure.
+- Primarily or entirely AI-created projects are not eligible for public
+  publication. The AI help page discusses unlisted handling in some cases,
+  but that does not waive the separate cheats, copyright or other rules.
+  The proportion of AI versus human-authored original work was not quantified
+  in this review, so public eligibility cannot be promised.
+- AI-generated or AI-edited branding/gallery images are prohibited. Use
+  appropriately licensed, non-generative assets and actual game screenshots.
+
+upload setup after the eligibility issues are resolved
+
+- Project type: mod. Loader: Fabric. Environment: client-only.
+- Each version must declare its dependencies. This build requires Fabric API
+  and Cloth Config; Mod Menu is optional. Java 25 and Fabric Loader >=0.19.5
+  are required by fabric.mod.json and should be stated in installation notes.
+- Upload the 26.2 and 26.3 JARs as separate version entries on one project,
+  each tagged with its exact Minecraft version. The second game-version JAR
+  is not an additional file. Both game tags were confirmed as release tags
+  through Modrinth's public game-version API.
+- Supply the project name, plain summary, readable English description,
+  accurate license/environment/categories and relevant public links. Explain
+  the actual functionality, installation and controls. Do not omit required
+  content disclosures or use a description consisting only of images.
+- The repository already has a 64x64 PNG icon, 461 bytes, and separate Fabric
+  JARs with game-specific dependencies. File presence is not a permissions or
+  moderation approval. The description and licensing metadata need review
+  before submission; an account/project and moderation review would follow.
+
+sources
+
+Content Rules, especially sections 2-6:
+https://modrinth.com/legal/rules
+Disclosure and Usage of AI:
+https://support.modrinth.com/en/articles/16551575-disclosure-and-usage-of-ai
+Content Disclosures:
+https://support.modrinth.com/en/articles/16567675-content-disclosures
+Additional Files:
+https://support.modrinth.com/en/articles/8793363-additional-files
+Version number recommendations:
+https://support.modrinth.com/en/articles/8793369-version-number-recommendations
+Game-version API, read-only verification:
+https://api.modrinth.com/v2/tag/game_version
