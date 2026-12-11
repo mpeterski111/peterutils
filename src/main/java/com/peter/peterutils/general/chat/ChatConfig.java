@@ -14,6 +14,7 @@ public final class ChatConfig {
     private static ChatConfig instance;
     public boolean enabled = true;
     public boolean shiftClickCopy = true;
+    public boolean showCursor;
 
     public static ChatConfig get() {
         if (instance == null) {

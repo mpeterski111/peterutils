@@ -11,12 +11,25 @@ public final class ChatCursorChecks {
         ChatCursorState.trackInput(chat);
         check(ChatCursorState.isChatInput(chat), "chat input is recognized without querying the current screen");
         check(!ChatCursorState.isChatInput(settings), "settings input keeps its cursor");
+        check(ChatCursorState.hideCursor(chat, true, false), "enabled Chat module can hide the cursor");
+        check(!ChatCursorState.hideCursor(chat, true, true), "Chat cursor on restores normal cursor rendering");
+        check(!ChatCursorState.hideCursor(chat, false, false), "disabled Chat module restores the vanilla cursor");
+        check(!ChatCursorState.hideCursor(settings, true, false), "cursor preference never changes settings text fields");
+        check(!ChatCursorState.hideCursor(null, true, false), "no cursor suppression without tracked input");
         Object reopened = new Object();
         ChatCursorState.trackInput(reopened);
         check(!ChatCursorState.isChatInput(chat) && ChatCursorState.isChatInput(reopened),
             "reopening chat replaces the tracked input");
         ChatCursorState.trackInput(null);
         check(!ChatCursorState.isChatInput(null) && !ChatCursorState.isChatInput(reopened), "empty references do not match");
+        try (var input = ChatCursorChecks.class.getResourceAsStream("/com/peter/peterutils/mixin/general/chatcopy/ChatInputCursorMixin.class")) {
+            var model = ClassFile.of().parse(input.readAllBytes());
+            long guards = model.methods().stream().flatMap(method -> method.code().stream()).flatMap(code -> code.elementStream())
+                .filter(element -> element instanceof InvokeInstruction invoke
+                    && invoke.owner().asInternalName().equals("com/peter/peterutils/general/chat/ChatCursorState")
+                    && invoke.name().equalsString("hideCursor")).count();
+            check(guards == 3, "blink, insertion and append cursor hooks all use the live setting");
+        }
 
         // Validate the actual Minecraft injection point for each supported target.
         // This does not create a window or initialize a Minecraft client.

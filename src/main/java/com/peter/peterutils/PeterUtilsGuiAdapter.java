@@ -65,7 +65,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
         "Checks joining players against your kick list.",
         "Replaces the block-break sound.",
         "Tracks Floor 7 terminal solve times and splits.",
-        "Lets you shift-click to copy chat.",
+        "Controls chat copying and the typing cursor.",
         "Shows elapsed time during the Storm fight.",
         "Reminds you to swap from Duplex to Soul Eater.",
         "Shows your clicks per second.",
@@ -453,10 +453,13 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
                 else if (setting == 5) color(card, label, "Storm Crushed Color", () -> cfg.crushTextRgb, rgb -> cfg.crushTextRgb = rgb, cfg::save);
                 else color(card, label, "Storm Death Color", () -> cfg.alertsTextRgb, rgb -> cfg.alertsTextRgb = rgb, cfg::save);
             }
-            case 8 -> toggle(card, label, () -> ChatConfig.get().shiftClickCopy, v -> {
-                    ChatConfig.get().shiftClickCopy = v;
-                    ChatConfig.get().save();
-                });
+            case 8 -> {
+                var config = ChatConfig.get();
+                if (setting == 0) toggle(card, label, () -> config.shiftClickCopy,
+                    value -> { config.shiftClickCopy = value; config.save(); });
+                else toggle(card, label, () -> config.showCursor,
+                    value -> { config.showCursor = value; config.save(); });
+            }
             case 7 -> {
                 TerminalTimesConfig cfg = TerminalTimesConfig.get();
                 if (setting == 0) toggle(card, label, () -> cfg.terminalTimes, v -> { cfg.terminalTimes = v; cfg.save(); });
@@ -651,7 +654,7 @@ final class PeterUtilsGuiAdapter implements ClientGuiAdapter {
             case 5 -> KickListManager.getAll().isEmpty() ? new String[]{"No players on the kick list"}
                 : KickListManager.getAll().keySet().toArray(String[]::new);
             case 7 -> new String[]{"Solve time", "Splits", "Players", "Show Total label", "Split Color", "Reset PBs"};
-            case 8 -> new String[]{"Copy Chat"};
+            case 8 -> new String[]{"Copy Chat", "Chat cursor"};
             case 10 -> new String[]{"Position", "Color", "Center"};
             case 9 -> new String[]{"Position", "Clear BG", "Hide Label", "Color", "Center"};
             case 22 -> new String[]{"Storm Crushed", "Storm Died", "Position / Size", "Clear BG", "Center", "Crush Color", "Death Color"};

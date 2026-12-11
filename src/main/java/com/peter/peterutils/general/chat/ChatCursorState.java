@@ -15,4 +15,14 @@ public final class ChatCursorState {
     public static boolean isChatInput(Object input) {
         return input != null && chatInput.get() == input;
     }
+
+    public static boolean hideCursor(Object input) {
+        if (!isChatInput(input)) return false;
+        var config = ChatConfig.get();
+        return hideCursor(input, config.enabled, config.showCursor);
+    }
+
+    static boolean hideCursor(Object input, boolean moduleEnabled, boolean showCursor) {
+        return moduleEnabled && !showCursor && isChatInput(input);
+    }
 }

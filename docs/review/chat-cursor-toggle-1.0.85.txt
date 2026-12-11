@@ -1,0 +1,14 @@
+chat cursor toggle - 1.0.85
+2026-12-11
+
+General > Chat now has Chat cursor alongside Copy Chat. When Chat is enabled,
+Chat cursor on restores Minecraft's normal blinking caret; off hides it.
+The default remains off. Disabling the Chat module restores vanilla cursor
+behavior. The existing copy-chat preference remains independent.
+
+All three existing hooks (blink visibility, insertion cursor and append
+cursor) now consult the live setting. Non-chat text fields, focus, selection
+and keyboard editing are unchanged. Tests verify the setting/module matrix,
+other text fields and all three real rendering hooks on both targets.
+
+Verified as part of all 31 passing checks for 26.2 and 26.3. No game launch.
